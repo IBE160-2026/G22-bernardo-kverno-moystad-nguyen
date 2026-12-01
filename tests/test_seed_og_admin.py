@@ -15,7 +15,7 @@ from app.core.domene import KATEGORIKODER
 from app.core.postnummer import finnes
 from app.identity.models import Bruker, Innloggingsforsok, Sesjon
 from app.identity.service import logg_inn, sjekk_passord
-from app.oppdrag.models import Oppdrag, Oppdragsbilde
+from app.oppdrag.models import Interesse, Oppdrag, Oppdragsbilde
 
 from .conftest import ROT, STANDARD_PASSORD
 
@@ -144,6 +144,7 @@ def _tell(url: str) -> dict[str, int]:
                 "brukere": tilkobling.scalar(select(func.count()).select_from(Bruker)),
                 "oppdrag": tilkobling.scalar(select(func.count()).select_from(Oppdrag)),
                 "bilder": tilkobling.scalar(select(func.count()).select_from(Oppdragsbilde)),
+                "interesser": tilkobling.scalar(select(func.count()).select_from(Interesse)),
             }
     finally:
         motor.dispose()
@@ -156,7 +157,7 @@ def test_seed_main_to_ganger_pa_ren_database(monkeypatch: pytest.MonkeyPatch, tm
     monkeypatch.setattr(seed, "hent_settings", lambda: settings)
     monkeypatch.setattr("app.core.config.hent_settings", lambda: settings)
     assert seed.main() == 0
-    assert _tell(url) == {"brukere": 6, "oppdrag": len(seed.EKSEMPELOPPDRAG), "bilder": 4}
+    assert _tell(url) == {"brukere": 6, "oppdrag": len(seed.EKSEMPELOPPDRAG), "bilder": 4, "interesser": 3}
 
     # En annen bruker med eget oppdrag skal stå urørt etter neste seed.
     motor = lag_motor(url)
@@ -166,20 +167,35 @@ def test_seed_main_to_ganger_pa_ren_database(monkeypatch: pytest.MonkeyPatch, tm
             annen = tilkobling.execute(
                 Bruker.__table__.insert().values(navn="Annen", epost="annen@eksempel.no", opprettet=na)
             ).inserted_primary_key[0]
-            tilkobling.execute(
+            annens_oppdrag = tilkobling.execute(
                 Oppdrag.__table__.insert().values(
                     oppdragsgiver_id=annen, tittel="Annens oppdrag", beskrivelse="Beskrivelse her.",
                     kategori="annet", postnummer="0571", tidspunkt=na + timedelta(days=2), belop=None,
                     status="apen", versjon=1, skjema_id="annen-skjema-id-123", opprettet=na,
                 )
+            ).inserted_primary_key[0]
+            ola = tilkobling.scalar(select(Bruker.id).where(Bruker.epost == "ola@eksempel.no"))
+            # Olas interesse for annens oppdrag skal stå, og annens interesse for Karis oppdrag
+            # må slettes før Karis oppdrag byttes ut (story 3.1, AD-2).
+            tilkobling.execute(
+                Interesse.__table__.insert().values(
+                    oppdrag_id=annens_oppdrag, bruker_id=ola, melding="Urørt", opprettet=na
+                )
+            )
+            karis = tilkobling.scalar(select(Oppdrag.id).where(Oppdrag.tittel == "Måke snø i innkjørselen"))
+            tilkobling.execute(
+                Interesse.__table__.insert().values(oppdrag_id=karis, bruker_id=annen, opprettet=na)
             )
             gamle_ider = set(tilkobling.scalars(select(Oppdrag.id)).all())
     finally:
         motor.dispose()
 
-    # Andre kjøring feiler ikke på fremmednøkkelen fra `oppdragsbilde` (story 2.7, AD-2).
+    # Andre kjøring feiler ikke på fremmednøklene fra `oppdragsbilde` og `interesse` (story 2.7,
+    # story 3.1, AD-2).
     assert seed.main() == 0
-    assert _tell(url) == {"brukere": 7, "oppdrag": len(seed.EKSEMPELOPPDRAG) + 1, "bilder": 4}
+    assert _tell(url) == {
+        "brukere": 7, "oppdrag": len(seed.EKSEMPELOPPDRAG) + 1, "bilder": 4, "interesser": 4,
+    }
     motor = lag_motor(url)
     try:
         with motor.connect() as tilkobling:
@@ -187,6 +203,9 @@ def test_seed_main_to_ganger_pa_ren_database(monkeypatch: pytest.MonkeyPatch, tm
                 "Annens oppdrag"
             )
             nye_ider = set(tilkobling.scalars(select(Oppdrag.id).where(Oppdrag.oppdragsgiver_id != annen)).all())
+            assert tilkobling.scalar(
+                select(Interesse.melding).where(Interesse.oppdrag_id == annens_oppdrag)
+            ) == "Urørt"
     finally:
         motor.dispose()
     assert not nye_ider & gamle_ider  # testbrukernes oppdrag er lagt inn på nytt
@@ -274,16 +293,19 @@ def test_admin_ukjent_eller_slettet_bruker(db, sesjonsfabrikk, lag_bruker, capsy
 
 # Tabellene testen under lager fremmede rader i. En ny tabell i `Base.metadata`
 # må legges til her, med en fremmed rad i testen (T-3).
-TABELLER_MED_FREMMEDE_RADER = {"bruker", "sesjon", "innloggingsforsok", "oppdrag", "oppdragsbilde"}
+TABELLER_MED_FREMMEDE_RADER = {
+    "bruker", "sesjon", "innloggingsforsok", "oppdrag", "oppdragsbilde", "interesse",
+}
 
 
 def test_last_eksempeldata_gir_bare_testbrukerne_og_eksempeloppdragene(
-    db, lag_bruker, lag_oppdrag, lag_bilde
+    db, lag_bruker, lag_oppdrag, lag_bilde, lag_interesse
 ) -> None:
     """AR-29, T-3: fremmede rader i hver tabell forsvinner, og bare seed-dataene står igjen."""
     annen = lag_bruker(epost="annen@eksempel.no")
     fremmed = lag_oppdrag(oppdragsgiver=annen, skjema_id="fremmed-skjema-id-1")
     lag_bilde(fremmed)
+    lag_interesse(fremmed, melding="Fremmed interesse")
     logg_inn(db, "annen@eksempel.no", STANDARD_PASSORD)
     logg_inn(db, "annen@eksempel.no", "feil")
     db.commit()
@@ -304,6 +326,9 @@ def test_last_eksempeldata_gir_bare_testbrukerne_og_eksempeloppdragene(
     assert len(skjema_ider) == len(seed.EKSEMPELOPPDRAG)
     assert db.scalar(select(func.count()).select_from(Oppdrag)) == len(seed.EKSEMPELOPPDRAG)
     assert db.scalar(select(func.count()).select_from(Oppdragsbilde)) == 4  # bare seed-bildene
+    meldinger = set(db.scalars(select(Interesse.melding)).all())
+    assert "Fremmed interesse" not in meldinger
+    assert db.scalar(select(func.count()).select_from(Interesse)) == len(seed.EKSEMPELINTERESSER)
 
 
 # ---------- bilder i seed (story 2.7, FR-27, NFR-2) ----------
@@ -363,3 +388,44 @@ def test_alle_tabellene_i_databasen_finnes_i_metadataen(tilkobling) -> None:
     """T-3: når `app.seed` er importert, kjenner `Base.metadata` hver tabell, så `last_eksempeldata` tømmer alt."""
     tabeller = set(inspect(tilkobling).get_table_names()) - {"alembic_version"}
     assert tabeller == set(Base.metadata.tables)
+
+
+# ---------- interesser i seed (story 3.1, FR-12, FR-18, NFR-2) ----------
+
+
+def test_eksempelinteressene_er_olas_tre(db, sett_na) -> None:
+    """FR-12, FR-18, NFR-2: Ola har interesse for et åpent, et utgått og et avbrutt oppdrag hos Kari,
+    med melding bare på det åpne, og `opprettet` mellom utleggingen og tidspunktet. Amir og
+    «Mate katten i helgen» har ingen interesser."""
+    sett_na(T0)
+    seed.last_eksempeldata(db)
+    db.commit()
+    rader = db.execute(
+        select(Bruker.epost, Oppdrag.tittel, Oppdrag.status, Oppdrag.tidspunkt, Oppdrag.opprettet,
+               Interesse.melding, Interesse.opprettet.label("meldt"))
+        .join(Interesse, Interesse.bruker_id == Bruker.id)
+        .join(Oppdrag, Oppdrag.id == Interesse.oppdrag_id)
+    ).all()
+    assert {r.epost for r in rader} == {"ola@eksempel.no"}
+    assert {r.tittel: r.status for r in rader} == {
+        "Raking av løv i hagen": "apen",
+        "Bære ved opp til tredje etasje": "apen",
+        "Lufte hunden mens jeg er bortreist": "avbrutt",
+    }
+    meldinger = {r.tittel: r.melding for r in rader}
+    assert meldinger["Raking av løv i hagen"]
+    assert meldinger["Bære ved opp til tredje etasje"] is None
+    for r in rader:
+        assert r.opprettet < r.meldt < r.tidspunkt, r.tittel
+    assert any(r.tidspunkt < T0 for r in rader)  # utgått
+
+
+def test_readme_forteller_om_interessene() -> None:
+    """NFR-2, story 3.1: README nevner Olas interesser, at Amir kan melde interesse, og at oppdrag
+    laget for hånd på testkontoene forsvinner ved ny seed."""
+    readme = (ROT / "README.md").read_text(encoding="utf-8")
+    for interesse in seed.EKSEMPELINTERESSER:
+        assert f"«{interesse.tittel}»" in readme
+    assert "Oppdrag jeg hjelper med" in readme
+    assert "«Flytte sofa ned i kjelleren»" in readme
+    assert "laget for hånd" in readme
