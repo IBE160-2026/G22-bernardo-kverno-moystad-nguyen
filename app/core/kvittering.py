@@ -3,7 +3,8 @@
 Kvitteringen ligger i cookien `kvittering`, signert med `itsdangerous` (egen salt)
 og gyldig i 60 sekunder. Nyttelasten er en nøkkel, for eksempel `"logget_ut"`, som
 slås opp i `TEKSTER`, eller `[nøkkel, {verdier}]` når teksten er en mal med felt
-(story 3.3: `"hjelper_valgt"` med `navn`, FR-15). `_les` godtar begge, så en cookie
+(story 3.3: `"hjelper_valgt"` med `navn`, FR-15; story 3.4: `"hjelper_fjernet"` med `navn`,
+FR-17). `_les` godtar begge, så en cookie
 med bare nøkkelen virker som før. Malen fylles inn én gang med `str.format`, så et
 navn med `{` blir stående som tekst, og Jinja escaper resultatet (NFR-12). Ukjente
 nøkler, verdier som ikke er tekst og en mal som mangler verdier gir `None`, så
@@ -36,6 +37,9 @@ TEKSTER: dict[str, str] = {
     "interesse_trukket": "Interessen din er trukket.",
     # EXPERIENCE.md § Tekster som mangler i kildene, med fullt navn (FR-15, story 3.3).
     "hjelper_valgt": "Du har valgt {navn}. Avtal detaljene direkte.",
+    # EXPERIENCE.md § Tekster som mangler i kildene, med fullt navn (FR-17, story 3.4).
+    "hjelper_fjernet": "{navn} er fjernet. Oppdraget er åpent igjen.",
+    "trukket_seg": "Du har trukket deg fra oppdraget.",
 }
 
 # Ordrett fra EXPERIENCE.md § Ordrette tekster fra PRD (Samtidighet, §4.0).

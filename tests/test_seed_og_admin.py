@@ -15,7 +15,7 @@ from app.core.domene import KATEGORIKODER
 from app.core.postnummer import finnes
 from app.identity.models import Bruker, Innloggingsforsok, Sesjon
 from app.identity.service import logg_inn, sjekk_passord
-from app.oppdrag.models import Interesse, Oppdrag, Oppdragsbilde
+from app.oppdrag.models import Interesse, Oppdrag, Oppdragsbilde, TidligereHjelper
 
 from .conftest import ROT, STANDARD_PASSORD
 
@@ -145,6 +145,7 @@ def _tell(url: str) -> dict[str, int]:
                 "oppdrag": tilkobling.scalar(select(func.count()).select_from(Oppdrag)),
                 "bilder": tilkobling.scalar(select(func.count()).select_from(Oppdragsbilde)),
                 "interesser": tilkobling.scalar(select(func.count()).select_from(Interesse)),
+                "tidligere": tilkobling.scalar(select(func.count()).select_from(TidligereHjelper)),
             }
     finally:
         motor.dispose()
@@ -157,7 +158,9 @@ def test_seed_main_to_ganger_pa_ren_database(monkeypatch: pytest.MonkeyPatch, tm
     monkeypatch.setattr(seed, "hent_settings", lambda: settings)
     monkeypatch.setattr("app.core.config.hent_settings", lambda: settings)
     assert seed.main() == 0
-    assert _tell(url) == {"brukere": 6, "oppdrag": len(seed.EKSEMPELOPPDRAG), "bilder": 4, "interesser": 8}
+    assert _tell(url) == {
+        "brukere": 6, "oppdrag": len(seed.EKSEMPELOPPDRAG), "bilder": 4, "interesser": 8, "tidligere": 2,
+    }
 
     # En annen bruker med eget oppdrag skal stå urørt etter neste seed.
     motor = lag_motor(url)
@@ -190,11 +193,11 @@ def test_seed_main_to_ganger_pa_ren_database(monkeypatch: pytest.MonkeyPatch, tm
     finally:
         motor.dispose()
 
-    # Andre kjøring feiler ikke på fremmednøklene fra `oppdragsbilde` og `interesse` (story 2.7,
-    # story 3.1, AD-2).
+    # Andre kjøring feiler ikke på fremmednøklene fra `oppdragsbilde`, `interesse` og
+    # `tidligere_hjelper` (story 2.7, 3.1 og 3.4, AD-2).
     assert seed.main() == 0
     assert _tell(url) == {
-        "brukere": 7, "oppdrag": len(seed.EKSEMPELOPPDRAG) + 1, "bilder": 4, "interesser": 9,
+        "brukere": 7, "oppdrag": len(seed.EKSEMPELOPPDRAG) + 1, "bilder": 4, "interesser": 9, "tidligere": 2,
     }
     motor = lag_motor(url)
     try:
@@ -303,7 +306,7 @@ def test_admin_ukjent_eller_slettet_bruker(db, sesjonsfabrikk, lag_bruker, capsy
 # Tabellene testen under lager fremmede rader i. En ny tabell i `Base.metadata`
 # må legges til her, med en fremmed rad i testen (T-3).
 TABELLER_MED_FREMMEDE_RADER = {
-    "bruker", "sesjon", "innloggingsforsok", "oppdrag", "oppdragsbilde", "interesse",
+    "bruker", "sesjon", "innloggingsforsok", "oppdrag", "oppdragsbilde", "interesse", "tidligere_hjelper",
 }
 
 
@@ -315,6 +318,10 @@ def test_last_eksempeldata_gir_bare_testbrukerne_og_eksempeloppdragene(
     fremmed = lag_oppdrag(oppdragsgiver=annen, skjema_id="fremmed-skjema-id-1")
     lag_bilde(fremmed)
     lag_interesse(fremmed, melding="Fremmed interesse")
+    fremmed_hjelper = lag_bruker(epost="fremmed-hjelper@eksempel.no")
+    db.add(TidligereHjelper(oppdrag_id=fremmed.id, bruker_id=fremmed_hjelper.id, arsak="trakk_seg",
+                            tidspunkt=T0))
+    db.commit()
     logg_inn(db, "annen@eksempel.no", STANDARD_PASSORD)
     logg_inn(db, "annen@eksempel.no", "feil")
     db.commit()
@@ -338,6 +345,8 @@ def test_last_eksempeldata_gir_bare_testbrukerne_og_eksempeloppdragene(
     meldinger = set(db.scalars(select(Interesse.melding)).all())
     assert "Fremmed interesse" not in meldinger
     assert db.scalar(select(func.count()).select_from(Interesse)) == len(seed.EKSEMPELINTERESSER)
+    # Bare radene fra forløpene i seed (story 3.4).
+    assert db.scalar(select(func.count()).select_from(TidligereHjelper)) == len(seed.EKSEMPELFORLOP)
 
 
 # ---------- bilder i seed (story 2.7, FR-27, NFR-2) ----------
@@ -525,4 +534,46 @@ def test_readme_forteller_om_interessene() -> None:
     for tekst in ("Velg Nora Berg", "Velg Jonas Dahl", "Du har valgt Jonas Dahl. Avtal detaljene direkte.",
                   "Hjelper: Jonas Dahl", "Du er valgt", "Ikke valgt", "Sofie",
                   "Velg et nytt tidspunkt for å kunne velge hjelper."):
+        assert tekst in readme, tekst
+
+
+# ---------- forløpene der valgt hjelper går (story 3.4, FR-12, FR-17, FR-18, NFR-2) ----------
+
+
+def test_forlopene_fra_3_4(db, sett_na) -> None:
+    """FR-12, FR-17, NFR-2 (story 3.4): Sofie er fjernet fra «Henge opp gardiner», og Jonas har trukket seg
+    fra «Måke trappa før helgen», begge gjennom servicene. Oppdragene er Åpne uten valgt hjelper og uten
+    interesser, med `versjon` 4 (melde, velge og gå), og én rad hver i `tidligere_hjelper` med
+    innlastingstidspunktet. «Sette sammen bokhylle» er som i 3.3."""
+    sett_na(T0)
+    seed.last_eksempeldata(db)
+    db.commit()
+    ider = dict(db.execute(select(Bruker.epost, Bruker.id)).all())
+    for tittel, epost, arsak in (
+        ("Henge opp gardiner", "sofie@eksempel.no", "fjernet"),
+        ("Måke trappa før helgen", "jonas@eksempel.no", "trakk_seg"),
+    ):
+        oppdrag = db.scalars(select(Oppdrag).where(Oppdrag.tittel == tittel)).one()
+        assert (oppdrag.status, oppdrag.valgt_hjelper_id, oppdrag.versjon) == ("apen", None, 4), tittel
+        assert db.scalar(select(func.count()).select_from(Interesse).where(Interesse.oppdrag_id == oppdrag.id)) == 0
+        rader = db.execute(
+            select(TidligereHjelper.bruker_id, TidligereHjelper.arsak, TidligereHjelper.tidspunkt)
+            .where(TidligereHjelper.oppdrag_id == oppdrag.id)
+        ).all()
+        assert [tuple(r) for r in rader] == [(ider[epost], arsak, T0)], tittel
+    assert db.scalar(select(func.count()).select_from(TidligereHjelper)) == 2
+    bokhylle = db.scalars(select(Oppdrag).where(Oppdrag.tittel == "Sette sammen bokhylle")).one()
+    assert (bokhylle.status, bokhylle.valgt_hjelper_id, bokhylle.versjon) == (
+        "hjelper_valgt", ider["jonas@eksempel.no"], 2,
+    )
+
+
+def test_readme_forteller_om_forlopene() -> None:
+    """NFR-2, story 3.4: README sier hva Sofie, Jonas og Nora ser og kan prøve (FR-12, FR-17, FR-18)."""
+    readme = (ROT / "README.md").read_text(encoding="utf-8")
+    for forlop in seed.EKSEMPELFORLOP:
+        assert f"«{forlop.tittel}»" in readme, forlop.tittel
+    for tekst in ("Du er ikke lenger valgt", "Du er ikke lenger valgt til dette oppdraget", "Du trakk deg",
+                  "Fjern hjelper", "Trekk meg fra oppdraget", "Jonas Dahl er fjernet. Oppdraget er åpent igjen.",
+                  "Du har trukket deg fra oppdraget.", "Velg Sofie Lie", "Venter på svar"):
         assert tekst in readme, tekst

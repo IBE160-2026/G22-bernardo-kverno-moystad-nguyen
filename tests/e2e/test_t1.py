@@ -34,6 +34,11 @@ telefonboksen hos oppdragsgiveren og hos valgt hjelper, detaljene for et utgått
 interesserte og «Velg et nytt tidspunkt for å kunne velge hjelper.», og «Mine oppdrag» med «Du er
 valgt», «Utført», «Ikke valgt» og «Hjelper: Jonas Dahl» (FR-15, FR-16, FR-18).
 
+Story 3.4 la til bekreftelsessiden og dialogen «Fjerne Jonas Dahl som hjelper på «…»?», kvitteringen
+etter fjerningen, bekreftelsessiden og dialogen «Trekke deg fra «…»?» og kvitteringen etter at Jonas trakk seg, detaljene
+med «Du er ikke lenger valgt til dette oppdraget» (Sofie) og hjelper-fanen med «Du trakk deg» (Jonas)
+(FR-12, FR-17, FR-18).
+
 Ingen regler slås av, og ingen side utelates. Senere stories legger sine nye
 sider og tilstander inn i `SIDER` (Definition of Done).
 """
@@ -612,6 +617,89 @@ def mine_oppdrag_hjelper_utfort_og_ikke_valgt(page: Page, h: dict) -> None:
     expect(page.locator(".listerad").filter(has_text=BOKHYLLE).locator(".situasjon")).to_contain_text("Ikke valgt")
 
 
+# ---------- fjerne hjelper og trekke seg (story 3.4, FR-12, FR-17, FR-18) ----------
+
+GARDINER = "Henge opp gardiner"
+TRAPPA = "Måke trappa før helgen"
+FJERNE_SPORSMAL = f"Fjerne Jonas Dahl som hjelper på «{BOKHYLLE}»?"
+TREKKE_SPORSMAL = f"Trekke deg fra «{BOKHYLLE}»?"
+
+
+def _nora_bokhylle(page: Page, h: dict) -> None:
+    h["logg_inn_som"](page, NORA)
+    page.goto("/mine-oppdrag")
+    page.get_by_role("link", name=BOKHYLLE, exact=True).click()
+    expect(page.get_by_role("heading", level=1)).to_have_text(BOKHYLLE)
+
+
+def _jonas_bokhylle(page: Page, h: dict) -> None:
+    h["logg_inn_som"](page, JONAS)
+    page.goto("/mine-oppdrag?fane=hjelper")
+    page.get_by_role("link", name=BOKHYLLE, exact=True).click()
+    expect(page.get_by_role("heading", level=1)).to_have_text(BOKHYLLE)
+
+
+def fjern_hjelper_bekreft(page: Page, h: dict) -> None:
+    """Bekreftelsessiden uten JS (GET), åpnet direkte fra lenken «Fjern hjelper»."""
+    _nora_bokhylle(page, h)
+    page.goto(page.get_by_role("link", name="Fjern hjelper").get_attribute("href"))
+    expect(page.get_by_role("heading", level=1)).to_have_text(FJERNE_SPORSMAL)
+
+
+def fjern_hjelper_dialog(page: Page, h: dict) -> None:
+    """Dialogen «Fjerne Jonas Dahl som hjelper på «…»?» åpen over detaljene."""
+    _nora_bokhylle(page, h)
+    page.get_by_role("link", name="Fjern hjelper").click()
+    expect(page.get_by_role("dialog", name=FJERNE_SPORSMAL)).to_be_visible()
+
+
+def hjelper_fjernet(page: Page, h: dict) -> None:
+    """«Ja, fjern Jonas Dahl»: kvitteringen, status Åpen og lista med Sofie, uten telefonboks."""
+    fjern_hjelper_dialog(page, h)
+    page.get_by_role("button", name="Ja, fjern Jonas Dahl").click()
+    expect(page.locator("#kvittering")).to_contain_text("Jonas Dahl er fjernet. Oppdraget er åpent igjen.")
+    expect(page.get_by_role("link", name="Velg Sofie Lie")).to_be_visible()
+
+
+def trekk_meg_bekreft(page: Page, h: dict) -> None:
+    """Bekreftelsessiden uten JS (GET), åpnet direkte fra lenken «Trekk meg fra oppdraget»."""
+    _jonas_bokhylle(page, h)
+    page.goto(page.get_by_role("link", name="Trekk meg fra oppdraget").get_attribute("href"))
+    expect(page.get_by_role("heading", level=1)).to_have_text(TREKKE_SPORSMAL)
+
+
+def trekk_meg_dialog(page: Page, h: dict) -> None:
+    """Dialogen «Trekke deg fra «…»?» åpen over detaljene hos Jonas."""
+    _jonas_bokhylle(page, h)
+    page.get_by_role("link", name="Trekk meg fra oppdraget").click()
+    expect(page.get_by_role("dialog", name=TREKKE_SPORSMAL)).to_be_visible()
+
+
+def trukket_seg(page: Page, h: dict) -> None:
+    """«Ja, trekk meg»: kvitteringen og skjemaet «Meld interesse»."""
+    trekk_meg_dialog(page, h)
+    page.get_by_role("button", name="Ja, trekk meg").click()
+    expect(page.locator("#kvittering")).to_contain_text("Du har trukket deg fra oppdraget.")
+    expect(page.get_by_role("button", name="Meld interesse")).to_be_visible()
+
+
+def ikke_lenger_valgt(page: Page, h: dict) -> None:
+    """Sofie åpner «Henge opp gardiner» fra hjelper-fanen: «Du er ikke lenger valgt til dette oppdraget»."""
+    h["logg_inn_som"](page, SOFIE)
+    page.goto("/mine-oppdrag?fane=hjelper")
+    page.get_by_role("link", name=GARDINER, exact=True).click()
+    expect(page.get_by_text("Du er ikke lenger valgt til dette oppdraget", exact=True)).to_be_visible()
+
+
+def mine_oppdrag_hjelper_tidligere(page: Page, h: dict) -> None:
+    """Jonas i «Oppdrag jeg hjelper med»: «Måke trappa før helgen» som lenkerad med «Du trakk deg»."""
+    h["logg_inn_som"](page, JONAS)
+    page.goto("/mine-oppdrag?fane=hjelper")
+    rad = page.locator(".listerad").filter(has_text=TRAPPA)
+    expect(rad.locator(".situasjon")).to_contain_text("Du trakk deg")
+    expect(page.get_by_role("link", name=TRAPPA, exact=True)).to_be_visible()
+
+
 SIDER: dict[str, Callable[[Page, dict], None]] = {
     "logg-inn": logg_inn_tom,
     "logg-inn-tom-innsending": logg_inn_tom_innsending,
@@ -679,6 +767,15 @@ SIDER: dict[str, Callable[[Page, dict], None]] = {
     "mine-oppdrag-hjelper-valgt": mine_oppdrag_hjelper_valgt,
     "mine-oppdrag-med-hjelper": mine_oppdrag_med_hjelper,
     "mine-oppdrag-hjelper-utfort-og-ikke-valgt": mine_oppdrag_hjelper_utfort_og_ikke_valgt,
+    # Story 3.4
+    "fjern-hjelper-bekreft": fjern_hjelper_bekreft,
+    "fjern-hjelper-dialog": fjern_hjelper_dialog,
+    "hjelper-fjernet": hjelper_fjernet,
+    "trekk-meg-bekreft": trekk_meg_bekreft,
+    "trekk-meg-dialog": trekk_meg_dialog,
+    "trukket-seg": trukket_seg,
+    "ikke-lenger-valgt": ikke_lenger_valgt,
+    "mine-oppdrag-hjelper-tidligere": mine_oppdrag_hjelper_tidligere,
 }
 
 # «Nytt oppdrag» på én skjerm ved 768 px (nettbrett): de samme tilstandene som i to steg.

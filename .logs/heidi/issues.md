@@ -94,3 +94,4 @@
 - [ ] 2026-12-01 [story-3-1-melde-og-trekke-interesse](974-2026-12-01-15-34-49-story-3-1-melde-og-trekke-interesse.md) — tastatursjekk (cirka fem minutter) av interesseskjemaet, «Trekk interessen» og fanene, utsatt til 6.1
 - [ ] 2026-12-01 [story-3-1-melde-og-trekke-interesse](974-2026-12-01-15-34-49-story-3-1-melde-og-trekke-interesse.md) — story 4.5: slett `interesse` (og `tidligere_hjelper`) før egne oppdrag ved sletting av konto (`deferred-work.md`)
 - [ ] 2026-12-01 [story-3-2-se-de-interesserte](973-2026-12-01-16-18-08-story-3-2-se-de-interesserte.md) — tastatursjekk (cirka fem minutter) av lista over interesserte og merket i hjelper-fanen, utsatt til 6.1
+- [ ] 2026-12-01 [story-3-3-velge-hjelper-og-dele-telefonnummer](972-2026-12-01-21-12-58-story-3-3-velge-hjelper-og-dele-telefonnummer.md) — tastatursjekk (cirka fem minutter) av «Velg …», dialogen, bekreftelsessiden og telefonboksen, utsatt til 6.1

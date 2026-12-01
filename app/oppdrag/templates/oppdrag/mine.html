@@ -12,7 +12,9 @@
    er lenkerader med tidspunkt, og det samme er «Du er valgt», «Utført» og «Avbrutt» for valgt
    hjelper (`rad.lenke` fra `kan_apnes`, story 3.3, FR-7, FR-16). «Utført» og «Avbrutt» er lik
    statusen, så bare statusmerket synes. «Ikke valgt» og «Avbrutt» uten valgt hjelper er
-   ikke-lenkerader med bare tittel og status, uten pil og tidspunkt. Uten rader: «Du har ikke meldt interesse for noen oppdrag.»
+   ikke-lenkerader med bare tittel og status, uten pil og tidspunkt. «Du er ikke lenger valgt» og
+   «Du trakk deg» (story 3.4, FR-17, FR-18) er lenkerader når status er Åpen, og ellers
+   ikke-lenkerader, som for andre innloggede (FR-9). Uten rader: «Du har ikke meldt interesse for noen oppdrag.»
    med lenken «Se ledige oppdrag». Merkene i `rad.merker` («Oppdraget er endret etter at du
    meldte interesse», story 3.2, FR-6) står som `handlingsmerke` etter situasjonen i merkelinja,
    så lenkens aria-describedby også leser dem.

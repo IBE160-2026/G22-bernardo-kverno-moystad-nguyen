@@ -48,3 +48,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-1-melde-og-trekke-interesse.md`
   summary: Sletting av egne åpne oppdrag ved sletting av konto (story 4.5, FR-4) må slette `interesse`-radene til oppdragene først, ellers feiler den på fremmednøkkelen.
   evidence: Funnet i reviewen av 3.1 (BH, #14). `interesse.oppdrag_id` har fremmednøkkel uten `ON DELETE CASCADE` (AD-2), som `oppdragsbilde`. Seed løser det samme i `bytt_ut_eksempeloppdrag`. Gjelder også `tidligere_hjelper` fra 3.4. Severity medium.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-4-fjerne-hjelper-eller-trekke-seg.md`
+  summary: `hjelper_med` tar med oppdrag der nyeste rad i `tidligere_hjelper` har `arsak='slettet'`, og `situasjon_hjelper` gir da `ValueError` (500 for hele hjelper-fanen). Filtrer `slettet` bort i underspørringen for hjelper-fanen når FR-4 begynner å skrive den (story 4.5).
+  evidence: Funnet i reviewen av 3.4 (EC, BH). Ingen kode skriver `slettet` før Epic 4, og en slettet bruker ser aldri fanen, men spørringen hindrer det ikke. Severity medium når 4.5 kommer.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-4-fjerne-hjelper-eller-trekke-seg.md`
+  summary: Ingen migrering har test av `downgrade()` (upgrade head → downgrade forrige → upgrade head).
+  evidence: Funnet i reviewen av 3.4 (VG). AD-13 bygger trygg tilbakerulling på at migreringer bare legger til, ikke på `downgrade()`, men en feil i `downgrade()` oppdages først når noen kjører den. Bør tas for alle migreringer samlet (for eksempel i 6.3). Severity low.

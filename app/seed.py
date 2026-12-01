@@ -29,6 +29,13 @@ og Sofie har meldt interesse, og Jonas er valgt gjennom `velg_hjelper`, som i ap
 «Du er valgt» og Noras telefonnummer, Sofie ser «Ikke valgt», og Nora ser «Hjelper: Jonas
 Dahl» og Jonas sitt nummer. Kari kan velge Nora eller Jonas på «Måke snø i innkjørselen».
 
+Story 3.4 (FR-12, FR-17, FR-18): to forløp går gjennom servicene (`EKSEMPELFORLOP`), som i appen.
+Sofie melder interesse for Noras «Henge opp gardiner», Nora velger henne og fjerner henne, så Sofie
+ser «Du er ikke lenger valgt» og ikke kan melde interesse igjen. Jonas melder interesse for Noras
+«Måke trappa før helgen», blir valgt og trekker seg, så han ser «Du trakk deg» og kan melde
+interesse på nytt. Begge oppdragene er Åpne uten interesserte etterpå. Radene i
+`tidligere_hjelper` slettes før oppdragene, som interessene. Kari, Ola og Amir røres ikke.
+
 Fire av eksempeloppdragene har bilde (FR-27, story 2.7). Bildene tegnes her med
 Pillow (`tegn_bilde`), uten personer og tekst, og går gjennom
 `oppdrag/bilde.py` som en vanlig opplasting. Ingen bildefiler i repoet.
@@ -58,8 +65,15 @@ from app.core.postnummer import postnummer_tabell
 from app.identity.models import Bruker
 from app.identity.service import hash_passord, normaliser_epost
 from app.oppdrag import bilde as bildebehandling
-from app.oppdrag.models import Interesse, Oppdrag, Oppdragsbilde
-from app.oppdrag.service import endre_status, ny_skjema_id, velg_hjelper
+from app.oppdrag.models import Interesse, Oppdrag, Oppdragsbilde, TidligereHjelper
+from app.oppdrag.service import (
+    endre_status,
+    fjern_hjelper,
+    meld_interesse,
+    ny_skjema_id,
+    trekk_seg,
+    velg_hjelper,
+)
 
 ROT = Path(__file__).resolve().parents[1]
 
@@ -208,6 +222,27 @@ EKSEMPELINTERESSER: tuple[Eksempelinteresse, ...] = (
 )
 
 
+@dataclass(frozen=True)
+class Eksempelforlop:
+    """Et forløp der valgt hjelper går (story 3.4): melde interesse, bli valgt og så gå.
+
+    `arsak` er `fjernet` (oppdragsgiveren fjerner hjelperen) eller `trakk_seg` (hjelperen trekker
+    seg). Alt går gjennom servicene med `klokke.na()`, så radene i `tidligere_hjelper` får
+    innlastingstidspunktet.
+    """
+
+    hjelper: str  # e-posten til testbrukeren
+    tittel: str  # tittelen på eksempeloppdraget
+    arsak: str
+
+
+# Bare for lokal testing (NFR-2, story 3.4, FR-12, FR-17, FR-18).
+EKSEMPELFORLOP: tuple[Eksempelforlop, ...] = (
+    Eksempelforlop("sofie@eksempel.no", "Henge opp gardiner", "fjernet"),
+    Eksempelforlop("jonas@eksempel.no", "Måke trappa før helgen", "trakk_seg"),
+)
+
+
 MOTIVER = ("sno", "matskal", "sofa", "hekk")
 
 
@@ -316,7 +351,8 @@ def legg_inn_eksempeloppdrag(db: Session) -> int:
     `EKSEMPELINTERESSER` inn (story 3.1), og til slutt velges hjelperen på oppdragene med
     `valgt` gjennom `velg_hjelper`, som i appen (story 3.3). Det utførte oppdraget får
     `valgt_hjelper_id` i `endre_status` uten `ikke_passert`, fordi tidspunktet er passert og
-    `velg_hjelper` krever at det ikke er det.
+    `velg_hjelper` krever at det ikke er det. Til sist kjøres `EKSEMPELFORLOP` gjennom
+    `meld_interesse`, `velg_hjelper` og `fjern_hjelper` eller `trekk_seg` (story 3.4).
     """
     na = klokke.na()
     i_dag = na.astimezone(tid.OSLO).date()
@@ -391,6 +427,16 @@ def legg_inn_eksempeloppdrag(db: Session) -> int:
                 eier_id=ider[normaliser_epost(eksempel.eier)],
                 hjelper_id=ider[normaliser_epost(eksempel.valgt)],
             )
+    eiere = {eksempel.tittel: ider[normaliser_epost(eksempel.eier)] for eksempel in EKSEMPELOPPDRAG}
+    for forlop in EKSEMPELFORLOP:
+        oppdrag_id = oppdrag_ider[forlop.tittel]
+        hjelper_id = ider[normaliser_epost(forlop.hjelper)]
+        meld_interesse(db, oppdrag_id, bruker_id=hjelper_id, melding=None)
+        velg_hjelper(db, oppdrag_id, eier_id=eiere[forlop.tittel], hjelper_id=hjelper_id)
+        if forlop.arsak == "fjernet":
+            fjern_hjelper(db, oppdrag_id, eier_id=eiere[forlop.tittel])
+        else:
+            trekk_seg(db, oppdrag_id, hjelper_id=hjelper_id)
     return len(EKSEMPELOPPDRAG)
 
 
@@ -398,13 +444,14 @@ def bytt_ut_eksempeloppdrag(db: Session) -> int:
     """Sletter testbrukernes oppdrag og legger inn `EKSEMPELOPPDRAG` på nytt. Committer ikke.
 
     Andre brukeres oppdrag og interessene for dem røres ikke (invarianten fra story 1.5).
-    Interessene og bildene til testbrukernes oppdrag slettes eksplisitt før oppdragene,
-    fordi fremmednøklene ikke har `ON DELETE CASCADE` (AD-2, story 3.1). Oppdrag som er
-    laget for hånd på testkontoene, forsvinner derfor også.
+    Interessene, radene i `tidligere_hjelper` og bildene til testbrukernes oppdrag slettes
+    eksplisitt før oppdragene, fordi fremmednøklene ikke har `ON DELETE CASCADE` (AD-2, story
+    3.1 og 3.4). Oppdrag som er laget for hånd på testkontoene, forsvinner derfor også.
     """
     ider = list(_testbruker_ider(db).values())
     egne = select(Oppdrag.id).where(Oppdrag.oppdragsgiver_id.in_(ider))
     db.execute(delete(Interesse).where(Interesse.oppdrag_id.in_(egne)))
+    db.execute(delete(TidligereHjelper).where(TidligereHjelper.oppdrag_id.in_(egne)))
     db.execute(delete(Oppdragsbilde).where(Oppdragsbilde.oppdrag_id.in_(egne)))
     db.execute(delete(Oppdrag).where(Oppdrag.oppdragsgiver_id.in_(ider)))
     return legg_inn_eksempeloppdrag(db)

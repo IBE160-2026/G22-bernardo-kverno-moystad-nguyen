@@ -1,6 +1,6 @@
 """Ruter for oppdrag: oversikten, «Mine oppdrag», «Nytt oppdrag», detaljene,
-redigering, avbrudd, interesse og valg av hjelper (FR-5–FR-9, FR-12–FR-16, FR-18, FR-21
-grunnsider, NFR-11, UX-DR7, UX-DR10–UX-DR18, UX-DR23).
+redigering, avbrudd, interesse, valg av hjelper og å fjerne hjelper eller trekke seg
+(FR-5–FR-9, FR-12–FR-18, FR-21 grunnsider, NFR-11, UX-DR7, UX-DR10–UX-DR18, UX-DR23).
 
 - GET `/oppdrag/ny` viser skjemaet med postnummeret fra profilen og en ny
   `skjema_id`. POST på samme sti legger ut oppdraget i `with db.begin():`. Ved
@@ -28,7 +28,10 @@ grunnsider, NFR-11, UX-DR7, UX-DR10–UX-DR18, UX-DR23).
   tidspunkt for å kunne velge hjelper.» én gang under overskriften (story 3.3, FR-15). Ved
   Hjelper valgt og Utført viser detaljene telefonboksen fra `telefon_for_motpart` for de
   to partene (FR-16, AD-16), og oppdragsgiveren ser «Avbryt oppdrag» også ved Hjelper valgt
-  (FR-7).
+  (FR-7). Ved Hjelper valgt ser oppdragsgiveren også «Fjern hjelper» (`kan_fjerne`) før
+  telefonboksen, og valgt hjelper ser «Trekk meg fra oppdraget» (`kan_trekke_seg`) etter den
+  (story 3.4, FR-17). En hjelper som er fjernet, ser «Du er ikke lenger valgt til dette
+  oppdraget» i stedet for skjemaet (`interessevalg` «fjernet», FR-12).
 - POST `/oppdrag/{id}/interesse` melder interesse (FR-12) og gir 303 til
   `?fokus=interesse`, eller 422 på detaljene med feilen ved meldingen. POST
   `/oppdrag/{id}/trekk-interesse` trekker den (FR-13) og gir 303 til detaljene med
@@ -62,6 +65,13 @@ grunnsider, NFR-11, UX-DR7, UX-DR10–UX-DR18, UX-DR23).
   AR-28). Med JS åpner `dialog.js` den samme bekreftelsen som `<dialog>`. `hjelper` som
   ikke er et heltall i området, gir 404 før databasen. Svaret er 303 til detaljene med
   «Du har valgt {navn}. Avtal detaljene direkte.», med navnet hentet ved valget.
+- GET `/oppdrag/{id}/fjern-hjelper` og `/oppdrag/{id}/trekk-meg` er bekreftelsessidene
+  «Fjerne {navn} som hjelper på «…»?» og «Trekke deg fra «…»?» uten JS, og POST på samme sti
+  utfører (FR-17, UX-DR18, AR-28, story 3.4). Med JS åpner `dialog.js` den samme bekreftelsen
+  som `<dialog>`. Skjemaene har bare `csrf_token`. Svaret er 303 til detaljene med «{navn} er
+  fjernet. Oppdraget er åpent igjen.» eller «Du har trukket deg fra oppdraget.». Oppdraget er
+  da Åpent, så også den som trakk seg, kan se det. 404 for andre enn den rette parten og ved
+  annen status enn Hjelper valgt.
 - `Konflikt` gir 303 til detaljene med «Oppdraget er endret. Last siden på
   nytt.» (handleren i `core/feil.py`, §4.0).
 - Bilde (story 2.7, FR-27, AD-18): skjemaet er `multipart/form-data`. `send_ny`
@@ -111,7 +121,11 @@ from app.oppdrag.service import (
     OppdragVisning,
     avbryt_oppdrag,
     detaljer_url,
+    er_fjernet,
     erfaring,
+    fjern_hjelper,
+    kan_fjerne,
+    kan_trekke_seg,
     kan_velges,
     hent_bilde,
     hent_eget_oppdrag,
@@ -132,6 +146,7 @@ from app.oppdrag.service import (
     telefon_for_motpart,
     tolk_bildevalg,
     trekk_interesse,
+    trekk_seg,
     utgatt,
     velg_hjelper,
 )
@@ -528,7 +543,8 @@ def send_ny(
 
 # Skjemaene og bekreftelsene «Tilbake» i detaljene aldri skal gå til (spec 2.1 og 2.5).
 _SKJEMASTIER = re.compile(
-    r"/oppdrag/(ny|[0-9]+/rediger|[0-9]+/avbryt|[0-9]+/interesse|[0-9]+/trekk-interesse|[0-9]+/velg)"
+    r"/oppdrag/(ny|[0-9]+/rediger|[0-9]+/avbryt|[0-9]+/interesse|[0-9]+/trekk-interesse|[0-9]+/velg"
+    r"|[0-9]+/fjern-hjelper|[0-9]+/trekk-meg)"
 )
 
 
@@ -611,8 +627,20 @@ def _vis_detaljer(
     valg = None
     if oppdragsgiver is not None:
         valg = interessevalg(
-            oppdrag, har_interesse(db, oppdrag.id, innlogget.bruker_id), na=na
+            oppdrag,
+            har_interesse(db, oppdrag.id, innlogget.bruker_id),
+            na=na,
+            fjernet=oppdrag.status == "apen" and er_fjernet(db, oppdrag.id, innlogget.bruker_id),
         )
+    # «Fjern hjelper» med navnet i dialogen, og «Trekk meg fra oppdraget» (FR-17, story 3.4).
+    valgt_hjelper = None
+    if oppdrag.er_eier and oppdrag.status == "hjelper_valgt" and oppdrag.valgt_hjelper_id is not None:
+        valgt_hjelper = hent_offentlig_bruker(db, oppdrag.valgt_hjelper_id)
+    kan_trekke_seg_ = (
+        not oppdrag.er_eier
+        and oppdrag.status == "hjelper_valgt"
+        and oppdrag.valgt_hjelper_id == innlogget.bruker_id
+    )
     interessen_endret = valg == "meldt" and interessen_er_endret(db, oppdrag.id, innlogget.bruker_id)
     passert = bool(utgatt(oppdrag.tidspunkt, na=na))
     return render(
@@ -635,6 +663,11 @@ def _vis_detaljer(
         kan_velge=oppdrag.er_eier and oppdrag.status == "apen" and not passert,
         # Telefonboksen bare fra `telefon_for_motpart` (FR-16, AD-16).
         telefon=telefon_for_motpart(db, oppdrag, innlogget.bruker_id),
+        # «Fjern hjelper» for eieren og «Trekk meg fra oppdraget» for valgt hjelper (FR-17).
+        kan_fjerne=valgt_hjelper is not None,
+        valgt_hjelper=valgt_hjelper,
+        kan_trekke_seg=kan_trekke_seg_,
+        forklaring_hjelperen_gar=FORKLARING_HJELPEREN_GAR,
         merker=merker_lagt_ut(oppdrag.status, oppdrag.tidspunkt, na=na) if oppdrag.er_eier else (),
         interessevalg=valg,
         interessen_endret=interessen_endret,
@@ -905,6 +938,112 @@ def send_velg(
         navn = velg_hjelper(db, id, eier_id=innlogget.bruker_id, hjelper_id=hjelper_id)
     svar = RedirectResponse(request.app.url_path_for("oppdrag.detaljer", id=id), status_code=303)
     sett_kvittering(request, svar, "hjelper_valgt", navn=navn)
+    return svar
+
+
+# ---------- fjerne hjelper og trekke seg (FR-17, UX-DR18, story 3.4) ----------
+
+# Forklaringen i begge dialogene og på begge bekreftelsessidene (EXPERIENCE.md § Bekreftelser,
+# delt i spørsmål og forklaring som «Avbryt oppdrag»).
+FORKLARING_HJELPEREN_GAR = "Oppdraget blir åpent igjen, og telefonnumrene skjules."
+
+
+@router.get("/oppdrag/{id:int}/fjern-hjelper", name="oppdrag.fjern_hjelper", response_class=HTMLResponse)
+def fjern_hjelper_side(
+    request: Request,
+    id: int,
+    innlogget: Innlogget = Depends(innlogget_bruker),
+    db: Session = Depends(hent_db),
+) -> HTMLResponse:
+    """Bekreftelsessiden uten JS: «Fjerne {navn} som hjelper på «…»?» (FR-17, AR-28).
+
+    Samme innhold som dialogen: forklaringen, «Ja, fjern {navn}» og «Nei, behold {navn}» som
+    lenke tilbake til detaljene. Andre enn eieren og en status som ikke er Hjelper valgt gir
+    404 (`kan_fjerne`).
+    """
+    _sjekk_id(id)
+    oppdrag, hjelper = kan_fjerne(db, id, eier_id=innlogget.bruker_id)
+    return render(
+        request,
+        "oppdrag/fjern_hjelper.html",
+        tittel=f"Fjerne {hjelper.visningsnavn} som hjelper på «{oppdrag.tittel}»?",
+        aktiv_meny="mine_oppdrag",
+        underside=True,
+        oppdrag=oppdrag,
+        hjelper=hjelper,
+        forklaring=FORKLARING_HJELPEREN_GAR,
+        tilbake=str(request.app.url_path_for("oppdrag.detaljer", id=id)),
+    )
+
+
+@router.post(
+    "/oppdrag/{id:int}/fjern-hjelper", name="oppdrag.send_fjern_hjelper", response_class=HTMLResponse
+)
+def send_fjern_hjelper(
+    request: Request,
+    id: int,
+    innlogget: Innlogget = Depends(innlogget_bruker),
+    db: Session = Depends(hent_db),
+) -> Response:
+    """Fjerner valgt hjelper og gir 303 til detaljene med «{navn} er fjernet. …» (FR-17, NFR-5, AD-2).
+
+    Navnet hentes ved fjerningen, ikke fra skjemaet. En annen eier gir 404, og en status som
+    ikke er Hjelper valgt (dobbeltklikk, to faner, hjelperen trakk seg først) `Konflikt`. Alt
+    rulles tilbake (AD-17).
+    """
+    _sjekk_id(id)
+    with db.begin():
+        navn = fjern_hjelper(db, id, eier_id=innlogget.bruker_id)
+    svar = RedirectResponse(request.app.url_path_for("oppdrag.detaljer", id=id), status_code=303)
+    sett_kvittering(request, svar, "hjelper_fjernet", navn=navn)
+    return svar
+
+
+@router.get("/oppdrag/{id:int}/trekk-meg", name="oppdrag.trekk_meg", response_class=HTMLResponse)
+def trekk_meg(
+    request: Request,
+    id: int,
+    innlogget: Innlogget = Depends(innlogget_bruker),
+    db: Session = Depends(hent_db),
+) -> HTMLResponse:
+    """Bekreftelsessiden uten JS: «Trekke deg fra «…»?» (FR-17, AR-28).
+
+    Samme innhold som dialogen: forklaringen, «Ja, trekk meg» og «Nei, jeg blir» som lenke
+    tilbake til detaljene. Andre enn valgt hjelper og en status som ikke er Hjelper valgt gir
+    404 (`kan_trekke_seg`). Menyvalget er «Oppdrag», som i detaljene for andres oppdrag.
+    """
+    _sjekk_id(id)
+    oppdrag = kan_trekke_seg(db, id, hjelper_id=innlogget.bruker_id)
+    return render(
+        request,
+        "oppdrag/trekk_meg.html",
+        tittel=f"Trekke deg fra «{oppdrag.tittel}»?",
+        aktiv_meny="oppdrag",
+        underside=True,
+        oppdrag=oppdrag,
+        forklaring=FORKLARING_HJELPEREN_GAR,
+        tilbake=str(request.app.url_path_for("oppdrag.detaljer", id=id)),
+    )
+
+
+@router.post("/oppdrag/{id:int}/trekk-meg", name="oppdrag.send_trekk_meg", response_class=HTMLResponse)
+def send_trekk_meg(
+    request: Request,
+    id: int,
+    innlogget: Innlogget = Depends(innlogget_bruker),
+    db: Session = Depends(hent_db),
+) -> Response:
+    """Valgt hjelper trekker seg og får 303 til detaljene med «Du har trukket deg fra oppdraget.»
+    (FR-17, NFR-5, AD-2).
+
+    Andre enn valgt hjelper får 404, og den som allerede har gått (dobbeltklikk, to faner,
+    fjernet i mellomtiden) `Konflikt`. Alt rulles tilbake (AD-17).
+    """
+    _sjekk_id(id)
+    with db.begin():
+        trekk_seg(db, id, hjelper_id=innlogget.bruker_id)
+    svar = RedirectResponse(request.app.url_path_for("oppdrag.detaljer", id=id), status_code=303)
+    sett_kvittering(request, svar, "trukket_seg")
     return svar
 
 
