@@ -260,7 +260,8 @@ def test_nytt_oppdrag_vises_under_mine_oppdrag(kari_klient: TestClient, db) -> N
     html = kari_klient.get("/mine-oppdrag").text
     assert (
         f'<a class="listerad__lenke" href="/oppdrag/{oppdrag.id}" '
-        f'aria-describedby="rad-{oppdrag.id}-merker rad-{oppdrag.id}-tid">Måke snø i innkjørselen</a>'
+        f'aria-describedby="rad-{oppdrag.id}-merker rad-{oppdrag.id}-tid rad-{oppdrag.id}-interesse">'
+        "Måke snø i innkjørselen</a>"
     ) in html
     assert '<span class="skjult-tekst">Status: </span>Åpen' in html
     assert "handlingsmerke" not in html

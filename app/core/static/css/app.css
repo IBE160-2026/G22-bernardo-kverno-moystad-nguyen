@@ -1359,6 +1359,66 @@ input[type="file"]::file-selector-button {
   margin-top: 0.1em;
 }
 
+/* Nøytral merkelapp, for eksempel «Meldt før endring» i interessertlista (story 3.2, FR-6):
+ * samme uttrykk som situasjonen, fet `ink` med strekikon og uten flate, så den ikke leses som
+ * et handlingsmerke. Teksten brytes i stedet for å klippes. */
+.merkelapp {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: 100%;
+  color: var(--color-ink);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-label);
+}
+
+.merkelapp .ikon {
+  flex: none;
+  margin-top: 0.1em;
+}
+
+/* Antallet interesserte i raden under «Mine oppdrag» (story 3.2, FR-18): vanlig vekt, så
+ * tidspunktet fortsatt er det som synes mest. */
+.listerad__fakta--interesse {
+  font-weight: var(--weight-regular);
+}
+
+/* Lista over interesserte i detaljene (story 3.2, FR-14): etter handlingene for
+ * oppdragsgiveren, med samme skillelinje og avstand som oppdragsgiverblokken. Radene er
+ * ikke-lenkerader uten pil; «Se profil» står under skillelinja i raden. */
+.interesserte,
+.interesserte__tom {
+  margin-top: var(--spacing-6);
+  padding-top: var(--spacing-5);
+  border-top: 1px solid var(--color-border);
+}
+
+.interesserte__overskrift {
+  margin: 0 0 var(--spacing-4);
+}
+
+.interessert__navn {
+  font-family: var(--font-body);
+}
+
+.interessert .brukerkort__erfaring {
+  margin: var(--spacing-2) 0 0;
+}
+
+.interessert__melding {
+  margin: var(--spacing-3) 0 0;
+}
+
+.interessert .listerad__handlinger {
+  padding-top: var(--spacing-2);
+  padding-bottom: var(--spacing-2);
+}
+
+/* Merket hos den interesserte i detaljene (story 3.2, FR-6), mellom teksten og knappen. */
+.interesse__merke {
+  margin: 0;
+}
+
 /* Interesseblokken i detaljene (story 3.1, FR-12, FR-13): etter «Lagt ut av …», med samme
  * skillelinje og avstand som den. */
 .interesse {

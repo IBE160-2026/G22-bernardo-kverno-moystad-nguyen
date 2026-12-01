@@ -190,7 +190,9 @@ def test_raden_har_bare_tittelen_som_lenke(som) -> None:
         oppdrag_id = rad["href"].rsplit("/", 1)[1]
         assert rad["merkelinje_id"] == f"rad-{oppdrag_id}-merker"
         assert rad["tid_id"] == f"rad-{oppdrag_id}-tid"
-        assert rad["beskrevet_av"] == f'{rad["merkelinje_id"]} {rad["tid_id"]}'
+        # Åpne oppdrag viser også til linja med antallet interesserte (story 3.2, FR-18).
+        interesse = f" rad-{oppdrag_id}-interesse" if rad["status"] == "Åpen" else ""
+        assert rad["beskrevet_av"] == f'{rad["merkelinje_id"]} {rad["tid_id"]}{interesse}'
         assert html.count(f'id="{rad["merkelinje_id"]}"') == html.count(f'id="{rad["tid_id"]}"') == 1
         assert f'<p class="listerad__tittel" id="rad-{oppdrag_id}-tittel">' in blokk
         hoved, _, handlinger = blokk.partition('<div class="listerad__handlinger">')

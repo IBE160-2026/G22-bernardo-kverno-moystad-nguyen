@@ -176,16 +176,19 @@
 </div>
 {% endmacro %}
 
-{# Erfaringen til en bruker og «Se profil» (FR-9, FR-21, UX-DR25). Brukes i oppdragsgiverblokken,
-   og senere i interessertlista (Epic 3). Fullførte og snitt formateres med filtrene
-   `fullforte` og `vurdering`, som i mockupen for interessertlista. En slettet bruker har
-   ingen erfaring og ingen lenke (AD-8). Malen får bare `OffentligBruker` og `Erfaring` (AD-16). #}
-{% macro brukerkort(bruker, erfaring, lenke=True) %}
+{# Erfaringen til en bruker og «Se profil» (FR-9, FR-14, FR-21, UX-DR25). Brukes i
+   oppdragsgiverblokken og i interessertlista (story 3.2). Fullførte og snitt formateres med
+   filtrene `fullforte` og `vurdering`, som i mockupen for interessertlista. En slettet bruker
+   har ingen erfaring og ingen lenke (AD-8). Malen får bare `OffentligBruker` og `Erfaring`
+   (AD-16). Med `erfaring=None` står bare lenken, og med `lenke=False` bare erfaringen, så
+   interessertlista kan sette lenken under skillelinja. `beskrevet_av` er id-en til navnet:
+   «Se profil» får `aria-describedby` til den, så like lenkenavn skilles (UX-DR7). #}
+{% macro brukerkort(bruker, erfaring, lenke=True, beskrevet_av=None) %}
 {% if erfaring and not bruker.slettet %}
 <p class="brukerkort__erfaring">{{ erfaring.fullforte|fullforte }} · {{ erfaring|vurdering }}</p>
 {% endif %}
 {% if lenke and not bruker.slettet %}
-<a class="tekstknapp" href="{{ url_for('profil.vis', bruker_id=bruker.id) }}">Se profil</a>
+<a class="tekstknapp" href="{{ url_for('profil.vis', bruker_id=bruker.id) }}"{% if beskrevet_av %} aria-describedby="{{ beskrevet_av }}"{% endif %}>Se profil</a>
 {% endif %}
 {% endmacro %}
 
