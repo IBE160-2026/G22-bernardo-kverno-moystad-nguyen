@@ -14,8 +14,12 @@ Story 3.3 (FR-15): to samtidige valg av hver sin hjelper. Den andre venter på d
 da endrer dens `UPDATE` 0 rader (status er ikke lenger Åpen), og det gir `Konflikt`. Nøyaktig
 én `valgt_hjelper_id`.
 
-Radene committes og slettes i `finally`, interessene før oppdraget (ingen `ON DELETE
-CASCADE`), og `valgt_hjelper_id` nullstilles før hjelperne slettes. Kjøres mot SQLite lokalt og mot Postgres i jobben `test-postgres` i CI
+Story 3.4 (FR-17): Nora fjerner hjelperen og hjelperen trekker seg samtidig. Den andre venter på den
+første, og da endrer dens `UPDATE` 0 rader (status er Åpen, og hjelperen står ikke lenger i `WHERE`),
+og det gir `Konflikt`. Nøyaktig én rad i `tidligere_hjelper`.
+
+Radene committes og slettes i `finally`, interessene og radene i `tidligere_hjelper` før oppdraget
+(ingen `ON DELETE CASCADE`), og `valgt_hjelper_id` nullstilles før hjelperne slettes. Kjøres mot SQLite lokalt og mot Postgres i jobben `test-postgres` i CI
 (`TEST_DATABASE_URL`).
 """
 
@@ -34,8 +38,15 @@ from sqlalchemy.orm import Session
 from app.core import tid
 from app.core.feil import Konflikt
 from app.identity.models import Bruker
-from app.oppdrag.models import Interesse, Oppdrag
-from app.oppdrag.service import avbryt_oppdrag, meld_interesse, rediger_oppdrag, velg_hjelper
+from app.oppdrag.models import Interesse, Oppdrag, TidligereHjelper
+from app.oppdrag.service import (
+    avbryt_oppdrag,
+    fjern_hjelper,
+    meld_interesse,
+    rediger_oppdrag,
+    trekk_seg,
+    velg_hjelper,
+)
 
 HOLD = 0.3  # sekunder den første holder transaksjonen åpen etter UPDATE-en
 VENT = 10  # sekunder før testen gir opp en tråd
@@ -78,6 +89,7 @@ def oppdrag_i_egen_tilkobling(motor: Engine) -> Iterator[tuple[int, int]]:
     finally:
         with Session(motor) as db:
             db.execute(delete(Interesse).where(Interesse.oppdrag_id == ider[0]))
+            db.execute(delete(TidligereHjelper).where(TidligereHjelper.oppdrag_id == ider[0]))
             db.execute(delete(Oppdrag).where(Oppdrag.id == ider[0]))
             db.execute(delete(Bruker).where(Bruker.id == ider[1]))
             db.commit()
@@ -139,8 +151,17 @@ def to_hjelpere_med_interesse(motor: Engine, oppdrag_i_egen_tilkobling) -> Itera
         with Session(motor) as db:
             db.execute(update(Oppdrag).where(Oppdrag.id == oppdrag_id).values(valgt_hjelper_id=None))
             db.execute(delete(Interesse).where(Interesse.bruker_id.in_(ider)))
+            db.execute(delete(TidligereHjelper).where(TidligereHjelper.bruker_id.in_(ider)))
             db.execute(delete(Bruker).where(Bruker.id.in_(ider)))
             db.commit()
+
+
+def _fjern(oppdrag_id: int, eier_id: int) -> Callable[[Session], None]:
+    return lambda db: fjern_hjelper(db, oppdrag_id, eier_id=eier_id)
+
+
+def _trekk_seg(oppdrag_id: int, hjelper_id: int) -> Callable[[Session], None]:
+    return lambda db: trekk_seg(db, oppdrag_id, hjelper_id=hjelper_id)
 
 
 def _velg(oppdrag_id: int, eier_id: int, hjelper_id: int) -> Callable[[Session], None]:
@@ -287,3 +308,32 @@ def test_to_samtidige_valg_gir_en_valgt_hjelper_og_en_konflikt(
     assert valgt == forste
     assert interesser == 2
     assert les(motor, oppdrag_id) == ("hjelper_valgt", 2, "Måke snø i innkjørselen")
+
+
+@pytest.mark.parametrize("forst", ["fjerne", "trekke"])
+def test_fjerne_og_trekke_seg_samtidig_gir_en_rad_og_en_konflikt(
+    motor: Engine, oppdrag_i_egen_tilkobling, to_hjelpere_med_interesse, forst: str
+) -> None:
+    """AD-2, FR-17, §4.0, akseptansekriterium 3: Nora fjerner hjelperen og hjelperen trekker seg samtidig
+    (begge rekkefølger). Den første teller, og den andre gir `Konflikt`. Nøyaktig én rad i
+    `tidligere_hjelper`, den valgte hjelperens interesse er slettet og den andres står, og `versjon` er økt
+    én gang etter valget. Kjøres mot SQLite lokalt og mot Postgres i `test-postgres`."""
+    oppdrag_id, eier_id = oppdrag_i_egen_tilkobling
+    hjelper, annen = to_hjelpere_med_interesse
+    with Session(motor) as db, db.begin():
+        velg_hjelper(db, oppdrag_id, eier_id=eier_id, hjelper_id=hjelper)
+    fjern, trekk = _fjern(oppdrag_id, eier_id), _trekk_seg(oppdrag_id, hjelper)
+    utfall, ventetid = kjor_samtidig(motor, *((fjern, trekk) if forst == "fjerne" else (trekk, fjern)))
+    assert ventetid >= HOLD * 0.8, ventetid  # transaksjonene overlappet
+    assert utfall[0] == "ok", utfall
+    assert isinstance(utfall[1], Konflikt), utfall
+    with Session(motor) as db:
+        rader = db.execute(
+            select(TidligereHjelper.bruker_id, TidligereHjelper.arsak).where(TidligereHjelper.oppdrag_id == oppdrag_id)
+        ).all()
+        interesser = set(db.scalars(select(Interesse.bruker_id).where(Interesse.oppdrag_id == oppdrag_id)))
+        valgt = db.scalar(select(Oppdrag.valgt_hjelper_id).where(Oppdrag.id == oppdrag_id))
+    assert [tuple(r) for r in rader] == [(hjelper, "fjernet" if forst == "fjerne" else "trakk_seg")]
+    assert interesser == {annen}
+    assert valgt is None
+    assert les(motor, oppdrag_id) == ("apen", 3, "Måke snø i innkjørselen")
