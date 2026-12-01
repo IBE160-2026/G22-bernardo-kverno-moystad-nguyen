@@ -2,7 +2,7 @@
 title: 'Story 3.2: Se de interesserte'
 type: 'feature'
 created: '2026-12-01'
-status: 'in-progress'
+status: 'done'
 baseline_commit: '0f26b525420fbd371068cb83f2f32defd298fdab'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -118,8 +118,8 @@ Klokka står fast på `FAST_KLOKKE` (tirsdag 24.11.2026 kl. 13:00 norsk tid), og
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `app/identity/service.py` -- `hent_offentlige_brukere(db, ider)`: én spørring som gir `OffentligBruker` med samme regler for slettet som `hent_offentlig_bruker` -- FR-14, AD-8, AD-16
-- [ ] `app/oppdrag/service.py`:
+- [x] `app/identity/service.py` -- `hent_offentlige_brukere(db, ider)`: én spørring som gir `OffentligBruker` med samme regler for slettet som `hent_offentlig_bruker` -- FR-14, AD-8, AD-16
+- [x] `app/oppdrag/service.py`:
   - `meldt_for_endring(opprettet, vesentlig_endret) -> bool` (ren funksjon)
   - `Interessert` og `interesserte(db, oppdrag_id, *, eier_id)`, med eldste først og et fast antall spørringer
   - `antall_interesserte` i `OppdragRad` (`int | None`, `None` når status ikke er `apen`), fra én gruppert spørring i `lagt_ut_av`
@@ -128,23 +128,23 @@ Klokka står fast på `FAST_KLOKKE` (tirsdag 24.11.2026 kl. 13:00 norsk tid), og
   - Docstringen oppdateres
 
   -- FR-6, FR-14, FR-18, AD-3, AD-16
-- [ ] `app/oppdrag/routes.py`:
+- [x] `app/oppdrag/routes.py`:
   - `_vis_detaljer` gir `interesserte` til eieren når status er `apen`, ellers ingenting, og `interessen_endret` til den interesserte
   - `mine_oppdrag` er uendret utover det `lagt_ut_av` gir
 
   -- FR-14, FR-9
-- [ ] `app/oppdrag/templates/oppdrag/detaljer.html`, `app/core/templates/core/makroer.html` -- seksjonen med lista og tomtilstanden etter handlingene for eieren. Merket i «meldt»-blokken. `brukerkort` får `beskrevet_av`. Kommentaren øverst oppdateres -- FR-6, FR-14, UX-DR7, UX-DR9, UX-DR21
-- [ ] `app/oppdrag/templates/oppdrag/mine.html` -- linja med antall etter tidspunktet med person-ikon og id i `aria-describedby`. `handlingsmerke` for `rad.merker` i hjelper-raden -- FR-18, UX-DR9, UX-DR10
-- [ ] `app/core/static/css/app.css` -- avstand for seksjonen og radene for interesserte, sitatet, og merkelappen «Meldt før endring». Ingen vannrett rulling ved 320 px -- NFR-6, NFR-7
-- [ ] `app/seed.py`, `README.md` -- interessene og `vesentlig_endret` fra Beslutninger. Docstringen og README forteller hva Kari og Ola ser -- NFR-2
-- [ ] `EXPERIENCE.md` -- «Meldt før endring» som nøytral merkelapp i tabellen over interessertlista, og at lista bare vises ved status Åpen. Fjern [ASSUMPTION] fra «Ingen har meldt interesse ennå» i raden -- planleggingsdokumentene holdes oppdatert
-- [ ] `tests/oppdrag/test_interesserte.py` (ny), `tests/oppdrag/test_interesse_regler.py`, `tests/identity/` og testene som må tåle seeden:
+- [x] `app/oppdrag/templates/oppdrag/detaljer.html`, `app/core/templates/core/makroer.html` -- seksjonen med lista og tomtilstanden etter handlingene for eieren. Merket i «meldt»-blokken. `brukerkort` får `beskrevet_av`. Kommentaren øverst oppdateres -- FR-6, FR-14, UX-DR7, UX-DR9, UX-DR21
+- [x] `app/oppdrag/templates/oppdrag/mine.html` -- linja med antall etter tidspunktet med person-ikon og id i `aria-describedby`. `handlingsmerke` for `rad.merker` i hjelper-raden -- FR-18, UX-DR9, UX-DR10
+- [x] `app/core/static/css/app.css` -- avstand for seksjonen og radene for interesserte, sitatet, og merkelappen «Meldt før endring». Ingen vannrett rulling ved 320 px -- NFR-6, NFR-7
+- [x] `app/seed.py`, `README.md` -- interessene og `vesentlig_endret` fra Beslutninger. Docstringen og README forteller hva Kari og Ola ser -- NFR-2
+- [x] `EXPERIENCE.md` -- «Meldt før endring» som nøytral merkelapp i tabellen over interessertlista, og at lista bare vises ved status Åpen. Fjern [ASSUMPTION] fra «Ingen har meldt interesse ennå» i raden -- planleggingsdokumentene holdes oppdatert
+- [x] `tests/oppdrag/test_interesserte.py` (ny), `tests/oppdrag/test_interesse_regler.py`, `tests/identity/` og testene som må tåle seeden:
   - servicetester av `meldt_for_endring` (før, lik, etter og `NULL`), `interesserte` (rekkefølge, annen eier gir tom liste, slettet, antall spørringer med 1 og 5), `hent_offentlige_brukere`, `antall_interesserte`, og merket i `hjelper_med` for hver situasjon
   - HTTP-tester for hver rad i matrisen, også personopplysninger og XSS
 
   -- FR-6, FR-14, FR-18, NFR-12, AD-3, AD-16
-- [ ] `tests/test_seed_og_admin.py` -- seed to ganger med de nye interessene, og `vesentlig_endret` på «Raking av løv» -- NFR-2
-- [ ] `tests/e2e/test_t1.py` -- `SIDER`:
+- [x] `tests/test_seed_og_admin.py` -- seed to ganger med de nye interessene, og `vesentlig_endret` på «Raking av løv» -- NFR-2
+- [x] `tests/e2e/test_t1.py` -- `SIDER`:
   - `oppdrag-detaljer-interesserte`: Kari på «Måke snø»
   - `oppdrag-detaljer-meldt-for-endring`: Kari på «Raking av løv»
   - `har-meldt-interesse-endret`: Ola på «Raking av løv»
@@ -162,6 +162,27 @@ Klokka står fast på `FAST_KLOKKE` (tirsdag 24.11.2026 kl. 13:00 norsk tid), og
 ## Spec Change Log
 
 ## Review Triage Log
+
+Runde 1 (2026-12-01). EC = Edge Case Hunter, BH = Blind Hunter, VG = Verification Gap (ingen funn).
+
+| # | Kilde | Funn | Vurdering | Rute |
+|---|-------|------|-----------|------|
+| 1 | EC | Eier på utgått åpent oppdrag uten interesserte får «… Oppdraget vises for alle som ser på …» | low: usant, fordi `ledige_oppdrag` skjuler utgåtte. Rettingen er å ikke vise tomtilstanden ved `passert` | patch |
+| 2 | EC | Raden «Ingen har meldt interesse ennå» på åpent oppdrag med merket «Tidspunktet er passert» | low: samme grunn som #1 (teksten lover interesse som `meld_interesse` avviser). Linja skjules ved 0 og passert | patch |
+| 3 | BH | `interesserte` hopper over rader med `if rad.bruker_id in brukere` | low: død kode (FK), og den kan gi annet tall i `h2` enn i «Mine oppdrag». Rettingen er å slette den | patch |
+| 4 | BH | `test_antall_interesserte` har en meningsløs assert og kaller `lagt_ut_av` tre ganger | low: rettes direkte | patch |
+| 5 | BH | Specen er ikke i diffen, og sprint-status sier `in-progress` | false: specen ble holdt utenfor med vilje, og status settes i steg 5 | reject |
+| 6 | BH | Menykroken (`antall_trenger_handling` via `lagt_ut_av`) kjører nå en ekstra gruppert COUNT per side | low: én billig spørring. 3.5 skriver om tellingen. Rettingen gir et nytt flagg | reject |
+| 7 | BH | Merket hos den interesserte telles ikke i menyen, og det står ingen steder | false: står i Beslutninger og Never i specen, og AC i 3.5 i epics.md dekker tellingen | reject |
+| 8 | BH | EXPERIENCE beskriver «Velg hjelper» som om det fantes | false: EXPERIENCE beskriver hele produktet, og 3.5 bygger merket | reject |
+| 9 | BH | `_vis_detaljer` leser interesseraden to ganger | low: én ekstra spørring på detaljene | reject |
+| 10 | BH | Regelen «bare ved Åpen» for lista står bare i ruta | low: ingen konkret skade. Eieren står i `WHERE`, så det lekker ikke | reject |
+| 11 | BH | Ingen ende-til-ende-test for endring av godtgjørelse og postnummer | low: hvilke felt som setter `vesentlig_endret` er testet i 2.5, og `meldt_for_endring` er testet her | reject |
+| 12 | BH | Konstant-sjekken gjentas i parametriseringen, uten `ids=` | low: kosmetisk | reject |
+| 13 | BH | SQL-telleren er duplisert i to testfiler | low: å flytte den til `conftest` er mer enn en direkte retting | reject |
+| 14 | BH | «Meldt før endring» høres ikke når man tabber til «Se profil» | low: merkelappen står i lesefølgen etter `h3`, og spec og EXPERIENCE sier at `aria-describedby` går til navnet | reject |
+| 15 | BH | Seed setter `vesentlig_endret` uten å øke `versjon` | false: `versjon` er bare en lås mot samtidige endringer, og ingen kode antar at de to følger hverandre | reject |
+| 16 | BH | `brukerkort` kalles to ganger per rad | low: design, ingen skade | reject |
 
 ## Design Notes
 
