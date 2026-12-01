@@ -76,8 +76,8 @@
 - [x] 2026-11-26 [t-1-herding](983-2026-11-26-22-28-43-t-1-herding.md) — etter merge av T-1: sjekk at Deploy på `main` er grønn med den nye røyktesten, og sett `epic-1-retro-T1-herding` til `done` i sprint-status (løst 2026-11-26, Deploy 45899388775 grønn)
 - [ ] 2026-11-26 [t-1-herding](983-2026-11-26-22-28-43-t-1-herding.md) — GitHub Environment `production` (bare `main`, med hemmelighetene) som ekte vern for deploy; krever admin (`deferred-work.md`)
 - [ ] 2026-11-27 [story-2-1-legge-ut-oppdrag](982-2026-11-27-08-21-44-story-2-1-legge-ut-oppdrag.md) — tastatursjekk (cirka fem minutter) av «Nytt oppdrag» og detaljsiden, utsatt til 6.1
-- [ ] 2026-11-27 [story-2-1-legge-ut-oppdrag](982-2026-11-27-08-21-44-story-2-1-legge-ut-oppdrag.md) — Epic 3: `endre_status` gir misvisende `Konflikt` når tidspunktet er passert (`deferred-work.md`)
-- [ ] 2026-11-27 [story-2-1-legge-ut-oppdrag](982-2026-11-27-08-21-44-story-2-1-legge-ut-oppdrag.md) — story 3.1: tømmingen i seed må ta hensyn til FK fra `interesse` (`deferred-work.md`)
+- [x] 2026-11-27 [story-2-1-legge-ut-oppdrag](982-2026-11-27-08-21-44-story-2-1-legge-ut-oppdrag.md) — Epic 3: `endre_status` gir misvisende `Konflikt` når tidspunktet er passert (`deferred-work.md`) (løst 2026-12-01, story 3.1)
+- [x] 2026-11-27 [story-2-1-legge-ut-oppdrag](982-2026-11-27-08-21-44-story-2-1-legge-ut-oppdrag.md) — story 3.1: tømmingen i seed må ta hensyn til FK fra `interesse` (`deferred-work.md`) (løst 2026-12-01, story 3.1)
 - [ ] 2026-11-27 [bilde-av-oppdrag-endring](981-2026-11-27-09-04-31-bilde-av-oppdrag-endring.md) — story 2.7 bygges etter 2.5. Blir tiden knapp, kuttes 2.6 først og så 2.7, og kuttet føres i PRD §6.1
 - [ ] 2026-11-27 [bilde-av-oppdrag-endring](981-2026-11-27-09-04-31-bilde-av-oppdrag-endring.md) — kjent begrensning: uten JS stopper Vercel bilder over cirka 4,5 MB med sin egen feilside (FR-27)
 - [ ] 2026-11-27 [story-2-2-to-steg-mobil](980-2026-11-27-09-04-31-story-2-2-to-steg-mobil.md) — tastatursjekk (cirka fem minutter) av «Nytt oppdrag» i to steg og på én skjerm, utsatt til 6.1
@@ -91,3 +91,5 @@
 - [ ] 2026-11-28 [story-2-6-utlopt-innlogging](975-2026-11-28-00-28-10-story-2-6-utlopt-innlogging.md) — Epic 4 og 5: unngå gjentatte feltnavn i skjemaene, eller la mellomvaren bruke `form.multi_items()` (`deferred-work.md`)
 - [ ] 2026-11-28 [story-2-6-utlopt-innlogging](975-2026-11-28-00-28-10-story-2-6-utlopt-innlogging.md) — CSRF-cookien trenger `Max-Age` lengre enn sesjonen, så en innsending etter at nettleseren har vært lukket ikke gir 403 (`deferred-work.md`)
 - [ ] 2026-11-28 [story-2-6-utlopt-innlogging](975-2026-11-28-00-28-10-story-2-6-utlopt-innlogging.md) — retrospektiv for Epic 2 (valgfri) før Epic 3
+- [ ] 2026-12-01 [story-3-1-melde-og-trekke-interesse](974-2026-12-01-15-34-49-story-3-1-melde-og-trekke-interesse.md) — tastatursjekk (cirka fem minutter) av interesseskjemaet, «Trekk interessen» og fanene, utsatt til 6.1
+- [ ] 2026-12-01 [story-3-1-melde-og-trekke-interesse](974-2026-12-01-15-34-49-story-3-1-melde-og-trekke-interesse.md) — story 4.5: slett `interesse` (og `tidligere_hjelper`) før egne oppdrag ved sletting av konto (`deferred-work.md`)

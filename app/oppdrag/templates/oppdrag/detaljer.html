@@ -16,7 +16,19 @@
    (`data-maks` uten `maxlength`, skjema.js) og «Meld interesse» (primær). Skjemaet har bare
    `csrf_token` og `melding` (AD-7). «meldt» gir teksten (fokusmål `interesse` etter «Meld
    interesse») og «Trekk interessen» som `<button class="tekstknapp">` i et eget POST-skjema med
-   bare `csrf_token`, uten dialog. «passert» gir «Tidspunktet er passert.» uten skjema. #}
+   bare `csrf_token`, uten dialog. «passert» gir «Tidspunktet er passert.» uten skjema.
+   Ved «meldt» står handlingsmerket «Oppdraget er endret etter at du meldte interesse»
+   (`interessen_endret`, story 3.2, FR-6) mellom teksten og «Trekk interessen».
+   Lista over interesserte (story 3.2, FR-14, UX-DR7, UX-DR9, UX-DR21) står etter handlingene for
+   oppdragsgiveren, der andre ser «Lagt ut av …», når status er Åpen (`interesserte` er en liste,
+   også etter tidspunktet). `<section aria-labelledby>` med `h2` «N har meldt interesse», og én
+   ikke-lenkerad per `Interessert`, eldste først, uten pil: navnet som `h3` med unik id, den
+   nøytrale merkelappen «Meldt før endring» (fet `ink` med ikon, uten flate), erfaringen og
+   meldingen i «…» som tekst (NFR-12), og «Se profil» under skillelinja med `aria-describedby`
+   til navnet (`brukerkort` med `beskrevet_av`). En slettet interessert har verken erfaring
+   eller «Se profil» (AD-8). Uten interesserte: tomtilstanden uten `h2` og uten liste, men ikke
+   når tidspunktet er passert, fordi oppdraget da ikke vises for andre (merket og snarveiene
+   forklarer det). #}
 {% block innhold %}
 <div class="lesebredde">
   <a class="tekstknapp" href="{{ tilbake_url }}">Tilbake</a>
@@ -60,6 +72,45 @@
   {{ m.bekreft_dialog("avbryt-dialog", "Avbryte «" ~ oppdrag.tittel ~ "»?", "Det kan ikke angres.",
                       url_for('oppdrag.send_avbryt', id=oppdrag.id), "Ja, avbryt oppdraget", "Behold oppdraget") }}
   {% endif %}
+  {% if interesserte is not none %}
+  {% if interesserte %}
+  <section class="interesserte" aria-labelledby="interesserte-overskrift">
+    <h2 class="interesserte__overskrift" id="interesserte-overskrift">{{ interesserte|length }} har meldt interesse</h2>
+    <ul class="listerader">
+      {% for interessert in interesserte %}
+      {% set navn_id = "interessert-" ~ interessert.bruker.id ~ "-navn" %}
+      <li class="listerad interessert">
+        <div class="listerad__hoved">
+          <h3 class="listerad__tittel interessert__navn" id="{{ navn_id }}">{{ interessert.bruker.visningsnavn }}</h3>
+          {% if interessert.meldt_for_endring %}
+          <p class="merkelinje">
+            <span class="merkelapp">
+              <svg class="ikon" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+              <span>Meldt før endring</span>
+            </span>
+          </p>
+          {% endif %}
+          {{ m.brukerkort(interessert.bruker, interessert.erfaring, lenke=False) }}
+          {% if interessert.melding %}
+          <p class="interessert__melding">«{{ interessert.melding }}»</p>
+          {% endif %}
+        </div>
+        {% if not interessert.bruker.slettet %}
+        <div class="listerad__handlinger">
+          {{ m.brukerkort(interessert.bruker, none, beskrevet_av=navn_id) }}
+        </div>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% elif not passert %}
+  <div class="tomtilstand interesserte__tom">
+    <svg class="tomtilstand__ikon" aria-hidden="true" focusable="false" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><path d="M15.5 5.6a3 3 0 0 1 0 5.8M17.5 14.3c1.8.6 3 2.2 3.4 4.7"/></svg>
+    <p>Ingen har meldt interesse ennå. Oppdraget vises for alle som ser på {{ oppdrag.sted }}.</p>
+  </div>
+  {% endif %}
+  {% endif %}
   {% if oppdragsgiver %}
   <section class="oppdragsgiver" aria-labelledby="oppdragsgiver-overskrift">
     <h2 class="oppdragsgiver__overskrift" id="oppdragsgiver-overskrift">Lagt ut av {{ oppdragsgiver.visningsnavn }}</h2>
@@ -84,6 +135,9 @@
   {% elif interessevalg == "meldt" %}
   <div class="interesse">
     <p class="interesse__tekst" id="interesse" tabindex="-1"{% if fokusmal == "interesse" %} autofocus{% endif %}>Du har meldt interesse. Under Mine oppdrag ser du om {{ oppdragsgiver.visningsnavn }} har valgt deg.</p>
+    {% if interessen_endret %}
+    <p class="interesse__merke">{{ m.handlingsmerke(endret_merke) }}</p>
+    {% endif %}
     <form method="post" action="{{ url_for('oppdrag.trekk_interesse', id=oppdrag.id) }}">
       {{ m.csrf_felt() }}
       <button class="tekstknapp" type="submit">Trekk interessen</button>

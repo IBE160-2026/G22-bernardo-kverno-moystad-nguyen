@@ -19,7 +19,11 @@ NFR-11, UX-DR7, UX-DR10–UX-DR18, UX-DR23).
   oppdragsgiverblokken med erfaringen (UX-DR25), og etter den interesseblokken fra
   `interessevalg` (story 3.1): skjemaet «Melding til …», «Du har meldt interesse. …»
   med «Trekk interessen», eller «Tidspunktet er passert.». `?fokus=interesse` er
-  eneste verdi som godtas, og gir fokus på teksten etter «Meld interesse».
+  eneste verdi som godtas, og gir fokus på teksten etter «Meld interesse». Ble
+  interessen meldt før en vesentlig endring, står merket «Oppdraget er endret etter
+  at du meldte interesse» mellom teksten og knappen (story 3.2, FR-6).
+  Oppdragsgiveren ser i stedet lista over interesserte fra `interesserte` når status
+  er Åpen, også etter tidspunktet, eller tomtilstanden (story 3.2, FR-14).
 - POST `/oppdrag/{id}/interesse` melder interesse (FR-12) og gir 303 til
   `?fokus=interesse`, eller 422 på detaljene med feilen ved meldingen. POST
   `/oppdrag/{id}/trekk-interesse` trekker den (FR-13) og gir 303 til detaljene med
@@ -33,7 +37,8 @@ NFR-11, UX-DR7, UX-DR10–UX-DR18, UX-DR23).
   med» med antall (`?fane=lagt-ut|hjelper`, alt annet gir «lagt ut», story 3.1,
   UX-DR23). «Lagt ut» viser lenkerader med statusmerke, handlingsmerker og
   tidspunkt, sortert etter tidspunkt, og linja «N oppdrag trenger at du gjør
-  noe.» med tallet fra menyen (FR-8, FR-18, UX-DR9, UX-DR26). Rader med merket
+  noe.» med tallet fra menyen (FR-8, FR-18, UX-DR9, UX-DR26). Åpne oppdrag har linja
+  «N har meldt interesse» eller «Ingen har meldt interesse ennå» (story 3.2). Rader med merket
   «Tidspunktet er passert» har snarveiene «Endre tidspunkt» og «Avbryt oppdrag»
   under en skillelinje (story 2.5). «Hjelper med» viser én situasjon per oppdrag.
 - GET `/oppdrag/{id}/rediger` viser det samme skjemaet (`skjema.html`) med de
@@ -84,6 +89,7 @@ from app.identity.service import POSTNUMMER_UKJENT, SKRIV_POSTNUMMER, hent_offen
 from app.oppdrag.bilde import miniatyr_data_url, til_beholdt
 from app.oppdrag.service import (
     AVBRYTBAR,
+    ENDRET_ETTER_INTERESSE,
     INGEN_BILDEVALG,
     KONFLIKT,
     REDIGERBAR,
@@ -101,6 +107,8 @@ from app.oppdrag.service import (
     har_interesse,
     hent_for_visning,
     hjelper_med,
+    interessen_er_endret,
+    interesserte,
     interessevalg,
     lagt_ut_av,
     ledige_oppdrag,
@@ -560,6 +568,12 @@ def _vis_detaljer(
     brukeren skrev, og `<title>` får «Feil: » foran.
     """
     oppdrag = hent_for_visning(db, id, innlogget.bruker_id)
+    # Lista over interesserte bare til oppdragsgiveren og bare ved Åpen (FR-14, FR-9).
+    interesserte_ = (
+        interesserte(db, oppdrag.id, eier_id=innlogget.bruker_id)
+        if oppdrag.er_eier and oppdrag.status == "apen"
+        else None
+    )
     oppdragsgiver = None
     oppdragsgivers_erfaring = None
     if not oppdrag.er_eier:
@@ -572,6 +586,7 @@ def _vis_detaljer(
         valg = interessevalg(
             oppdrag, har_interesse(db, oppdrag.id, innlogget.bruker_id), na=na
         )
+    interessen_endret = valg == "meldt" and interessen_er_endret(db, oppdrag.id, innlogget.bruker_id)
     return render(
         request,
         "oppdrag/detaljer.html",
@@ -588,6 +603,9 @@ def _vis_detaljer(
         passert=bool(utgatt(oppdrag.tidspunkt, na=na)),
         merker=merker_lagt_ut(oppdrag.status, oppdrag.tidspunkt, na=na) if oppdrag.er_eier else (),
         interessevalg=valg,
+        interessen_endret=interessen_endret,
+        endret_merke=ENDRET_ETTER_INTERESSE,
+        interesserte=interesserte_,
         melding=melding,
         melding_antall=domene.antall_tegn(melding),
         melding_maks=domene.MELDING_MAKS,
@@ -608,14 +626,17 @@ def detaljer(
     Andre enn oppdragsgiveren får `OffentligBruker` og `Erfaring` for
     oppdragsgiveren til blokken «Lagt ut av …» (UX-DR25). En slettet
     oppdragsgiver vises som «Slettet bruker», uten erfaring og lenke (AD-8).
-    Etter blokken står interesseblokken fra `interessevalg` (FR-12, FR-13).
+    Etter blokken står interesseblokken fra `interessevalg` (FR-12, FR-13), med merket
+    «Oppdraget er endret etter at du meldte interesse» fra `interessen_er_endret` (FR-6).
     `?fokus=interesse` gir fokus på «Du har meldt interesse. …», bare når brukeren
     har interesse; ellers ignoreres den.
 
     Oppdragsgiveren ser handlingene etter beskrivelsen når status er Åpen
     (FR-6, FR-7, FR-8): «Rediger» og «Avbryt oppdrag», eller merkene fra
     `merker_lagt_ut` med «Endre tidspunkt» og «Avbryt oppdrag» når `utgatt`
-    sier at tidspunktet er passert (AD-3).
+    sier at tidspunktet er passert (AD-3). Etter handlingene står lista fra
+    `interesserte`, eldste først, eller tomtilstanden, bare ved Åpen (FR-14). Ved andre
+    statuser står ingen liste.
     """
     _sjekk_id(id)
     return _vis_detaljer(request, db, id, innlogget, fokus=request.query_params.get("fokus"))

@@ -17,6 +17,13 @@ viser «Venter på svar», «Tidspunktet er passert» og «Avbrutt». Interessen
 inn etter oppdragene og slettes før dem, fordi fremmednøkkelen ikke har
 `ON DELETE CASCADE` (AD-2). Oppdrag laget for hånd på testkontoene forsvinner ved ny seed.
 
+Story 3.2 (FR-6, FR-14, FR-18): Nora (med melding) og Jonas har meldt interesse for «Måke snø
+i innkjørselen», så Kari ser «2 har meldt interesse» med Nora først. «Raking av løv i hagen»
+fikk en vesentlig endring for 12 timer siden (`vesentlig_endret`): Olas interesse er eldre
+og merkes «Meldt før endring» hos Kari, og Ola ser «Oppdraget er endret etter at du meldte
+interesse» i hjelper-fanen og i detaljene. Jonas meldte interesse etter endringen. «Hjelp
+med nytt nettbrett» har ingen interesserte og viser tomtilstanden. Amir har ingen interesser.
+
 Fire av eksempeloppdragene har bilde (FR-27, story 2.7). Bildene tegnes her med
 Pillow (`tegn_bilde`), uten personer og tekst, og går gjennom
 `oppdrag/bilde.py` som en vanlig opplasting. Ingen bildefiler i repoet.
@@ -100,6 +107,9 @@ class Eksempeloppdrag:
     # Motivet `tegn_bilde` tegner (FR-27), og bildeteksten («Hva viser bildet?»).
     bilde: str | None = None
     bildetekst: str | None = None
+    # Timer siden en vesentlig endring (tidspunkt, godtgjørelse eller postnummer): gir
+    # `vesentlig_endret`, så interesser meldt før den merkes «Meldt før endring» (FR-6, story 3.2).
+    endret_timer_siden: int | None = None
 
 
 # Bare for lokal testing. Oppdiktede oppdrag (NFR-2). Bare Kari, Nora og Sofie eier
@@ -115,7 +125,7 @@ EKSEMPELOPPDRAG: tuple[Eksempeloppdrag, ...] = (
                     bilde="sno", bildetekst="Snødekt innkjørsel med en spade"),
     Eksempeloppdrag("kari@eksempel.no", "Raking av løv i hagen",
                     "Hagen er full av løv etter stormen. Jeg har river og sekker.",
-                    "hage", "0571", 4, 11, 300, 2),
+                    "hage", "0571", 4, 11, 300, 2, endret_timer_siden=12),
     Eksempeloppdrag("kari@eksempel.no", "Hjelp med nytt nettbrett",
                     "Jeg har fått et nytt nettbrett og trenger hjelp til å komme i gang med e-post og bilder.",
                     "teknologihjelp", "0571", 6, 14, None, 1),
@@ -157,22 +167,29 @@ EKSEMPELOPPDRAG: tuple[Eksempeloppdrag, ...] = (
 
 @dataclass(frozen=True)
 class Eksempelinteresse:
-    """En interesse i seed. `dager_siden` gir `opprettet`, mellom utleggingen og tidspunktet."""
+    """En interesse i seed. `timer_siden` gir `opprettet`, mellom utleggingen og tidspunktet."""
 
     hjelper: str  # e-posten til testbrukeren
     tittel: str  # tittelen på eksempeloppdraget
     melding: str | None
-    dager_siden: int
+    timer_siden: int
 
 
-# Bare for lokal testing (NFR-2, story 3.1). Ola har interesse for et åpent, et utgått og et
-# avbrutt oppdrag hos Kari, så alle tre situasjonene i 3.1 vises. Amir og «Mate katten i
-# helgen» har ingen interesser, så Amir kan melde interesse selv (UJ-2).
+# Bare for lokal testing (NFR-2, story 3.1 og 3.2). Ola har interesse for et åpent, et utgått og
+# et avbrutt oppdrag hos Kari, så alle tre situasjonene i 3.1 vises. Olas interesse for «Raking av
+# løv i hagen» er eldre enn endringen (12 timer siden), og Jonas sin er nyere, så lista har én
+# «Meldt før endring» (FR-6). Nora og Jonas har interesse for «Måke snø i innkjørselen», så
+# lista har flere interesserte, eldste først (FR-14). Amir og «Mate katten i helgen» har ingen
+# interesser, så Amir kan melde interesse selv (UJ-2).
 EKSEMPELINTERESSER: tuple[Eksempelinteresse, ...] = (
     Eksempelinteresse("ola@eksempel.no", "Raking av løv i hagen",
-                      "Jeg kan komme lørdag formiddag og har med egen rive.", 1),
-    Eksempelinteresse("ola@eksempel.no", "Bære ved opp til tredje etasje", None, 4),
-    Eksempelinteresse("ola@eksempel.no", "Lufte hunden mens jeg er bortreist", None, 2),
+                      "Jeg kan komme lørdag formiddag og har med egen rive.", 24),
+    Eksempelinteresse("ola@eksempel.no", "Bære ved opp til tredje etasje", None, 4 * 24),
+    Eksempelinteresse("ola@eksempel.no", "Lufte hunden mens jeg er bortreist", None, 2 * 24),
+    Eksempelinteresse("nora@eksempel.no", "Måke snø i innkjørselen",
+                      "Jeg bor i nabogata og kan komme før jobb.", 20),
+    Eksempelinteresse("jonas@eksempel.no", "Måke snø i innkjørselen", None, 3),
+    Eksempelinteresse("jonas@eksempel.no", "Raking av løv i hagen", None, 6),
 )
 
 
@@ -279,8 +296,9 @@ def legg_inn_eksempeloppdrag(db: Session) -> int:
     tid. De avbrutte legges inn som åpne og avbrytes gjennom `endre_status`
     (AD-2), slik appen gjør. De utførte går gjennom `endre_status` til
     `hjelper_valgt`, får hjelperen som `valgt_hjelper_id` og går så til `utfort`.
-    Oppdrag med `bilde` får et tegnet bilde i `oppdragsbilde` (FR-27). Til slutt
-    legges `EKSEMPELINTERESSER` inn (story 3.1).
+    Oppdrag med `bilde` får et tegnet bilde i `oppdragsbilde` (FR-27). Oppdrag med
+    `endret_timer_siden` får `vesentlig_endret` (FR-6, story 3.2). Til slutt legges
+    `EKSEMPELINTERESSER` inn (story 3.1).
     """
     na = klokke.na()
     i_dag = na.astimezone(tid.OSLO).date()
@@ -302,6 +320,9 @@ def legg_inn_eksempeloppdrag(db: Session) -> int:
             skjema_id=ny_skjema_id(),
             # Ulike minutter, så rekkefølgen etter `opprettet` er fast.
             opprettet=na - timedelta(days=eksempel.lagt_ut_dager_siden, minutes=nummer),
+            vesentlig_endret=None
+            if eksempel.endret_timer_siden is None
+            else na - timedelta(hours=eksempel.endret_timer_siden),
         )
         db.add(oppdrag)
         db.flush()
@@ -334,7 +355,7 @@ def legg_inn_eksempeloppdrag(db: Session) -> int:
                 oppdrag_id=oppdrag_ider[interesse.tittel],
                 bruker_id=ider[normaliser_epost(interesse.hjelper)],
                 melding=interesse.melding,
-                opprettet=na - timedelta(days=interesse.dager_siden),
+                opprettet=na - timedelta(hours=interesse.timer_siden),
             )
         )
     db.flush()

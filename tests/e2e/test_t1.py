@@ -24,6 +24,11 @@ for et utgått oppdrag med interesse, kvitteringen etter «Trekk interessen» og
 jeg hjelper med», med situasjoner og tom (FR-12, FR-13, FR-18, UX-DR23). Skjemaet uten feil
 dekkes av «oppdrag-detaljer-andre».
 
+Story 3.2 la til lista over interesserte (med og uten «Meldt før endring») og merket «Oppdraget
+er endret etter at du meldte interesse» i detaljene (FR-6, FR-14). Tomtilstanden dekkes av
+«oppdrag-detaljer», antallet i radene av «mine-oppdrag» og merket i fanen av
+«mine-oppdrag-hjelper».
+
 Ingen regler slås av, og ingen side utelates. Senere stories legger sine nye
 sider og tilstander inn i `SIDER` (Definition of Done).
 """
@@ -129,11 +134,13 @@ def oppdrag_detaljer_andre(page: Page, h: dict) -> None:
 
 
 def mine_oppdrag(page: Page, h: dict) -> None:
-    """Kari med seks lenkerader, merket «Tidspunktet er passert» og tallet 1 i menyen (story 2.4)."""
+    """Kari med seks lenkerader, merket «Tidspunktet er passert» og tallet 1 i menyen (story 2.4), og
+    antallet interesserte på de fire åpne (story 3.2)."""
     h["logg_inn_som_kari"](page)
     page.goto("/mine-oppdrag")
     expect(page.get_by_role("heading", level=1)).to_have_text("Mine oppdrag")
     expect(page.locator(".listerad")).to_have_count(6)
+    expect(page.locator(".listerad__fakta--interesse")).to_have_count(4)
     expect(page.locator(".handlingsmerke")).to_have_count(1)
     expect(page.locator(".handlingsmerke")).to_contain_text("Tidspunktet er passert")
     expect(page.locator(".menytall:visible")).to_have_text("1")
@@ -226,11 +233,13 @@ def nytt_oppdrag_feil_steg_2(page: Page, h: dict) -> None:
 
 
 def oppdrag_detaljer(page: Page, h: dict) -> None:
-    """Publisert gjennom skjemaet, med kvitteringen «Oppdraget er lagt ut.»."""
+    """Publisert gjennom skjemaet, med kvitteringen «Oppdraget er lagt ut.» og tomtilstanden for
+    interesserte (story 3.2)."""
     h["logg_inn_som_kari"](page)
     fyll_ut_nytt_oppdrag(page)
     page.get_by_role("button", name="Publiser").click()
     expect(page.locator("#kvittering")).to_contain_text("Oppdraget er lagt ut.")
+    expect(page.get_by_text("Ingen har meldt interesse ennå.")).to_be_visible()
 
 
 def mine_oppdrag_tom(page: Page, h: dict) -> None:
@@ -478,10 +487,12 @@ def interesse_trukket(page: Page, h: dict) -> None:
 
 
 def mine_oppdrag_hjelper(page: Page, h: dict) -> None:
-    """Ola: tre rader med «Tidspunktet er passert», «Venter på svar» og «Avbrutt»."""
+    """Ola: tre rader med «Tidspunktet er passert», «Venter på svar» og «Avbrutt», og merket «Oppdraget
+    er endret etter at du meldte interesse» på «Raking» (story 3.2)."""
     _ola_hjelper(page, h)
     expect(page.locator(".listerad")).to_have_count(3)
     expect(page.locator(".situasjon")).to_have_count(2)
+    expect(page.locator(".handlingsmerke")).to_have_count(1)
 
 
 def mine_oppdrag_hjelper_tom(page: Page, h: dict) -> None:
@@ -489,6 +500,34 @@ def mine_oppdrag_hjelper_tom(page: Page, h: dict) -> None:
     h["logg_inn_som_kari"](page)
     page.goto("/mine-oppdrag?fane=hjelper")
     expect(page.get_by_text("Du har ikke meldt interesse for noen oppdrag.")).to_be_visible()
+
+
+# ---------- interesserte (story 3.2, FR-6, FR-14) ----------
+
+ENDRET = "Oppdraget er endret etter at du meldte interesse"
+
+
+def oppdrag_detaljer_interesserte(page: Page, h: dict) -> None:
+    """Kari på «Måke snø»: «2 har meldt interesse» med Nora (melding) og Jonas, og «Se profil»."""
+    _kari_detaljer(page, h, MAKE)
+    expect(page.get_by_role("heading", level=2, name="2 har meldt interesse")).to_be_visible()
+    expect(page.get_by_role("heading", level=3)).to_have_count(2)
+    expect(page.get_by_role("link", name="Se profil")).to_have_count(2)
+
+
+def oppdrag_detaljer_meldt_for_endring(page: Page, h: dict) -> None:
+    """Kari på «Raking»: Ola med merkelappen «Meldt før endring», så Jonas."""
+    _kari_detaljer(page, h, RAKING)
+    expect(page.locator(".merkelapp")).to_have_count(1)
+    expect(page.locator(".merkelapp")).to_contain_text("Meldt før endring")
+
+
+def har_meldt_interesse_endret(page: Page, h: dict) -> None:
+    """Ola åpner «Raking» fra hjelper-fanen: teksten, merket og «Trekk interessen»."""
+    _ola_hjelper(page, h)
+    page.get_by_role("link", name=RAKING, exact=True).click()
+    expect(page.locator(".interesse .handlingsmerke")).to_contain_text(ENDRET)
+    expect(page.get_by_role("button", name="Trekk interessen")).to_be_visible()
 
 
 SIDER: dict[str, Callable[[Page, dict], None]] = {
@@ -545,6 +584,10 @@ SIDER: dict[str, Callable[[Page, dict], None]] = {
     "interesse-trukket": interesse_trukket,
     "mine-oppdrag-hjelper": mine_oppdrag_hjelper,
     "mine-oppdrag-hjelper-tom": mine_oppdrag_hjelper_tom,
+    # Story 3.2
+    "oppdrag-detaljer-interesserte": oppdrag_detaljer_interesserte,
+    "oppdrag-detaljer-meldt-for-endring": oppdrag_detaljer_meldt_for_endring,
+    "har-meldt-interesse-endret": har_meldt_interesse_endret,
 }
 
 # «Nytt oppdrag» på én skjerm ved 768 px (nettbrett): de samme tilstandene som i to steg.

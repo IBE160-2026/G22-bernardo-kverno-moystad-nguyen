@@ -114,9 +114,11 @@ def test_skjemaet_etter_oppdragsgiverblokken(som, db: Session) -> None:
 
 
 def test_eier_ser_ingen_interesseblokk(som, db: Session) -> None:
-    """FR-12: uendret fra 2.5 for oppdragsgiveren: ingen skjema og ingen tekst om interesse."""
+    """FR-12: uendret fra 2.5 for oppdragsgiveren: ingen skjema og ingen tekst om interesse.
+    Lista over interesserte fra 3.2 er ikke interesseblokken."""
     html = som("kari").get(f"/oppdrag/{oppdrag_med_tittel(db, MAKE).id}").text
-    assert 'class="interesse' not in html and "Meld interesse" not in html
+    assert not re.search(r'class="interesse["_ ]', html) and "Meld interesse" not in html
+    assert "<textarea" not in html and "Trekk interessen" not in html
     assert "Du har meldt interesse" not in html
 
 
@@ -224,7 +226,9 @@ def test_eget_oppdrag_gir_konflikt(som, db: Session) -> None:
     assert (svar.status_code, svar.headers["location"]) == (303, f"/oppdrag/{make.id}")
     melding = feilmelding(klient.get(svar.headers["location"]).text)
     assert KONFLIKT in melding and "Last siden på nytt</a>" in melding
-    assert interesser(db, make.id) == [] and les(db, make.id).versjon == 1  # uendret fra seed
+    # Bare Nora og Jonas fra seed (story 3.2), og `versjon` er uendret.
+    assert len(interesser(db, make.id)) == 2 and les(db, make.id).versjon == 1
+    assert all(r.bruker_id != hent_testbruker(db, "kari").id for r in interesser(db, make.id))
 
 
 def test_to_ganger_gir_en_rad_og_konflikt(som, db: Session) -> None:
@@ -291,7 +295,8 @@ def test_uten_csrf_gir_403(som, db: Session, handling: str) -> None:
     raking = oppdrag_med_tittel(db, RAKING)
     svar = post(som("ola"), raking.id, handling, med_csrf=False, melding="Hei")
     assert svar.status_code == 403
-    assert len(interesser(db, raking.id)) == 1 and les(db, raking.id).versjon == 1  # uendret fra seed
+    # Ola og Jonas fra seed (story 3.2), og `versjon` er uendret.
+    assert len(interesser(db, raking.id)) == 2 and les(db, raking.id).versjon == 1
 
 
 def test_utlopt_innlogging_beholder_meldingen(som, db: Session) -> None:
@@ -327,7 +332,10 @@ def test_ola_trekker_interessen(som, db: Session) -> None:
     klient = som("ola")
     svar = trekk(klient, raking.id)
     assert (svar.status_code, svar.headers["location"]) == (303, f"/oppdrag/{raking.id}")
-    assert interesser(db, raking.id) == [] and les(db, raking.id).versjon == for_ + 1
+    ola = hent_testbruker(db, "ola").id
+    # Jonas sin interesse fra seed (story 3.2) står.
+    assert [r.bruker_id for r in interesser(db, raking.id)] == [hent_testbruker(db, "jonas").id]
+    assert les(db, raking.id).versjon == for_ + 1
     html = klient.get(svar.headers["location"]).text
     assert re.search(r'id="kvittering" tabindex="-1" autofocus>', html)
     assert "<span>Interessen din er trukket.</span>" in html
@@ -336,7 +344,7 @@ def test_ola_trekker_interessen(som, db: Session) -> None:
     assert '></textarea>' in html and '<p class="teller" id="melding-teller">0 av 500 tegn</p>' in html
 
     assert meld(klient, raking.id, "Igjen").status_code == 303
-    (rad,) = interesser(db, raking.id)
+    (rad,) = [r for r in interesser(db, raking.id) if r.bruker_id == ola]
     assert (rad.melding, rad.opprettet) == ("Igjen", T0)
 
 
@@ -464,7 +472,9 @@ def test_situasjonene_i_hjelper_fanen(som, db: Session) -> None:
     assert "<a " not in rader[2]["blokk"]
     # Timeglass for «Venter på svar», klokke for «Tidspunktet er passert».
     assert '<path d="M7 3h10M7 21h10"/>' in rader[1]["blokk"]
-    assert "handlingsmerke" not in html and "listerad__handlinger" not in html
+    # Bare «Raking» har et merke (story 3.2, FR-6): interessen er eldre enn endringen.
+    assert ["handlingsmerke" in r["blokk"] for r in rader] == [False, True, False]
+    assert "listerad__handlinger" not in html
 
 
 def test_ikke_valgt_i_hjelper_fanen(som, db: Session) -> None:

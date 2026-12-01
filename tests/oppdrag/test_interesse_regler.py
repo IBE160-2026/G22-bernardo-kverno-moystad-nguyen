@@ -1,10 +1,12 @@
-"""Reglene for interesse direkte mot servicen (story 3.1).
+"""Reglene for interesse direkte mot servicen (story 3.1 og 3.2).
 
-FR-8, FR-9, FR-12, FR-13, FR-18, NFR-5, AD-2, AD-3, AD-10, AD-16. `meld_interesse` og
+FR-6, FR-8, FR-9, FR-12, FR-13, FR-14, FR-18, NFR-5, AD-2, AD-3, AD-10, AD-16. `meld_interesse` og
 `trekk_interesse` starter med en betinget `UPDATE` av `versjon`, og `_avvis` skiller
 `FinnesIkke`, «Tidspunktet er passert.» og `Konflikt` når den endrer 0 rader.
 `interessevalg` og `situasjon_hjelper` er rene funksjoner, testet med klokka på begge
-sider av tidspunktet.
+sider av tidspunktet. Story 3.2: `meldt_for_endring` (før, lik, etter og `NULL`), `interesserte`
+(rekkefølge, eier i `WHERE`, slettet bruker og fast antall spørringer), `antall_interesserte` i
+`lagt_ut_av`, merket i `hjelper_med` for hver situasjon og `interessen_er_endret`.
 """
 
 from __future__ import annotations
@@ -13,23 +15,33 @@ import dataclasses
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import event, func, select
 from sqlalchemy.orm import Session
 
+from app.core.domene import Erfaring
 from app.core.feil import FinnesIkke, Konflikt, RegelBrudd
+from app.identity.models import Bruker
+from app.identity.service import OffentligBruker
 from app.oppdrag.models import Interesse, Oppdrag
 from app.oppdrag.service import (
+    ENDRET_ETTER_INTERESSE,
     KONFLIKT,
     PASSERT,
     HjelperRad,
+    Interessert,
     OppdragVisning,
     _avvis,
     detaljer_url,
     har_interesse,
     hjelper_med,
+    interessen_er_endret,
+    interesserte,
     interessevalg,
+    lagt_ut_av,
     meld_interesse,
     melding_for_lang,
+    meldt_for_endring,
+    merker_hjelper,
     situasjon_hjelper,
     trekk_interesse,
 )
@@ -337,7 +349,7 @@ def test_hjelper_med_gir_dataklasser_sortert_som_lagt_ut_av(db, lag_oppdrag, lag
     rader = hjelper_med(db, ola.id)
     assert all(isinstance(r, HjelperRad) for r in rader)
     assert {f.name for f in dataclasses.fields(HjelperRad)} == {
-        "id", "tittel", "status", "tidspunkt", "situasjon", "lenke",
+        "id", "tittel", "status", "tidspunkt", "situasjon", "lenke", "merker",
     }
     assert [(r.tittel, r.situasjon, r.lenke, r.situasjon_synlig) for r in rader] == [
         ("Passert", "Tidspunktet er passert", True, True),
@@ -371,3 +383,201 @@ def test_unik_constraint_i_databasen(db, lag_oppdrag, lag_interesse, lag_bruker)
             db.add(Interesse(oppdrag_id=oppdrag.id, bruker_id=ola.id, opprettet=T0))
             db.flush()
     assert db.scalar(select(func.count()).select_from(Interesse)) == 1
+
+
+# ---------- meldt_for_endring (FR-6, AD-3, story 3.2) ----------
+
+TIME = timedelta(hours=1)
+
+
+@pytest.mark.parametrize(
+    ("opprettet", "endret", "forventet"),
+    [
+        (T0 - 2 * TIME, T0 - TIME, True),
+        (T0 - TIME - timedelta(microseconds=1), T0 - TIME, True),
+        (T0 - TIME, T0 - TIME, False),
+        (T0, T0 - TIME, False),
+        (T0 - 2 * TIME, None, False),
+    ],
+    ids=["før", "rett-før", "lik", "etter", "aldri-endret"],
+)
+def test_meldt_for_endring(opprettet, endret, forventet) -> None:
+    """FR-6, AD-3: streng `<`, og `NULL` gir aldri merket."""
+    assert meldt_for_endring(opprettet, endret) is forventet
+
+
+# ---------- interesserte (FR-14, AD-16, story 3.2) ----------
+
+
+def test_interesserte_eldste_forst_som_dataklasser(db, lag_oppdrag, lag_interesse, lag_bruker) -> None:
+    """FR-14, AD-16: sortert på `opprettet` og så `id`, uavhengig av innsettingsrekkefølgen. Malen får
+    `Interessert` med `OffentligBruker` og `Erfaring`, aldri `Bruker`."""
+    oppdrag = lag_oppdrag()
+    sist = lag_bruker(navn="Sist")
+    forst = lag_bruker(navn="Først")
+    lik_a = lag_bruker(navn="Lik A")
+    lik_b = lag_bruker(navn="Lik B")
+    lag_interesse(oppdrag, bruker=sist, opprettet=T0 - TIME, melding="Sist")
+    lag_interesse(oppdrag, bruker=forst, opprettet=T0 - 5 * TIME)
+    lag_interesse(oppdrag, bruker=lik_a, opprettet=T0 - 3 * TIME)
+    lag_interesse(oppdrag, bruker=lik_b, opprettet=T0 - 3 * TIME)
+    lag_interesse(lag_oppdrag(), bruker=lag_bruker(navn="Andres"))
+    liste = interesserte(db, oppdrag.id, eier_id=oppdrag.oppdragsgiver_id)
+    assert [i.bruker.visningsnavn for i in liste] == ["Først", "Lik A", "Lik B", "Sist"]
+    assert [i.melding for i in liste] == [None, None, None, "Sist"]
+    assert {f.name for f in dataclasses.fields(Interessert)} == {"bruker", "erfaring", "melding", "meldt_for_endring"}
+    for interessert in liste:
+        assert isinstance(interessert.bruker, OffentligBruker) and not isinstance(interessert.bruker, Bruker)
+        assert isinstance(interessert.erfaring, Erfaring)
+        assert interessert.meldt_for_endring is False
+
+
+def test_interesserte_bare_for_eieren(db, lag_oppdrag, lag_interesse, lag_bruker) -> None:
+    """FR-9, FR-14: eieren står i `WHERE`, så en annen `eier_id` gir tom liste, også den interessertes."""
+    oppdrag = lag_oppdrag()
+    ola = lag_bruker()
+    lag_interesse(oppdrag, bruker=ola, melding="Hemmelig")
+    assert interesserte(db, oppdrag.id, eier_id=ola.id) == []
+    assert interesserte(db, oppdrag.id, eier_id=lag_bruker().id) == []
+    assert interesserte(db, 999_999, eier_id=oppdrag.oppdragsgiver_id) == []
+    assert len(interesserte(db, oppdrag.id, eier_id=oppdrag.oppdragsgiver_id)) == 1
+
+
+def test_interesserte_meldt_for_endring(db, lag_oppdrag, lag_interesse) -> None:
+    """FR-6, AD-3: før endringen gir merket, lik tid og etter gir det ikke."""
+    oppdrag = lag_oppdrag(vesentlig_endret=T0 - TIME)
+    for opprettet in (T0 - 2 * TIME, T0 - TIME, T0 - TIME / 2):
+        lag_interesse(oppdrag, opprettet=opprettet)
+    liste = interesserte(db, oppdrag.id, eier_id=oppdrag.oppdragsgiver_id)
+    assert [i.meldt_for_endring for i in liste] == [True, False, False]
+    aldri = lag_oppdrag()
+    lag_interesse(aldri, opprettet=T0 - 9 * TIME)
+    assert [i.meldt_for_endring for i in interesserte(db, aldri.id, eier_id=aldri.oppdragsgiver_id)] == [False]
+
+
+def test_interesserte_med_erfaring_og_slettet(db, lag_oppdrag, lag_interesse, lag_bruker) -> None:
+    """FR-14, AD-8: erfaringen fra `erfaring`, og en slettet interessert som «Slettet bruker» uten
+    postnummer. Meldingen står."""
+    erfaren = lag_bruker(navn="Erfaren")
+    lag_oppdrag(status="utfort", valgt_hjelper_id=erfaren.id, tidspunkt=T0 - 24 * TIME)
+    slettet = lag_bruker(navn=None, epost=None, telefon=None, postnummer=None, fodselsdato=None,
+                         passord=None, slettet_tidspunkt=T0 - TIME)
+    oppdrag = lag_oppdrag()
+    lag_interesse(oppdrag, bruker=erfaren, opprettet=T0 - 2 * TIME)
+    lag_interesse(oppdrag, bruker=slettet, opprettet=T0 - TIME, melding="Står")
+    forste, andre = interesserte(db, oppdrag.id, eier_id=oppdrag.oppdragsgiver_id)
+    assert (forste.bruker.visningsnavn, forste.erfaring.fullforte) == ("Erfaren", 1)
+    assert (andre.bruker.visningsnavn, andre.bruker.slettet, andre.bruker.postnummer, andre.melding) == (
+        "Slettet bruker", True, None, "Står",
+    )
+
+
+@pytest.fixture
+def sql_teller(tilkobling):
+    """Teller SQL-setningene på testens tilkobling."""
+    setninger: list[str] = []
+
+    def _tell(_conn, _cursor, sql, *_args) -> None:
+        setninger.append(sql)
+
+    event.listen(tilkobling, "before_cursor_execute", _tell)
+    yield setninger
+    event.remove(tilkobling, "before_cursor_execute", _tell)
+
+
+def test_interesserte_fast_antall_sporringer(db, lag_oppdrag, lag_interesse, lag_bruker, sql_teller) -> None:
+    """FR-14: navn og erfaring hentes for alle samtidig, så 1 og 5 interesserte gir like mange
+    setninger (tre)."""
+    antall = {}
+    for n in (1, 5):
+        oppdrag = lag_oppdrag()
+        for _ in range(n):
+            hjelper = lag_bruker()
+            lag_oppdrag(status="utfort", valgt_hjelper_id=hjelper.id, tidspunkt=T0 - 24 * TIME)
+            lag_interesse(oppdrag, bruker=hjelper)
+        oppdrag_id, eier_id = oppdrag.id, oppdrag.oppdragsgiver_id
+        sql_teller.clear()
+        assert len(interesserte(db, oppdrag_id, eier_id=eier_id)) == n
+        # SAVEPOINT kommer fra testoppsettet (`create_savepoint`), ikke fra servicen.
+        antall[n] = [sql.split(None, 1)[0] for sql in sql_teller if not sql.startswith("SAVEPOINT")]
+    assert antall[1] == antall[5] == ["SELECT"] * 3
+
+
+# ---------- antall_interesserte i lagt_ut_av (FR-18, story 3.2) ----------
+
+
+def test_antall_interesserte(db, lag_oppdrag, lag_interesse, lag_bruker) -> None:
+    """FR-18: antallet på åpne oppdrag, også 0 og etter tidspunktet. Andre statuser gir `None`, og andres
+    interesser for andres oppdrag telles ikke."""
+    kari = lag_bruker()
+    to = lag_oppdrag(oppdragsgiver=kari, tittel="To", tidspunkt=T0 + 2 * TIME)
+    lag_oppdrag(oppdragsgiver=kari, tittel="Ingen", tidspunkt=T0 + 3 * TIME)
+    passert = lag_oppdrag(oppdragsgiver=kari, tittel="Passert", tidspunkt=T0 - TIME)
+    avbrutt = lag_oppdrag(oppdragsgiver=kari, tittel="Avbrutt", status="avbrutt", tidspunkt=T0 + 4 * TIME)
+    utfort = lag_oppdrag(oppdragsgiver=kari, tittel="Utført", status="utfort", tidspunkt=T0 - 2 * TIME,
+                         valgt_hjelper_id=lag_bruker().id)
+    andres = lag_oppdrag(tittel="Andres")
+    for oppdrag in (to, to, passert, avbrutt, utfort, andres, andres):
+        lag_interesse(oppdrag)
+    rader = lagt_ut_av(db, kari.id)
+    assert [(r.tittel, r.antall_interesserte) for r in rader] == [
+        ("Utført", None), ("Passert", 1), ("To", 2), ("Ingen", 0), ("Avbrutt", None),
+    ]
+    assert [r.merker for r in rader if r.tittel == "Passert"] == [("Tidspunktet er passert",)]
+
+
+# ---------- merket hos den interesserte (FR-6, FR-18, story 3.2) ----------
+
+
+@pytest.mark.parametrize(
+    ("situasjon", "opprettet", "endret", "forventet"),
+    [
+        ("Venter på svar", T0 - 2 * TIME, T0 - TIME, (ENDRET_ETTER_INTERESSE,)),
+        ("Venter på svar", T0 - TIME, T0 - TIME, ()),
+        ("Venter på svar", T0, T0 - TIME, ()),
+        ("Venter på svar", T0 - 2 * TIME, None, ()),
+        ("Tidspunktet er passert", T0 - 2 * TIME, T0 - TIME, ()),
+        ("Ikke valgt", T0 - 2 * TIME, T0 - TIME, ()),
+        ("Avbrutt", T0 - 2 * TIME, T0 - TIME, ()),
+    ],
+)
+def test_merker_hjelper(situasjon, opprettet, endret, forventet) -> None:
+    """FR-18: merket bare når situasjonen er «Venter på svar» og interessen er eldre enn endringen."""
+    assert merker_hjelper(situasjon, opprettet, endret) == forventet
+    assert ENDRET_ETTER_INTERESSE == "Oppdraget er endret etter at du meldte interesse"
+
+
+def test_hjelper_med_merket_for_hver_situasjon(db, lag_oppdrag, lag_interesse, lag_bruker) -> None:
+    """FR-6, FR-18: alle oppdragene er endret etter interessen, men bare «Venter på svar» får merket."""
+    ola = lag_bruker()
+    endret = T0 - TIME
+    venter = lag_oppdrag(tittel="Venter", tidspunkt=T0 + 24 * TIME, vesentlig_endret=endret)
+    etter = lag_oppdrag(tittel="Etter", tidspunkt=T0 + 25 * TIME, vesentlig_endret=endret)
+    passert = lag_oppdrag(tittel="Passert", tidspunkt=T0 - TIME / 2, vesentlig_endret=endret)
+    ikke_valgt = lag_oppdrag(tittel="Ikke valgt", status="hjelper_valgt", tidspunkt=T0 + 26 * TIME,
+                             valgt_hjelper_id=lag_bruker().id, vesentlig_endret=endret)
+    avbrutt = lag_oppdrag(tittel="Avbrutt", status="avbrutt", tidspunkt=T0 + 27 * TIME, vesentlig_endret=endret)
+    for oppdrag in (venter, passert, ikke_valgt, avbrutt):
+        lag_interesse(oppdrag, bruker=ola, opprettet=T0 - 2 * TIME)
+    lag_interesse(etter, bruker=ola, opprettet=T0 - TIME / 2)
+    assert {(r.tittel, r.situasjon): r.merker for r in hjelper_med(db, ola.id)} == {
+        ("Passert", "Tidspunktet er passert"): (),
+        ("Venter", "Venter på svar"): (ENDRET_ETTER_INTERESSE,),
+        ("Etter", "Venter på svar"): (),
+        ("Ikke valgt", "Ikke valgt"): (),
+        ("Avbrutt", "Avbrutt"): (),
+    }
+
+
+def test_interessen_er_endret(db, lag_oppdrag, lag_interesse, lag_bruker) -> None:
+    """FR-6: merket i detaljene. Uten interesse, eller meldt etter endringen, gir det `False`."""
+    oppdrag = lag_oppdrag(vesentlig_endret=T0 - TIME)
+    for_, etter = lag_bruker(), lag_bruker()
+    lag_interesse(oppdrag, bruker=for_, opprettet=T0 - 2 * TIME)
+    lag_interesse(oppdrag, bruker=etter, opprettet=T0)
+    assert interessen_er_endret(db, oppdrag.id, for_.id) is True
+    assert interessen_er_endret(db, oppdrag.id, etter.id) is False
+    assert interessen_er_endret(db, oppdrag.id, lag_bruker().id) is False
+    aldri = lag_oppdrag()
+    lag_interesse(aldri, bruker=for_, opprettet=T0 - 2 * TIME)
+    assert interessen_er_endret(db, aldri.id, for_.id) is False

@@ -157,7 +157,7 @@ def test_seed_main_to_ganger_pa_ren_database(monkeypatch: pytest.MonkeyPatch, tm
     monkeypatch.setattr(seed, "hent_settings", lambda: settings)
     monkeypatch.setattr("app.core.config.hent_settings", lambda: settings)
     assert seed.main() == 0
-    assert _tell(url) == {"brukere": 6, "oppdrag": len(seed.EKSEMPELOPPDRAG), "bilder": 4, "interesser": 3}
+    assert _tell(url) == {"brukere": 6, "oppdrag": len(seed.EKSEMPELOPPDRAG), "bilder": 4, "interesser": 6}
 
     # En annen bruker med eget oppdrag skal stå urørt etter neste seed.
     motor = lag_motor(url)
@@ -194,7 +194,7 @@ def test_seed_main_to_ganger_pa_ren_database(monkeypatch: pytest.MonkeyPatch, tm
     # story 3.1, AD-2).
     assert seed.main() == 0
     assert _tell(url) == {
-        "brukere": 7, "oppdrag": len(seed.EKSEMPELOPPDRAG) + 1, "bilder": 4, "interesser": 4,
+        "brukere": 7, "oppdrag": len(seed.EKSEMPELOPPDRAG) + 1, "bilder": 4, "interesser": 7,
     }
     motor = lag_motor(url)
     try:
@@ -206,6 +206,10 @@ def test_seed_main_to_ganger_pa_ren_database(monkeypatch: pytest.MonkeyPatch, tm
             assert tilkobling.scalar(
                 select(Interesse.melding).where(Interesse.oppdrag_id == annens_oppdrag)
             ) == "Urørt"
+            # `vesentlig_endret` på «Raking av løv i hagen» er satt på nytt (story 3.2, FR-6).
+            assert tilkobling.scalar(
+                select(Oppdrag.vesentlig_endret).where(Oppdrag.tittel == "Raking av løv i hagen")
+            ) is not None
     finally:
         motor.dispose()
     assert not nye_ider & gamle_ider  # testbrukernes oppdrag er lagt inn på nytt
@@ -396,17 +400,22 @@ def test_alle_tabellene_i_databasen_finnes_i_metadataen(tilkobling) -> None:
 def test_eksempelinteressene_er_olas_tre(db, sett_na) -> None:
     """FR-12, FR-18, NFR-2: Ola har interesse for et åpent, et utgått og et avbrutt oppdrag hos Kari,
     med melding bare på det åpne, og `opprettet` mellom utleggingen og tidspunktet. Amir og
-    «Mate katten i helgen» har ingen interesser."""
+    «Mate katten i helgen» har ingen interesser. Nora og Jonas fra story 3.2 testes under."""
     sett_na(T0)
     seed.last_eksempeldata(db)
     db.commit()
-    rader = db.execute(
+    alle = db.execute(
         select(Bruker.epost, Oppdrag.tittel, Oppdrag.status, Oppdrag.tidspunkt, Oppdrag.opprettet,
                Interesse.melding, Interesse.opprettet.label("meldt"))
         .join(Interesse, Interesse.bruker_id == Bruker.id)
         .join(Oppdrag, Oppdrag.id == Interesse.oppdrag_id)
     ).all()
-    assert {r.epost for r in rader} == {"ola@eksempel.no"}
+    assert {r.epost for r in alle} == {"ola@eksempel.no", "nora@eksempel.no", "jonas@eksempel.no"}
+    assert "amir@eksempel.no" not in {r.epost for r in alle}
+    assert "Mate katten i helgen" not in {r.tittel for r in alle}
+    for r in alle:
+        assert r.opprettet < r.meldt < r.tidspunkt, (r.epost, r.tittel)
+    rader = [r for r in alle if r.epost == "ola@eksempel.no"]
     assert {r.tittel: r.status for r in rader} == {
         "Raking av løv i hagen": "apen",
         "Bære ved opp til tredje etasje": "apen",
@@ -415,9 +424,40 @@ def test_eksempelinteressene_er_olas_tre(db, sett_na) -> None:
     meldinger = {r.tittel: r.melding for r in rader}
     assert meldinger["Raking av løv i hagen"]
     assert meldinger["Bære ved opp til tredje etasje"] is None
-    for r in rader:
-        assert r.opprettet < r.meldt < r.tidspunkt, r.tittel
     assert any(r.tidspunkt < T0 for r in rader)  # utgått
+
+
+def test_eksempelinteressene_fra_3_2(db, sett_na) -> None:
+    """FR-6, FR-14, NFR-2 (story 3.2): Nora (20 timer, med melding) og Jonas (3 timer, uten) på «Måke
+    snø i innkjørselen». «Raking av løv i hagen» har `vesentlig_endret` 12 timer før innlastingen:
+    Olas interesse (24 timer) er eldre, og Jonas sin (6 timer) er nyere. Ingen andre oppdrag har
+    `vesentlig_endret`, og «Hjelp med nytt nettbrett» har ingen interesserte."""
+    from app.oppdrag.service import meldt_for_endring
+
+    sett_na(T0)
+    seed.last_eksempeldata(db)
+    db.commit()
+    timer = timedelta(hours=1)
+    rader = db.execute(
+        select(Bruker.epost, Oppdrag.tittel, Oppdrag.vesentlig_endret, Interesse.melding,
+               Interesse.opprettet.label("meldt"))
+        .join(Interesse, Interesse.bruker_id == Bruker.id)
+        .join(Oppdrag, Oppdrag.id == Interesse.oppdrag_id)
+        .where(Oppdrag.tittel.in_(["Måke snø i innkjørselen", "Raking av løv i hagen"]))
+        .order_by(Oppdrag.tittel, Interesse.opprettet)
+    ).all()
+    assert [(r.tittel, r.epost, T0 - r.meldt, bool(r.melding)) for r in rader] == [
+        ("Måke snø i innkjørselen", "nora@eksempel.no", 20 * timer, True),
+        ("Måke snø i innkjørselen", "jonas@eksempel.no", 3 * timer, False),
+        ("Raking av løv i hagen", "ola@eksempel.no", 24 * timer, True),
+        ("Raking av løv i hagen", "jonas@eksempel.no", 6 * timer, False),
+    ]
+    assert [meldt_for_endring(r.meldt, r.vesentlig_endret) for r in rader] == [False, False, True, False]
+    endret = {tittel: tid_ for tittel, tid_ in db.execute(select(Oppdrag.tittel, Oppdrag.vesentlig_endret))}
+    assert endret.pop("Raking av løv i hagen") == T0 - 12 * timer
+    assert set(endret.values()) == {None}
+    nettbrett = db.scalar(select(Oppdrag.id).where(Oppdrag.tittel == "Hjelp med nytt nettbrett"))
+    assert db.scalar(select(func.count()).select_from(Interesse).where(Interesse.oppdrag_id == nettbrett)) == 0
 
 
 def test_readme_forteller_om_interessene() -> None:
@@ -429,3 +469,7 @@ def test_readme_forteller_om_interessene() -> None:
     assert "Oppdrag jeg hjelper med" in readme
     assert "«Flytte sofa ned i kjelleren»" in readme
     assert "laget for hånd" in readme
+    # Story 3.2: hva Kari og Ola ser (FR-6, FR-14, FR-18).
+    for tekst in ("2 har meldt interesse", "Meldt før endring", "Ingen har meldt interesse ennå",
+                  "Oppdraget er endret etter at du meldte interesse", "Nora", "Jonas"):
+        assert tekst in readme, tekst

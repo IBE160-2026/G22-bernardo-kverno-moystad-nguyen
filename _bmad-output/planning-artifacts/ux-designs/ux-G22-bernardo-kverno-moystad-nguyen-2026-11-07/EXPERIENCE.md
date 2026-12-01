@@ -2,7 +2,7 @@
 title: EXPERIENCE – Nabolagshelten
 status: final
 created: 2026-11-07
-updated: 2026-11-27
+updated: 2026-12-01
 sources:
   - ../../prds/prd-G22-bernardo-kverno-moystad-nguyen-2026-11-05/prd.md
   - ../../product-brief-nabolagshelten.md
@@ -83,7 +83,7 @@ Ingen andre sider. Ingen «glemt passord» (PRD §6.2). Ingen skjulte funksjoner
 | Har meldt interesse | Åpen, passert | «Tidspunktet er passert.» | Ingen (FR-13) |
 | Annen innlogget | Åpen, passert | «Tidspunktet er passert.» (oppdraget kan nås med en lenke, story 3.1) | Ingen (FR-8) |
 | Fjernet som valgt hjelper | Åpen | «Du er ikke lenger valgt til dette oppdraget» | Ingen (FR-12) |
-| Oppdragsgiver | Åpen, ikke passert | Overskriften «2 har meldt interesse», merket «Velg hjelper» (plassering: Component Patterns § Rader i lister), så interessertlista (FR-14) som `list-row` uten lenke. Ingen interesserte: «Ingen har meldt interesse ennå. Oppdraget vises for alle som ser på 0571 Oslo.» | «Rediger», «Avbryt oppdrag», «Velg Amir» per interessert (alle sekundære) |
+| Oppdragsgiver | Åpen, ikke passert | Overskriften «2 har meldt interesse», merket «Velg hjelper» (plassering: Component Patterns § Rader i lister), så interessertlista (FR-14) som `list-row` uten lenke: navn (`h3`), «Meldt før endring» når interessen er eldre enn siste vesentlige endring (FR-6) som en nøytral merkelapp (fet `ink` med ikon, uten flate, som `situation-label`, ikke et `action-tag`, fordi oppdragsgiveren ikke må gjøre noe), erfaring, meldingen i «…» og «Se profil». Ingen interesserte: «Ingen har meldt interesse ennå. Oppdraget vises for alle som ser på 0571 Oslo.» (uten overskrift). Lista vises bare ved status Åpen (story 3.2) | «Rediger», «Avbryt oppdrag», «Velg Amir» per interessert (alle sekundære) |
 | Oppdragsgiver | Åpen, passert | Merke «Tidspunktet er passert». Lista vises, men i stedet for «Velg» står «Velg et nytt tidspunkt for å kunne velge hjelper.» [ASSUMPTION] tekst | «Endre tidspunkt» (primær), «Avbryt oppdrag» |
 | Oppdragsgiver | Hjelper valgt | `{components.phone-box}` med hjelperen. Etter tidspunktet: merke «Er jobben gjort?» | «Marker som utført» (primær, bare når passert), «Fjern hjelper», «Avbryt oppdrag» |
 | Valgt hjelper | Hjelper valgt | Telefonboks med oppdragsgiveren. Før datoen: «Du kan markere oppdraget som utført fra fredag 6. nov.» [ASSUMPTION] tekst | «Marker som utført» (primær, fra kl. 00:00 på datoen), «Trekk meg fra oppdraget» (lenke) |
@@ -176,7 +176,7 @@ Alle er [ASSUMPTION] og må godkjennes av gruppen før de låses i stories.
 | Tom oversikt, kategori valgt | «Ingen ledige oppdrag i 0571 Oslo akkurat nå.» + «Prøv en annen kategori eller et annet postnummer.» + knapp «Vis alle kategorier» | FR-10, FR-11 |
 | Tom oversikt, «Alle» valgt | «Ingen ledige oppdrag i 0571 Oslo akkurat nå.» + «Prøv et annet postnummer.» + knapp «Velg et annet postnummer» [ASSUMPTION] | FR-10 |
 | Ingen interesserte (detaljer) | «Ingen har meldt interesse ennå. Oppdraget vises for alle som ser på 0571 Oslo.» | FR-14 |
-| Ingen interesserte (rad i Mine oppdrag) | «Ingen har meldt interesse ennå» [ASSUMPTION] | FR-18 |
+| Ingen interesserte (rad i Mine oppdrag) | «Ingen har meldt interesse ennå» (låst i story 3.2) | FR-18 |
 | Oppdragsgiver i detaljer | «Lagt ut av Kari» [ASSUMPTION] | FR-9 |
 | Valgt hjelper (rad i Mine oppdrag) | «Hjelper: Amir» [ASSUMPTION] | FR-18 |
 | Metalinje på tilbakemelding | «Fra Kari · 14. feb. · Amir var hjelper» (giver, dato, profileierens rolle); slettet giver: «Fra Slettet bruker · …» [ASSUMPTION] | FR-21, FR-4 |
@@ -322,7 +322,7 @@ Atferd. Utseendet står i DESIGN.md § Components; navnene er de samme. Komponen
 | Fjernet som valgt hjelper (FR-17) | «Du er ikke lenger valgt» | Som for andre innloggede (FR-9); kan ikke melde interesse igjen (FR-12) |
 | Trakk seg som valgt hjelper (FR-17), uten ny interesse | «Du trakk deg» | Som for andre innloggede (FR-9); kan melde interesse på nytt (FR-12) |
 
-**«Oppdrag jeg har lagt ut»** – hver rad (`{components.list-row}`): tittel, `{components.status-badge}` og eventuelt merke, tidspunkt, og «3 har meldt interesse», «Ingen har meldt interesse ennå» eller «Hjelper: Amir» [ASSUMPTION] de to siste.
+**«Oppdrag jeg har lagt ut»** – hver rad (`{components.list-row}`): tittel, `{components.status-badge}` og eventuelt merke, tidspunkt, og «3 har meldt interesse» eller «Ingen har meldt interesse ennå» (status Åpen, story 3.2), eller «Hjelper: Amir» [ASSUMPTION].
 
 **Merker** (`{components.action-tag}`, ordrett FR-18): «Velg hjelper» (se under) · «Tidspunktet er passert» (egne utgåtte) · «Er jobben gjort?» (begge parter, Hjelper valgt + passert) · «Gi tilbakemelding» (Utført, ikke gitt, motpart ikke slettet) · «Hjelperen trakk seg» (hos oppdragsgiver) · «Oppdraget er endret etter at du meldte interesse» (hos den interesserte, bare når situasjonen er «Venter på svar»). Gjelder flere merker samme oppdrag, vises alle. Situasjonene i tabellen over er ikke merker; «Tidspunktet er passert» er en situasjon i «Oppdrag jeg hjelper med», men et merke i «Oppdrag jeg har lagt ut».
 

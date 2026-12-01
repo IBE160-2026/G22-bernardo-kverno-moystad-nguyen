@@ -6,7 +6,9 @@
 - Innlogging med sperre etter 5 mislykkede forsøk per e-post på 15 minutter,
   og sesjoner som varer i høyst 7 dager (FR-2, AD-4, AR-14). Registrering og
   innlogging lager sesjonen med samme funksjon, `opprett_sesjon`.
-- Maler får aldri ORM-objekter for `bruker`, bare `OffentligBruker` (AD-16, AR-24).
+- Maler får aldri ORM-objekter for `bruker`, bare `OffentligBruker` (AD-16, AR-24):
+  én med `hent_offentlig_bruker`, eller mange i én spørring med
+  `hent_offentlige_brukere` (interessertlista, FR-14).
 
 Funksjonene her committer aldri. Ruta eier transaksjonen (AD-17).
 Navn, passord, e-post, telefon, fødselsdato og sesjonsnøkler logges aldri.
@@ -18,6 +20,7 @@ import base64
 import hashlib
 import secrets
 import unicodedata
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import timedelta
 from functools import lru_cache
@@ -470,6 +473,24 @@ def hent_offentlig_bruker(db: Session, bruker_id: int) -> OffentligBruker | None
     bruker = db.get(Bruker, bruker_id)
     if bruker is None:
         return None
+    return _offentlig(bruker)
+
+
+def hent_offentlige_brukere(db: Session, ider: Iterable[int]) -> dict[int, OffentligBruker]:
+    """`OffentligBruker` for hver id som finnes, i én spørring (FR-14, AD-8, AD-16).
+
+    Samme regler som `hent_offentlig_bruker`: en slettet bruker heter «Slettet bruker»
+    og har verken postnummer eller poststed. Id-er som ikke finnes, er ikke med.
+    Brukes av interessertlista, så antallet spørringer ikke vokser med antallet.
+    """
+    ider_ = sorted(set(ider))
+    if not ider_:
+        return {}
+    brukere = db.scalars(select(Bruker).where(Bruker.id.in_(ider_))).all()
+    return {bruker.id: _offentlig(bruker) for bruker in brukere}
+
+
+def _offentlig(bruker: Bruker) -> OffentligBruker:
     slettet = bruker.slettet_tidspunkt is not None
     return OffentligBruker(
         id=bruker.id,
