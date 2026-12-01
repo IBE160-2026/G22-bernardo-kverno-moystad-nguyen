@@ -22,6 +22,8 @@ Telleren i «Melding til …», fokus på teksten etter «Meld interesse» og p�
 «Trekk interessen» (med og uten JS), `aria-disabled` under sending og fanene i «Mine oppdrag»
 med tastatur og tilbakeknappen kom med story 3.1 (FR-12, FR-13, FR-18, NFR-5, NFR-7, AR-28,
 UX-DR23, UX-DR27, UX-DR28).
+Dialogen «Velge …?» med fokus på spørsmålet og tilbake til knappen, «Ja, velg …» med og uten JS
+og `tel:`-lenken på minst 48 px kom med story 3.3 (FR-15, FR-16, NFR-7, NFR-8, AR-28, UX-DR18).
 """
 
 from __future__ import annotations
@@ -1361,3 +1363,84 @@ def test_fanene_med_tastatur_og_tilbakeknappen(page: Page) -> None:
         for fane in page.locator(".faner__fane").all():
             boks = fane.bounding_box()
             assert boks is not None and boks["height"] >= 48
+
+
+# ---------- velge hjelper (story 3.3: FR-15, FR-16, NFR-7, NFR-8, AR-28, UX-DR18) ----------
+
+VALGT = "Du har valgt Jonas Dahl. Avtal detaljene direkte."
+
+
+@pytest.mark.parametrize("bredde", [360, 1280], ids=["360px", "1280px"])
+def test_velge_dialogen_gir_fokus_og_tilbake(page: Page, bredde: int) -> None:
+    """UX-DR18, NFR-7, NFR-8: «Velg Jonas Dahl» åpner dialogen med fokus på spørsmålet, beskrevet av
+    forklaringen og «Gjelder «…».». «Ikke ennå» lukker den og gir fokus tilbake til knappen, og ingenting
+    er valgt."""
+    page.set_viewport_size({"width": bredde, "height": 800})
+    _logg_inn(page, KARI)
+    _detaljer(page, MAKE)
+    knapp = page.get_by_role("link", name="Velg Jonas Dahl")
+    knapp.click()
+    dialog = page.get_by_role("dialog", name="Velge Jonas Dahl?")
+    expect(dialog).to_be_visible()
+    expect(dialog).to_have_accessible_description(
+        f"Dere får se hverandres telefonnummer. Gjelder «{MAKE}»."
+    )
+    expect(dialog.get_by_role("heading", level=2)).to_be_focused()
+    page.keyboard.press("Tab")
+    expect(dialog.get_by_role("button", name="Ja, velg Jonas Dahl")).to_be_focused()
+    dialog.get_by_role("button", name="Ikke ennå").click()
+    expect(dialog).to_be_hidden()
+    expect(knapp).to_be_focused()
+    expect(page.locator(".statusmerke")).to_contain_text("Åpen")
+    expect(page.locator(".telefonboks")).to_have_count(0)
+
+
+@pytest.mark.parametrize("js", [True, False], ids=["med-js", "uten-js"])
+def test_ja_velg_gir_kvittering_i_fokus_og_telefonboksen(browser, browser_context_args: dict, js: bool) -> None:
+    """FR-15, FR-16, AR-28, akseptansekriterium 1: med JS i dialogen og uten JS på bekreftelsessiden gir «Ja,
+    velg Jonas Dahl» kvitteringen i fokus og telefonboksen med «410 00 006». `tel:`-lenken er minst 48 px
+    høy ved 360 px. Uten JS går «Ikke ennå» tilbake til detaljene først."""
+    kontekst = browser.new_context(**browser_context_args, java_script_enabled=js, viewport=MOBIL)
+    try:
+        side = kontekst.new_page()
+        _logg_inn(side, KARI)
+        _detaljer(side, MAKE)
+        side.get_by_role("link", name="Velg Jonas Dahl").click()
+        if not js:
+            expect(side).to_have_title("Velge Jonas Dahl? – Nabolagshelten")
+            expect(side.get_by_role("heading", level=1)).to_have_text("Velge Jonas Dahl?")
+            expect(side.get_by_text(f"Gjelder «{MAKE}».")).to_be_visible()
+            side.get_by_role("link", name="Ikke ennå").click()
+            expect(side.get_by_role("heading", level=1)).to_have_text(MAKE)
+            side.get_by_role("link", name="Velg Jonas Dahl").click()
+        side.get_by_role("button", name="Ja, velg Jonas Dahl").click()
+        kvittering = side.locator("#kvittering")
+        expect(kvittering).to_contain_text(VALGT)
+        expect(kvittering).to_be_focused()
+        lenke = side.get_by_role("link", name="410 00 006")
+        expect(lenke).to_have_attribute("href", "tel:+4741000006")
+        expect(lenke).to_have_accessible_description("Jonas Dahl")
+        boks = lenke.bounding_box()
+        assert boks is not None and boks["height"] >= 48, boks
+        expect(side.get_by_text("Avtal detaljene direkte.", exact=True)).to_be_visible()
+    finally:
+        kontekst.close()
+
+
+def test_ja_velg_gir_en_innsending(page: Page) -> None:
+    """NFR-5, UX-DR28: «Ja, velg …» får `aria-disabled` når skjemaet sendes, og et nytt trykk stoppes."""
+    _logg_inn(page, KARI)
+    _detaljer(page, MAKE)
+    page.get_by_role("link", name="Velg Nora Berg").click()
+    page.evaluate("""() => {
+      window.innsendinger = [];
+      window.addEventListener("submit", (hendelse) => {
+        window.innsendinger.push(hendelse.defaultPrevented);
+        hendelse.preventDefault();
+      });
+    }""")
+    knapp = page.get_by_role("button", name="Ja, velg Nora Berg")
+    knapp.click()
+    expect(knapp).to_have_attribute("aria-disabled", "true")
+    knapp.click(force=True)
+    assert page.evaluate("() => window.innsendinger") == [False, True]
