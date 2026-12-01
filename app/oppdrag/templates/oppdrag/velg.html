@@ -1,0 +1,24 @@
+{% extends "core/base.html" %}
+{% import "core/makroer.html" as m with context %}
+{# Bekreftelsessiden for «Velg {navn}» uten JS (story 3.3, FR-15, NFR-8, AR-28, UX-DR18). Samme
+   innhold som dialogen fra `bekreft_dialog` i detaljene: overskriften «Velge {navn}?» (her `h1`,
+   `tittel` fra ruta), «Dere får se hverandres telefonnummer.», «Gjelder «…».», POST-knappen
+   «Ja, velg {navn}» (primær) og «Ikke ennå» som lenke tilbake til detaljene. Skjemaets eneste
+   felt utenom `csrf_token` er `hjelper` (AD-7). Navnet er `visningsnavn` fra `OffentligBruker`
+   (AD-16) og vises som tekst (NFR-12). #}
+{% block innhold %}
+<div class="lesebredde">
+  <h1>{{ tittel }}</h1>
+  {{ m.meldinger() }}
+  <p>Dere får se hverandres telefonnummer.</p>
+  <p>Gjelder «{{ oppdrag.tittel }}».</p>
+  <form method="post" action="{{ url_for('oppdrag.send_velg', id=oppdrag.id) }}">
+    {{ m.csrf_felt() }}
+    <input type="hidden" name="hjelper" value="{{ hjelper.id }}">
+    <div class="skjema__knapper">
+      <button class="knapp knapp--primar" type="submit">Ja, velg {{ hjelper.visningsnavn }}</button>
+      <a class="tekstknapp" href="{{ ikke_enna_url }}">Ikke ennå</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

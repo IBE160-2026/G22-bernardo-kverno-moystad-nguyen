@@ -1,9 +1,14 @@
 """Kvittering og feilmelding etter POST → redirect → GET (AR-27, UX-DR22, AD-2).
 
 Kvitteringen ligger i cookien `kvittering`, signert med `itsdangerous` (egen salt)
-og gyldig i 60 sekunder. Cookien har bare en nøkkel, for eksempel `"logget_ut"`,
-som slås opp i `TEKSTER`. Ukjente nøkler ignoreres, så cookien aldri kan få
-appen til å vise annen tekst. `render` leser den og sletter cookien i samme svar.
+og gyldig i 60 sekunder. Nyttelasten er en nøkkel, for eksempel `"logget_ut"`, som
+slås opp i `TEKSTER`, eller `[nøkkel, {verdier}]` når teksten er en mal med felt
+(story 3.3: `"hjelper_valgt"` med `navn`, FR-15). `_les` godtar begge, så en cookie
+med bare nøkkelen virker som før. Malen fylles inn én gang med `str.format`, så et
+navn med `{` blir stående som tekst, og Jinja escaper resultatet (NFR-12). Ukjente
+nøkler, verdier som ikke er tekst og en mal som mangler verdier gir `None`, så
+cookien aldri kan få appen til å vise annen tekst. `render` leser den og sletter
+cookien i samme svar.
 
 Feilmeldingen etter en `Konflikt` (story 2.5, §4.0) går på samme måte gjennom
 cookien `feilmelding`, med egen salt og nøklene i `FEILMELDINGER`. Den vises som
@@ -29,6 +34,8 @@ TEKSTER: dict[str, str] = {
     "oppdrag_avbrutt": "Oppdraget er avbrutt.",
     # EXPERIENCE.md § Tekster som mangler i kildene (FR-13, story 3.1).
     "interesse_trukket": "Interessen din er trukket.",
+    # EXPERIENCE.md § Tekster som mangler i kildene, med fullt navn (FR-15, story 3.3).
+    "hjelper_valgt": "Du har valgt {navn}. Avtal detaljene direkte.",
 }
 
 # Ordrett fra EXPERIENCE.md § Ordrette tekster fra PRD (Samtidighet, §4.0).
@@ -54,10 +61,21 @@ def _secure(request: Request) -> bool:
     return request.app.state.settings.produksjon
 
 
-def _sett(request: Request, svar: Response, cookie: str, nokkel: str) -> None:
+def _fyll_inn(mal: str, verdier: dict[str, str]) -> str | None:
+    """Malen med verdiene, eller `None` når en verdi mangler eller malen er ugyldig."""
+    try:
+        return mal.format(**verdier)
+    except (KeyError, IndexError, ValueError):
+        return None
+
+
+def _sett(
+    request: Request, svar: Response, cookie: str, nokkel: str, verdier: dict[str, str] | None = None
+) -> None:
+    nyttelast: str | list = [nokkel, verdier] if verdier else nokkel
     svar.set_cookie(
         cookie,
-        _signerer(_secret_key(request), cookie).dumps(nokkel),
+        _signerer(_secret_key(request), cookie).dumps(nyttelast),
         max_age=MAKS_ALDER,
         path="/",
         httponly=True,
@@ -71,21 +89,34 @@ def _les(request: Request, cookie: str, tekster: dict[str, str]) -> str | None:
     if not signert:
         return None
     try:
-        nokkel = _signerer(_secret_key(request), cookie).loads(signert, max_age=MAKS_ALDER)
+        nyttelast = _signerer(_secret_key(request), cookie).loads(signert, max_age=MAKS_ALDER)
     except BadSignature:  # også utløpt (SignatureExpired)
         return None
-    return tekster.get(nokkel) if isinstance(nokkel, str) else None
+    verdier: dict = {}
+    if isinstance(nyttelast, list) and len(nyttelast) == 2 and isinstance(nyttelast[1], dict):
+        nyttelast, verdier = nyttelast
+        if not all(isinstance(n, str) and isinstance(v, str) for n, v in verdier.items()):
+            return None
+    if not isinstance(nyttelast, str) or nyttelast not in tekster:
+        return None
+    return _fyll_inn(tekster[nyttelast], verdier)
 
 
 def _slett(request: Request, svar: Response, cookie: str) -> None:
     svar.delete_cookie(cookie, path="/", httponly=True, samesite="lax", secure=_secure(request))
 
 
-def sett_kvittering(request: Request, svar: Response, nokkel: str) -> None:
-    """Legger kvitteringen i cookien. Nøkkelen må finnes i `TEKSTER`."""
+def sett_kvittering(request: Request, svar: Response, nokkel: str, **verdier: str) -> None:
+    """Legger kvitteringen i cookien. Nøkkelen må finnes i `TEKSTER`.
+
+    `verdier` fyller inn feltene i malen, for eksempel `navn` i «Du har valgt {navn}. …»
+    (story 3.3). En mal som mangler verdier, gir `ValueError`.
+    """
     if nokkel not in TEKSTER:
         raise ValueError(f"Ukjent kvittering: {nokkel!r}")
-    _sett(request, svar, KVITTERING_COOKIE, nokkel)
+    if _fyll_inn(TEKSTER[nokkel], verdier) is None:
+        raise ValueError(f"Kvitteringen {nokkel!r} mangler verdier.")
+    _sett(request, svar, KVITTERING_COOKIE, nokkel, verdier)
 
 
 def les_kvittering(request: Request) -> str | None:

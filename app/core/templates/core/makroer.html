@@ -198,11 +198,17 @@
    dialog.js kan gi det fokus, og navnet på dialogen. Forklaringen er beskrivelsen. Skjemaet
    poster til `handling` med CSRF og de skjulte feltene. Bekreft er primærknappen, og
    angre-valget er en <button type="button"> med `data-lukk-dialog`, aldri en lenke og aldri
-   «Avbryt» (EXPERIENCE.md § Bekreftelser). Teksten settes bare her, aldri med JS. #}
-{% macro bekreft_dialog(id, sporsmal, forklaring, handling, bekreft, angre, skjulte={}) %}
-<dialog class="dialog" id="{{ id }}" aria-labelledby="{{ id }}-sporsmal" aria-describedby="{{ id }}-forklaring">
+   «Avbryt» (EXPERIENCE.md § Bekreftelser). Teksten settes bare her, aldri med JS.
+   `gjelder` (story 3.3) er linja «Gjelder «…».» under forklaringen, når spørsmålet ikke har
+   tittelen selv («Velge {navn}?»). Den står også i `aria-describedby`. De skjulte feltene
+   må ha unike navn uten `_` foran (AD-7). #}
+{% macro bekreft_dialog(id, sporsmal, forklaring, handling, bekreft, angre, skjulte={}, gjelder=None) %}
+<dialog class="dialog" id="{{ id }}" aria-labelledby="{{ id }}-sporsmal" aria-describedby="{{ id }}-forklaring{% if gjelder %} {{ id }}-gjelder{% endif %}">
   <h2 class="dialog__sporsmal" id="{{ id }}-sporsmal" tabindex="-1">{{ sporsmal }}</h2>
   <p class="dialog__forklaring" id="{{ id }}-forklaring">{{ forklaring }}</p>
+  {% if gjelder %}
+  <p class="dialog__gjelder" id="{{ id }}-gjelder">{{ gjelder }}</p>
+  {% endif %}
   <form method="post" action="{{ handling }}">
     {{ csrf_felt() }}
     {% for navn, verdi in skjulte.items() %}
@@ -216,17 +222,31 @@
 </dialog>
 {% endmacro %}
 
+{# Telefonboksen (FR-16, DESIGN.md § phone-box, EXPERIENCE.md § phone-box, story 3.3): motpartens
+   navn, nummeret som `tel:`-lenke med minst 48 px høy trykkflate og «Avtal detaljene direkte.».
+   Malen får bare `Telefonkort` fra `telefon_for_motpart` (AD-16), aldri et brukerobjekt.
+   Lenken beskrives av navnet, så skjermleseren hører hvem nummeret hører til. #}
+{% macro telefonboks(telefon) %}
+<div class="telefonboks">
+  <p class="telefonboks__navn" id="telefonboks-navn">{{ telefon.navn }}</p>
+  <p class="telefonboks__nummer"><a class="telefonboks__lenke" href="{{ telefon.href }}" aria-describedby="telefonboks-navn">{{ telefon.nummer }}</a></p>
+  <p class="telefonboks__tekst">Avtal detaljene direkte.</p>
+</div>
+{% endmacro %}
+
 {# Hjelperens situasjon i «Oppdrag jeg hjelper med» (DESIGN.md § situation-label, EXPERIENCE.md
    § situation-label, FR-18): fet `ink`-tekst med strekikon, uten flate, og skjult
    «Din situasjon: » foran og «.» etter. Når situasjonen er lik statusen («Avbrutt»), står bare
    den skjulte teksten, så bare statusmerket synes. «Venter på svar» har timeglass,
-   «Tidspunktet er passert» klokke og «Ikke valgt» person med strek. #}
+   «Tidspunktet er passert» klokke, «Du er valgt» person med hake (story 3.3) og «Ikke valgt»
+   person med strek. «Utført» og «Avbrutt» er lik statusen og vises bare som skjult tekst. #}
 {% macro situasjonsmerke(situasjon, synlig=True) %}
 {% if synlig %}
 <span class="situasjon">
   <svg class="ikon" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     {%- if situasjon == "Venter på svar" %}<path d="M7 3h10M7 21h10"/><path d="M8 3c0 4.5 8 4.5 8 9s-8 4.5-8 9M16 3c0 4.5-8 4.5-8 9s8 4.5 8 9"/>
     {%- elif situasjon == "Tidspunktet er passert" %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+    {%- elif situasjon == "Du er valgt" %}<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.6-3.6 3.2-5.5 6.5-5.5 1.3 0 2.5.3 3.5.9"/><path d="M15 18l2 2 4-4.5"/>
     {%- else %}<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.6-3.6 3.2-5.5 6.5-5.5 1.3 0 2.5.3 3.5.9"/><path d="M15.5 18h5.5"/>
     {%- endif %}
   </svg>

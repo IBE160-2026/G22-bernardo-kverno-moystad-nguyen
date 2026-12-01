@@ -9,6 +9,8 @@
 - Maler får aldri ORM-objekter for `bruker`, bare `OffentligBruker` (AD-16, AR-24):
   én med `hent_offentlig_bruker`, eller mange i én spørring med
   `hent_offentlige_brukere` (interessertlista, FR-14).
+- `hent_telefon` gir telefonnummeret til `oppdrag/service.telefon_for_motpart`, og
+  `None` for en slettet bruker (FR-16, AD-16, story 3.3).
 
 Funksjonene her committer aldri. Ruta eier transaksjonen (AD-17).
 Navn, passord, e-post, telefon, fødselsdato og sesjonsnøkler logges aldri.
@@ -488,6 +490,18 @@ def hent_offentlige_brukere(db: Session, ider: Iterable[int]) -> dict[int, Offen
         return {}
     brukere = db.scalars(select(Bruker).where(Bruker.id.in_(ider_))).all()
     return {bruker.id: _offentlig(bruker) for bruker in brukere}
+
+
+def hent_telefon(db: Session, bruker_id: int) -> str | None:
+    """Telefonnummeret til brukeren, eller `None` når brukeren mangler eller er slettet (FR-16, AD-16).
+
+    Eneste vei til `bruker.telefon` for andre slices. Bare `oppdrag/service.telefon_for_motpart`
+    kaller den, etter regelen for hvem som får se nummeret. Nummeret logges aldri.
+    """
+    rad = db.execute(
+        select(Bruker.telefon).where(Bruker.id == bruker_id, Bruker.slettet_tidspunkt.is_(None))
+    ).first()
+    return rad.telefon if rad is not None else None
 
 
 def _offentlig(bruker: Bruker) -> OffentligBruker:

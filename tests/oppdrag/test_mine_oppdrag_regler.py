@@ -43,9 +43,10 @@ def kari(lag_bruker):
 
 
 def test_raden_har_bare_feltene_malen_trenger() -> None:
-    """AD-16: `OppdragRad` har ingen personfelt. `antall_interesserte` kom i story 3.2 (FR-18)."""
+    """AD-16: `OppdragRad` har ingen personfelt. `antall_interesserte` kom i story 3.2 og `hjelper`
+    (visningsnavnet, aldri telefon) i story 3.3 (FR-18)."""
     assert [f.name for f in dataclasses.fields(OppdragRad)] == [
-        "id", "tittel", "status", "tidspunkt", "merker", "antall_interesserte",
+        "id", "tittel", "status", "tidspunkt", "merker", "antall_interesserte", "hjelper",
     ]
 
 

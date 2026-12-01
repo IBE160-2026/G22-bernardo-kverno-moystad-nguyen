@@ -1414,6 +1414,71 @@ input[type="file"]::file-selector-button {
   padding-bottom: var(--spacing-2);
 }
 
+/* «Velg {navn}» etter «Se profil» (story 3.3, FR-15). Lange navn brytes inne i knappen, så
+ * raden aldri gir vannrett rulling ved 320 px. */
+.interessert .listerad__handlinger {
+  align-items: center;
+}
+
+.interessert .listerad__handlinger .knapp {
+  max-width: 100%;
+}
+
+/* «Velg et nytt tidspunkt for å kunne velge hjelper.» én gang under overskriften (story 3.3). */
+.interesserte__passert {
+  margin: 0 0 var(--spacing-4);
+  font-weight: var(--weight-bold);
+}
+
+/* «Hjelper: {navn}» i raden under «Mine oppdrag» (story 3.3, FR-18), som antallet interesserte. */
+.listerad__fakta--hjelper {
+  font-weight: var(--weight-regular);
+}
+
+/* Telefonboksen (DESIGN.md § phone-box, FR-16, story 3.3): blush-flate med 2 px kant i
+ * «Hjelper valgt»-fargen, navnet på motparten, nummeret stort (`price`) som understreket
+ * `tel:`-lenke i `ink` med minst 48 px høy trykkflate, og «Avtal detaljene direkte.». */
+.telefonboks {
+  margin-top: var(--spacing-6);
+  padding: var(--spacing-4);
+  border: 2px solid var(--color-status-chosen-border);
+  border-radius: var(--rounded-lg);
+  background: var(--color-status-chosen-bg);
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.telefonboks__navn {
+  margin: 0;
+  font-weight: var(--weight-bold);
+}
+
+.telefonboks__nummer {
+  margin: var(--spacing-1) 0;
+}
+
+.telefonboks__lenke {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--spacing-touch-target);
+  color: var(--color-ink);
+  font-size: var(--text-price);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-price);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.telefonboks__tekst {
+  margin: 0;
+}
+
+@media (forced-colors: active) {
+  .telefonboks {
+    border-color: CanvasText;
+  }
+}
+
 /* Merket hos den interesserte i detaljene (story 3.2, FR-6), mellom teksten og knappen. */
 .interesse__merke {
   margin: 0;
@@ -1632,6 +1697,11 @@ input[type="file"]::file-selector-button {
 }
 
 .dialog__forklaring {
+  margin: var(--spacing-2) 0 0;
+}
+
+/* Linja «Gjelder «…».» under forklaringen (story 3.3, DESIGN.md § dialog). */
+.dialog__gjelder {
   margin: var(--spacing-2) 0 0;
 }
 

@@ -1,6 +1,6 @@
 """Ruter for oppdrag: oversikten, «Mine oppdrag», «Nytt oppdrag», detaljene,
-redigering, avbrudd og interesse (FR-5–FR-9, FR-12, FR-13, FR-18, FR-21 grunnsider,
-NFR-11, UX-DR7, UX-DR10–UX-DR18, UX-DR23).
+redigering, avbrudd, interesse og valg av hjelper (FR-5–FR-9, FR-12–FR-16, FR-18, FR-21
+grunnsider, NFR-11, UX-DR7, UX-DR10–UX-DR18, UX-DR23).
 
 - GET `/oppdrag/ny` viser skjemaet med postnummeret fra profilen og en ny
   `skjema_id`. POST på samme sti legger ut oppdraget i `with db.begin():`. Ved
@@ -23,7 +23,12 @@ NFR-11, UX-DR7, UX-DR10–UX-DR18, UX-DR23).
   interessen meldt før en vesentlig endring, står merket «Oppdraget er endret etter
   at du meldte interesse» mellom teksten og knappen (story 3.2, FR-6).
   Oppdragsgiveren ser i stedet lista over interesserte fra `interesserte` når status
-  er Åpen, også etter tidspunktet, eller tomtilstanden (story 3.2, FR-14).
+  er Åpen, også etter tidspunktet, eller tomtilstanden (story 3.2, FR-14). Hver rad har
+  «Velg {navn}» (`kan_velge`) før tidspunktet, og etter tidspunktet står «Velg et nytt
+  tidspunkt for å kunne velge hjelper.» én gang under overskriften (story 3.3, FR-15). Ved
+  Hjelper valgt og Utført viser detaljene telefonboksen fra `telefon_for_motpart` for de
+  to partene (FR-16, AD-16), og oppdragsgiveren ser «Avbryt oppdrag» også ved Hjelper valgt
+  (FR-7).
 - POST `/oppdrag/{id}/interesse` melder interesse (FR-12) og gir 303 til
   `?fokus=interesse`, eller 422 på detaljene med feilen ved meldingen. POST
   `/oppdrag/{id}/trekk-interesse` trekker den (FR-13) og gir 303 til detaljene med
@@ -52,6 +57,11 @@ NFR-11, UX-DR7, UX-DR10–UX-DR18, UX-DR23).
   (FR-7, UX-DR18). Med JS åpner `dialog.js` den samme bekreftelsen som
   `<dialog>`. `fra=mine` er den eneste verdien som godtas, og sender brukeren
   tilbake til «Mine oppdrag» etter avbruddet. Alt annet gir detaljene.
+- GET `/oppdrag/{id}/velg?hjelper={bruker_id}` er bekreftelsessiden «Velge {navn}?»
+  uten JS, og POST på samme sti med feltet `hjelper` velger hjelperen (FR-15, UX-DR18,
+  AR-28). Med JS åpner `dialog.js` den samme bekreftelsen som `<dialog>`. `hjelper` som
+  ikke er et heltall i området, gir 404 før databasen. Svaret er 303 til detaljene med
+  «Du har valgt {navn}. Avtal detaljene direkte.», med navnet hentet ved valget.
 - `Konflikt` gir 303 til detaljene med «Oppdraget er endret. Last siden på
   nytt.» (handleren i `core/feil.py`, §4.0).
 - Bilde (story 2.7, FR-27, AD-18): skjemaet er `multipart/form-data`. `send_ny`
@@ -102,6 +112,7 @@ from app.oppdrag.service import (
     avbryt_oppdrag,
     detaljer_url,
     erfaring,
+    kan_velges,
     hent_bilde,
     hent_eget_oppdrag,
     har_interesse,
@@ -118,9 +129,11 @@ from app.oppdrag.service import (
     opprett_oppdrag,
     rediger_oppdrag,
     skjemaverdier_for,
+    telefon_for_motpart,
     tolk_bildevalg,
     trekk_interesse,
     utgatt,
+    velg_hjelper,
 )
 
 router = APIRouter()
@@ -515,7 +528,7 @@ def send_ny(
 
 # Skjemaene og bekreftelsene «Tilbake» i detaljene aldri skal gå til (spec 2.1 og 2.5).
 _SKJEMASTIER = re.compile(
-    r"/oppdrag/(ny|[0-9]+/rediger|[0-9]+/avbryt|[0-9]+/interesse|[0-9]+/trekk-interesse)"
+    r"/oppdrag/(ny|[0-9]+/rediger|[0-9]+/avbryt|[0-9]+/interesse|[0-9]+/trekk-interesse|[0-9]+/velg)"
 )
 
 
@@ -546,6 +559,20 @@ def _tilbake_fra_detaljer(request: Request, id: int, *, er_eier: bool = False) -
 def _sjekk_id(id: int) -> None:
     if not 1 <= id <= MAKS_ID:
         raise FinnesIkke  # før databasekallet, så store tall ikke gir OverflowError
+
+
+def _hjelper_id(verdi: str | None) -> int:
+    """Feltet `hjelper` som id, eller `FinnesIkke` før databasen (story 3.3).
+
+    Bare ASCII-sifre, høyst ti, og så `_sjekk_id`, så tomt, tekst, 0 og 2³¹ gir samme 404
+    som andre ugyldige id-er, og `int()` aldri får en lang streng.
+    """
+    tekst = (verdi or "").strip()
+    if not tekst or len(tekst) > 10 or not (tekst.isascii() and tekst.isdigit()):
+        raise FinnesIkke
+    hjelper_id = int(tekst)
+    _sjekk_id(hjelper_id)
+    return hjelper_id
 
 
 FOKUS_INTERESSE = "interesse"  # eneste godtatte verdi av `?fokus=` i detaljene
@@ -587,6 +614,7 @@ def _vis_detaljer(
             oppdrag, har_interesse(db, oppdrag.id, innlogget.bruker_id), na=na
         )
     interessen_endret = valg == "meldt" and interessen_er_endret(db, oppdrag.id, innlogget.bruker_id)
+    passert = bool(utgatt(oppdrag.tidspunkt, na=na))
     return render(
         request,
         "oppdrag/detaljer.html",
@@ -600,7 +628,13 @@ def _vis_detaljer(
         erfaring=oppdragsgivers_erfaring,
         tilbake_url=_tilbake_fra_detaljer(request, id, er_eier=oppdrag.er_eier),
         kan_endres=oppdrag.er_eier and oppdrag.status in REDIGERBAR,
-        passert=bool(utgatt(oppdrag.tidspunkt, na=na)),
+        # «Avbryt oppdrag» også ved Hjelper valgt (FR-7, EXPERIENCE.md § Oppdragsdetaljer).
+        kan_avbrytes=oppdrag.er_eier and oppdrag.status in AVBRYTBAR,
+        passert=passert,
+        # «Velg {navn}» per interessert: eier, Åpen og ikke passert (FR-15, FR-8).
+        kan_velge=oppdrag.er_eier and oppdrag.status == "apen" and not passert,
+        # Telefonboksen bare fra `telefon_for_motpart` (FR-16, AD-16).
+        telefon=telefon_for_motpart(db, oppdrag, innlogget.bruker_id),
         merker=merker_lagt_ut(oppdrag.status, oppdrag.tidspunkt, na=na) if oppdrag.er_eier else (),
         interessevalg=valg,
         interessen_endret=interessen_endret,
@@ -634,9 +668,10 @@ def detaljer(
     Oppdragsgiveren ser handlingene etter beskrivelsen når status er Åpen
     (FR-6, FR-7, FR-8): «Rediger» og «Avbryt oppdrag», eller merkene fra
     `merker_lagt_ut` med «Endre tidspunkt» og «Avbryt oppdrag» når `utgatt`
-    sier at tidspunktet er passert (AD-3). Etter handlingene står lista fra
-    `interesserte`, eldste først, eller tomtilstanden, bare ved Åpen (FR-14). Ved andre
-    statuser står ingen liste.
+    sier at tidspunktet er passert (AD-3). Ved Hjelper valgt står bare «Avbryt oppdrag»
+    (FR-7). Etter handlingene står lista fra `interesserte`, eldste først, med «Velg
+    {navn}» per rad, eller tomtilstanden, bare ved Åpen (FR-14, FR-15). Ved andre statuser
+    står ingen liste, men telefonboksen ved Hjelper valgt og Utført (FR-16).
     """
     _sjekk_id(id)
     return _vis_detaljer(request, db, id, innlogget, fokus=request.query_params.get("fokus"))
@@ -816,6 +851,60 @@ def send_rediger(
         )
     svar = RedirectResponse(request.app.url_path_for("oppdrag.detaljer", id=id), status_code=303)
     sett_kvittering(request, svar, "endringer_lagret")
+    return svar
+
+
+# ---------- velge hjelper (FR-15, FR-16, UX-DR18) ----------
+
+
+@router.get("/oppdrag/{id:int}/velg", name="oppdrag.velg", response_class=HTMLResponse)
+def velg(
+    request: Request,
+    id: int,
+    innlogget: Innlogget = Depends(innlogget_bruker),
+    db: Session = Depends(hent_db),
+) -> HTMLResponse:
+    """Bekreftelsessiden uten JS: «Velge {navn}?» med «Ja, velg {navn}» og «Ikke ennå» (FR-15).
+
+    Samme innhold som dialogen: «Dere får se hverandres telefonnummer.» og «Gjelder «…».».
+    `?hjelper=` må være en id med interesse; ellers, og for andre enn eieren og når status
+    ikke er Åpen, gir den 404 (`kan_velges`). «Ikke ennå» går tilbake til detaljene.
+    """
+    _sjekk_id(id)
+    hjelper_id = _hjelper_id(request.query_params.get("hjelper"))
+    hjelper = kan_velges(db, id, eier_id=innlogget.bruker_id, hjelper_id=hjelper_id)
+    oppdrag = hent_for_visning(db, id, innlogget.bruker_id)
+    return render(
+        request,
+        "oppdrag/velg.html",
+        tittel=f"Velge {hjelper.visningsnavn}?",
+        aktiv_meny="mine_oppdrag",
+        underside=True,
+        oppdrag=oppdrag,
+        hjelper=hjelper,
+        ikke_enna_url=str(request.app.url_path_for("oppdrag.detaljer", id=id)),
+    )
+
+
+@router.post("/oppdrag/{id:int}/velg", name="oppdrag.send_velg", response_class=HTMLResponse)
+def send_velg(
+    request: Request,
+    id: int,
+    innlogget: Innlogget = Depends(innlogget_bruker),
+    db: Session = Depends(hent_db),
+) -> Response:
+    """Velger hjelperen og gir 303 til detaljene med «Du har valgt {navn}. …» (FR-15, NFR-5, AD-2).
+
+    Navnet hentes ved valget, ikke fra skjemaet. En annen eier gir 404, en hjelper uten
+    interesse og en status som ikke er Åpen (dobbeltklikk, to faner) `Konflikt`, og et
+    passert tidspunkt «Tidspunktet er passert.». Alt rulles tilbake (AD-17).
+    """
+    _sjekk_id(id)
+    hjelper_id = _hjelper_id(request.state.skjema.get("hjelper"))
+    with db.begin():
+        navn = velg_hjelper(db, id, eier_id=innlogget.bruker_id, hjelper_id=hjelper_id)
+    svar = RedirectResponse(request.app.url_path_for("oppdrag.detaljer", id=id), status_code=303)
+    sett_kvittering(request, svar, "hjelper_valgt", navn=navn)
     return svar
 
 

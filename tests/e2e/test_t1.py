@@ -29,6 +29,11 @@ er endret etter at du meldte interesse» i detaljene (FR-6, FR-14). Tomtilstande
 «oppdrag-detaljer», antallet i radene av «mine-oppdrag» og merket i fanen av
 «mine-oppdrag-hjelper».
 
+Story 3.3 la til bekreftelsessiden og dialogen «Velge Jonas Dahl?», detaljene med kvitteringen og
+telefonboksen hos oppdragsgiveren og hos valgt hjelper, detaljene for et utgått oppdrag med
+interesserte og «Velg et nytt tidspunkt for å kunne velge hjelper.», og «Mine oppdrag» med «Du er
+valgt», «Utført», «Ikke valgt» og «Hjelper: Jonas Dahl» (FR-15, FR-16, FR-18).
+
 Ingen regler slås av, og ingen side utelates. Senere stories legger sine nye
 sider og tilstander inn i `SIDER` (Definition of Done).
 """
@@ -45,6 +50,8 @@ from axe_playwright_python.sync_playwright import Axe
 from playwright.sync_api import Page, expect
 
 from tests import bilder
+
+from app.seed import TESTBRUKERE
 
 from .conftest import AMIR, OLA, fyll_ut_nytt_oppdrag, fyll_ut_steg_1, trykk_neste_hvis_synlig
 
@@ -530,6 +537,81 @@ def har_meldt_interesse_endret(page: Page, h: dict) -> None:
     expect(page.get_by_role("button", name="Trekk interessen")).to_be_visible()
 
 
+# ---------- velge hjelper og telefonboksen (story 3.3, FR-15, FR-16) ----------
+
+JONAS = next(t for t in TESTBRUKERE if t.epost == "jonas@eksempel.no")
+BOKHYLLE = "Sette sammen bokhylle"
+NORA = next(t for t in TESTBRUKERE if t.epost == "nora@eksempel.no")
+SOFIE = next(t for t in TESTBRUKERE if t.epost == "sofie@eksempel.no")
+
+
+def velg_hjelper_bekreft(page: Page, h: dict) -> None:
+    """Bekreftelsessiden uten JS (GET), åpnet direkte fra lenken «Velg Jonas Dahl»."""
+    _kari_detaljer(page, h, MAKE)
+    page.goto(page.get_by_role("link", name="Velg Jonas Dahl").get_attribute("href"))
+    expect(page.get_by_role("heading", level=1)).to_have_text("Velge Jonas Dahl?")
+
+
+def velg_hjelper_dialog(page: Page, h: dict) -> None:
+    """Dialogen «Velge Jonas Dahl?» åpen over detaljene."""
+    _kari_detaljer(page, h, MAKE)
+    page.get_by_role("link", name="Velg Jonas Dahl").click()
+    expect(page.get_by_role("dialog", name="Velge Jonas Dahl?")).to_be_visible()
+
+
+def hjelper_valgt_eier(page: Page, h: dict) -> None:
+    """«Ja, velg Jonas Dahl»: kvittering, status Hjelper valgt og telefonboksen med Jonas sitt nummer."""
+    velg_hjelper_dialog(page, h)
+    page.get_by_role("button", name="Ja, velg Jonas Dahl").click()
+    expect(page.locator("#kvittering")).to_contain_text("Du har valgt Jonas Dahl. Avtal detaljene direkte.")
+    expect(page.locator(".telefonboks")).to_contain_text("410 00 006")
+
+
+def hjelper_valgt_hjelper(page: Page, h: dict) -> None:
+    """Jonas åpner «Sette sammen bokhylle» fra hjelper-fanen: «Lagt ut av Nora Berg» og telefonboksen."""
+    h["logg_inn_som"](page, JONAS)
+    page.goto("/mine-oppdrag?fane=hjelper")
+    page.get_by_role("link", name=BOKHYLLE, exact=True).click()
+    expect(page.get_by_role("heading", level=2, name="Lagt ut av Nora Berg")).to_be_visible()
+    expect(page.locator(".telefonboks")).to_contain_text("410 00 004")
+
+
+def oppdrag_detaljer_passert_med_interesserte(page: Page, h: dict) -> None:
+    """Kari på «Bære ved»: lista med Ola, uten «Velg …», og teksten under overskriften."""
+    _kari_detaljer(page, h, BAERE)
+    expect(page.get_by_text("Velg et nytt tidspunkt for å kunne velge hjelper.")).to_be_visible()
+    expect(page.get_by_role("link", name=re.compile(r"^Velg "))).to_have_count(0)
+
+
+def mine_oppdrag_hjelper_valgt(page: Page, h: dict) -> None:
+    """Jonas i «Oppdrag jeg hjelper med»: «Du er valgt» på «Sette sammen bokhylle» (lenkerad), og
+    «Måke snø» og «Raking» med «Venter på svar» (seed)."""
+    h["logg_inn_som"](page, JONAS)
+    page.goto("/mine-oppdrag?fane=hjelper")
+    rad = page.locator(".listerad").filter(has_text=BOKHYLLE)
+    expect(rad.locator(".situasjon")).to_contain_text("Du er valgt")
+    expect(page.get_by_role("link", name=BOKHYLLE, exact=True)).to_be_visible()
+
+
+def mine_oppdrag_med_hjelper(page: Page, h: dict) -> None:
+    """Nora i «Oppdrag jeg har lagt ut»: «Hjelper: Jonas Dahl» på «Sette sammen bokhylle»."""
+    h["logg_inn_som"](page, NORA)
+    page.goto("/mine-oppdrag")
+    expect(page.locator(".listerad").filter(has_text=BOKHYLLE)).to_contain_text("Hjelper: Jonas Dahl")
+
+
+def mine_oppdrag_hjelper_utfort_og_ikke_valgt(page: Page, h: dict) -> None:
+    """Nora i hjelper-fanen ser «Bytte lyspære i taket» som «Utført», og Sofie ser «Sette sammen
+    bokhylle» som «Ikke valgt» (seed). Siden som sjekkes, er Sofies."""
+    h["logg_inn_som"](page, NORA)
+    page.goto("/mine-oppdrag?fane=hjelper")
+    expect(page.locator(".listerad").filter(has_text="Bytte lyspære i taket")).to_contain_text("Utført")
+    page.context.clear_cookies()
+    h["logg_inn_som"](page, SOFIE)
+    page.goto("/mine-oppdrag?fane=hjelper")
+    expect(page.locator(".listerad").filter(has_text=BOKHYLLE).locator(".situasjon")).to_contain_text("Ikke valgt")
+
+
 SIDER: dict[str, Callable[[Page, dict], None]] = {
     "logg-inn": logg_inn_tom,
     "logg-inn-tom-innsending": logg_inn_tom_innsending,
@@ -588,6 +670,15 @@ SIDER: dict[str, Callable[[Page, dict], None]] = {
     "oppdrag-detaljer-interesserte": oppdrag_detaljer_interesserte,
     "oppdrag-detaljer-meldt-for-endring": oppdrag_detaljer_meldt_for_endring,
     "har-meldt-interesse-endret": har_meldt_interesse_endret,
+    # Story 3.3
+    "velg-hjelper-bekreft": velg_hjelper_bekreft,
+    "velg-hjelper-dialog": velg_hjelper_dialog,
+    "hjelper-valgt-eier": hjelper_valgt_eier,
+    "hjelper-valgt-hjelper": hjelper_valgt_hjelper,
+    "oppdrag-detaljer-passert-med-interesserte": oppdrag_detaljer_passert_med_interesserte,
+    "mine-oppdrag-hjelper-valgt": mine_oppdrag_hjelper_valgt,
+    "mine-oppdrag-med-hjelper": mine_oppdrag_med_hjelper,
+    "mine-oppdrag-hjelper-utfort-og-ikke-valgt": mine_oppdrag_hjelper_utfort_og_ikke_valgt,
 }
 
 # «Nytt oppdrag» på én skjerm ved 768 px (nettbrett): de samme tilstandene som i to steg.

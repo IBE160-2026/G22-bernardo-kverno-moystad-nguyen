@@ -93,3 +93,4 @@
 - [ ] 2026-11-28 [story-2-6-utlopt-innlogging](975-2026-11-28-00-28-10-story-2-6-utlopt-innlogging.md) — retrospektiv for Epic 2 (valgfri) før Epic 3
 - [ ] 2026-12-01 [story-3-1-melde-og-trekke-interesse](974-2026-12-01-15-34-49-story-3-1-melde-og-trekke-interesse.md) — tastatursjekk (cirka fem minutter) av interesseskjemaet, «Trekk interessen» og fanene, utsatt til 6.1
 - [ ] 2026-12-01 [story-3-1-melde-og-trekke-interesse](974-2026-12-01-15-34-49-story-3-1-melde-og-trekke-interesse.md) — story 4.5: slett `interesse` (og `tidligere_hjelper`) før egne oppdrag ved sletting av konto (`deferred-work.md`)
+- [ ] 2026-12-01 [story-3-2-se-de-interesserte](973-2026-12-01-16-18-08-story-3-2-se-de-interesserte.md) — tastatursjekk (cirka fem minutter) av lista over interesserte og merket i hjelper-fanen, utsatt til 6.1
