@@ -157,7 +157,7 @@ def test_seed_main_to_ganger_pa_ren_database(monkeypatch: pytest.MonkeyPatch, tm
     monkeypatch.setattr(seed, "hent_settings", lambda: settings)
     monkeypatch.setattr("app.core.config.hent_settings", lambda: settings)
     assert seed.main() == 0
-    assert _tell(url) == {"brukere": 6, "oppdrag": len(seed.EKSEMPELOPPDRAG), "bilder": 4, "interesser": 6}
+    assert _tell(url) == {"brukere": 6, "oppdrag": len(seed.EKSEMPELOPPDRAG), "bilder": 4, "interesser": 8}
 
     # En annen bruker med eget oppdrag skal stå urørt etter neste seed.
     motor = lag_motor(url)
@@ -194,7 +194,7 @@ def test_seed_main_to_ganger_pa_ren_database(monkeypatch: pytest.MonkeyPatch, tm
     # story 3.1, AD-2).
     assert seed.main() == 0
     assert _tell(url) == {
-        "brukere": 7, "oppdrag": len(seed.EKSEMPELOPPDRAG) + 1, "bilder": 4, "interesser": 7,
+        "brukere": 7, "oppdrag": len(seed.EKSEMPELOPPDRAG) + 1, "bilder": 4, "interesser": 9,
     }
     motor = lag_motor(url)
     try:
@@ -210,6 +210,11 @@ def test_seed_main_to_ganger_pa_ren_database(monkeypatch: pytest.MonkeyPatch, tm
             assert tilkobling.scalar(
                 select(Oppdrag.vesentlig_endret).where(Oppdrag.tittel == "Raking av løv i hagen")
             ) is not None
+            # «Sette sammen bokhylle» har Hjelper valgt med Jonas også etter andre kjøring (story 3.3).
+            jonas = tilkobling.scalar(select(Bruker.id).where(Bruker.epost == "jonas@eksempel.no"))
+            assert tilkobling.execute(
+                select(Oppdrag.status, Oppdrag.valgt_hjelper_id).where(Oppdrag.tittel == "Sette sammen bokhylle")
+            ).one() == ("hjelper_valgt", jonas)
     finally:
         motor.dispose()
     assert not nye_ider & gamle_ider  # testbrukernes oppdrag er lagt inn på nytt
@@ -400,7 +405,8 @@ def test_alle_tabellene_i_databasen_finnes_i_metadataen(tilkobling) -> None:
 def test_eksempelinteressene_er_olas_tre(db, sett_na) -> None:
     """FR-12, FR-18, NFR-2: Ola har interesse for et åpent, et utgått og et avbrutt oppdrag hos Kari,
     med melding bare på det åpne, og `opprettet` mellom utleggingen og tidspunktet. Amir og
-    «Mate katten i helgen» har ingen interesser. Nora og Jonas fra story 3.2 testes under."""
+    «Mate katten i helgen» har ingen interesser. Nora og Jonas fra story 3.2 og Jonas og Sofie fra
+    story 3.3 testes under."""
     sett_na(T0)
     seed.last_eksempeldata(db)
     db.commit()
@@ -410,7 +416,9 @@ def test_eksempelinteressene_er_olas_tre(db, sett_na) -> None:
         .join(Interesse, Interesse.bruker_id == Bruker.id)
         .join(Oppdrag, Oppdrag.id == Interesse.oppdrag_id)
     ).all()
-    assert {r.epost for r in alle} == {"ola@eksempel.no", "nora@eksempel.no", "jonas@eksempel.no"}
+    assert {r.epost for r in alle} == {
+        "ola@eksempel.no", "nora@eksempel.no", "jonas@eksempel.no", "sofie@eksempel.no",
+    }
     assert "amir@eksempel.no" not in {r.epost for r in alle}
     assert "Mate katten i helgen" not in {r.tittel for r in alle}
     for r in alle:
@@ -460,6 +468,46 @@ def test_eksempelinteressene_fra_3_2(db, sett_na) -> None:
     assert db.scalar(select(func.count()).select_from(Interesse).where(Interesse.oppdrag_id == nettbrett)) == 0
 
 
+def test_hjelper_valgt_fra_3_3(db, sett_na) -> None:
+    """FR-15, FR-16, NFR-2 (story 3.3): «Sette sammen bokhylle» (Nora, Annet, 0572, om 2 dager kl. 14, 300
+    kr, lagt ut for 3 dager siden) har interesse fra Jonas (30 timer, med melding) og Sofie (20 timer), og
+    Jonas er valgt gjennom `velg_hjelper`: status `hjelper_valgt` og `versjon` 2. Det utførte oppdraget har
+    fortsatt Nora som hjelper uten interesse."""
+    sett_na(T0)
+    seed.last_eksempeldata(db)
+    db.commit()
+    ider = dict(db.execute(select(Bruker.epost, Bruker.id)).all())
+    bokhylle = db.scalars(select(Oppdrag).where(Oppdrag.tittel == "Sette sammen bokhylle")).one()
+    lokal = bokhylle.tidspunkt.astimezone(tid.OSLO)
+    assert (bokhylle.oppdragsgiver_id, bokhylle.kategori, bokhylle.postnummer, bokhylle.belop) == (
+        ider["nora@eksempel.no"], "annet", "0572", 300,
+    )
+    assert (lokal.date() - T0.astimezone(tid.OSLO).date()).days == 2 and lokal.hour == 14
+    assert T0 - bokhylle.opprettet >= timedelta(days=3)
+    assert (bokhylle.status, bokhylle.valgt_hjelper_id, bokhylle.versjon) == (
+        "hjelper_valgt", ider["jonas@eksempel.no"], 2,
+    )
+    rader = db.execute(
+        select(Interesse.bruker_id, Interesse.melding, Interesse.opprettet)
+        .where(Interesse.oppdrag_id == bokhylle.id)
+        .order_by(Interesse.opprettet)
+    ).all()
+    assert [(r.bruker_id, bool(r.melding), T0 - r.opprettet) for r in rader] == [
+        (ider["jonas@eksempel.no"], True, timedelta(hours=30)),
+        (ider["sofie@eksempel.no"], False, timedelta(hours=20)),
+    ]
+    lyspaere = db.scalars(select(Oppdrag).where(Oppdrag.tittel == "Bytte lyspære i taket")).one()
+    assert lyspaere.valgt_hjelper_id == ider["nora@eksempel.no"]
+    assert db.scalar(select(func.count()).select_from(Interesse).where(Interesse.oppdrag_id == lyspaere.id)) == 0
+    # Ola, Amir og Kari har ingen nye interesser (testene fra 3.1 og 3.2 står seg).
+    for epost in ("ola@eksempel.no", "amir@eksempel.no", "kari@eksempel.no"):
+        assert db.scalar(
+            select(func.count()).select_from(Interesse).where(
+                Interesse.bruker_id == ider[epost], Interesse.oppdrag_id == bokhylle.id
+            )
+        ) == 0
+
+
 def test_readme_forteller_om_interessene() -> None:
     """NFR-2, story 3.1: README nevner Olas interesser, at Amir kan melde interesse, og at oppdrag
     laget for hånd på testkontoene forsvinner ved ny seed."""
@@ -472,4 +520,9 @@ def test_readme_forteller_om_interessene() -> None:
     # Story 3.2: hva Kari og Ola ser (FR-6, FR-14, FR-18).
     for tekst in ("2 har meldt interesse", "Meldt før endring", "Ingen har meldt interesse ennå",
                   "Oppdraget er endret etter at du meldte interesse", "Nora", "Jonas"):
+        assert tekst in readme, tekst
+    # Story 3.3: hva Kari, Nora, Jonas og Sofie ser (FR-15, FR-16, FR-18).
+    for tekst in ("Velg Nora Berg", "Velg Jonas Dahl", "Du har valgt Jonas Dahl. Avtal detaljene direkte.",
+                  "Hjelper: Jonas Dahl", "Du er valgt", "Ikke valgt", "Sofie",
+                  "Velg et nytt tidspunkt for å kunne velge hjelper."):
         assert tekst in readme, tekst

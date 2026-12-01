@@ -1,7 +1,7 @@
 """Gjør databasen klar lokalt: `uv run python -m app.seed` (NFR-1, NFR-2, AD-14).
 
 Kjører `alembic upgrade head`, som også laster postnumrene, og legger inn seks
-oppdiktede testbrukere i tre postnumre og 13 eksempeloppdrag. Passordene
+oppdiktede testbrukere i tre postnumre og 14 eksempeloppdrag. Passordene
 lagres bare som hash, med `hash_passord` fra identity (NFR-4, AD-6). Seed kan
 kjøres flere ganger: en bruker som allerede finnes, røres ikke, og
 testbrukernes oppdrag byttes ut, så tidspunktene alltid er relative til
@@ -23,6 +23,11 @@ fikk en vesentlig endring for 12 timer siden (`vesentlig_endret`): Olas interess
 og merkes «Meldt før endring» hos Kari, og Ola ser «Oppdraget er endret etter at du meldte
 interesse» i hjelper-fanen og i detaljene. Jonas meldte interesse etter endringen. «Hjelp
 med nytt nettbrett» har ingen interesserte og viser tomtilstanden. Amir har ingen interesser.
+
+Story 3.3 (FR-15, FR-16, FR-18): Nora har lagt ut «Sette sammen bokhylle». Jonas (med melding)
+og Sofie har meldt interesse, og Jonas er valgt gjennom `velg_hjelper`, som i appen. Jonas ser
+«Du er valgt» og Noras telefonnummer, Sofie ser «Ikke valgt», og Nora ser «Hjelper: Jonas
+Dahl» og Jonas sitt nummer. Kari kan velge Nora eller Jonas på «Måke snø i innkjørselen».
 
 Fire av eksempeloppdragene har bilde (FR-27, story 2.7). Bildene tegnes her med
 Pillow (`tegn_bilde`), uten personer og tekst, og går gjennom
@@ -54,7 +59,7 @@ from app.identity.models import Bruker
 from app.identity.service import hash_passord, normaliser_epost
 from app.oppdrag import bilde as bildebehandling
 from app.oppdrag.models import Interesse, Oppdrag, Oppdragsbilde
-from app.oppdrag.service import endre_status, ny_skjema_id
+from app.oppdrag.service import endre_status, ny_skjema_id, velg_hjelper
 
 ROT = Path(__file__).resolve().parents[1]
 
@@ -110,6 +115,9 @@ class Eksempeloppdrag:
     # Timer siden en vesentlig endring (tidspunkt, godtgjørelse eller postnummer): gir
     # `vesentlig_endret`, så interesser meldt før den merkes «Meldt før endring» (FR-6, story 3.2).
     endret_timer_siden: int | None = None
+    # E-posten til hjelperen som velges gjennom `velg_hjelper` etter at interessene er lagt
+    # inn (FR-15, story 3.3). Hjelperen må ha interesse, og tidspunktet må være fram i tid.
+    valgt: str | None = None
 
 
 # Bare for lokal testing. Oppdiktede oppdrag (NFR-2). Bare Kari, Nora og Sofie eier
@@ -162,6 +170,9 @@ EKSEMPELOPPDRAG: tuple[Eksempeloppdrag, ...] = (
     Eksempeloppdrag("kari@eksempel.no", "Bytte lyspære i taket",
                     "Lampen i stua henger høyt, og jeg vil ikke gå opp på stigen alene.",
                     "annet", "0571", -5, 12, 150, 8, utfort_av="nora@eksempel.no"),
+    Eksempeloppdrag("nora@eksempel.no", "Sette sammen bokhylle",
+                    "Jeg har kjøpt en bokhylle i flatpakke og trenger hjelp til å sette den sammen.",
+                    "annet", "0572", 2, 14, 300, 3, valgt="jonas@eksempel.no"),
 )
 
 
@@ -180,7 +191,8 @@ class Eksempelinteresse:
 # løv i hagen» er eldre enn endringen (12 timer siden), og Jonas sin er nyere, så lista har én
 # «Meldt før endring» (FR-6). Nora og Jonas har interesse for «Måke snø i innkjørselen», så
 # lista har flere interesserte, eldste først (FR-14). Amir og «Mate katten i helgen» har ingen
-# interesser, så Amir kan melde interesse selv (UJ-2).
+# interesser, så Amir kan melde interesse selv (UJ-2). Jonas (med melding) og Sofie har interesse
+# for «Sette sammen bokhylle», og Jonas velges etterpå (story 3.3, `Eksempeloppdrag.valgt`).
 EKSEMPELINTERESSER: tuple[Eksempelinteresse, ...] = (
     Eksempelinteresse("ola@eksempel.no", "Raking av løv i hagen",
                       "Jeg kan komme lørdag formiddag og har med egen rive.", 24),
@@ -190,6 +202,9 @@ EKSEMPELINTERESSER: tuple[Eksempelinteresse, ...] = (
                       "Jeg bor i nabogata og kan komme før jobb.", 20),
     Eksempelinteresse("jonas@eksempel.no", "Måke snø i innkjørselen", None, 3),
     Eksempelinteresse("jonas@eksempel.no", "Raking av løv i hagen", None, 6),
+    Eksempelinteresse("jonas@eksempel.no", "Sette sammen bokhylle",
+                      "Jeg har satt sammen mange bokhyller og har med eget verktøy.", 30),
+    Eksempelinteresse("sofie@eksempel.no", "Sette sammen bokhylle", None, 20),
 )
 
 
@@ -295,10 +310,13 @@ def legg_inn_eksempeloppdrag(db: Session) -> int:
     Tidspunktene er relative til `klokke.na()`, med hele klokkeslett i norsk
     tid. De avbrutte legges inn som åpne og avbrytes gjennom `endre_status`
     (AD-2), slik appen gjør. De utførte går gjennom `endre_status` til
-    `hjelper_valgt`, får hjelperen som `valgt_hjelper_id` og går så til `utfort`.
+    `hjelper_valgt` med hjelperen som `valgt_hjelper_id`, og så til `utfort`.
     Oppdrag med `bilde` får et tegnet bilde i `oppdragsbilde` (FR-27). Oppdrag med
-    `endret_timer_siden` får `vesentlig_endret` (FR-6, story 3.2). Til slutt legges
-    `EKSEMPELINTERESSER` inn (story 3.1).
+    `endret_timer_siden` får `vesentlig_endret` (FR-6, story 3.2). Så legges
+    `EKSEMPELINTERESSER` inn (story 3.1), og til slutt velges hjelperen på oppdragene med
+    `valgt` gjennom `velg_hjelper`, som i appen (story 3.3). Det utførte oppdraget får
+    `valgt_hjelper_id` i `endre_status` uten `ikke_passert`, fordi tidspunktet er passert og
+    `velg_hjelper` krever at det ikke er det.
     """
     na = klokke.na()
     i_dag = na.astimezone(tid.OSLO).date()
@@ -344,10 +362,16 @@ def legg_inn_eksempeloppdrag(db: Session) -> int:
         if eksempel.avbrutt:
             endre_status(db, oppdrag.id, fra="apen", til="avbrutt", oppdragsgiver_id=eier_id)
         if eksempel.utfort_av:
-            endre_status(db, oppdrag.id, fra="apen", til="hjelper_valgt", oppdragsgiver_id=eier_id)
-            # Valget av hjelper får egen funksjon i Epic 3. Til da settes hjelperen her.
-            oppdrag.valgt_hjelper_id = ider[normaliser_epost(eksempel.utfort_av)]
-            db.flush()
+            # `velg_hjelper` (story 3.3) krever at tidspunktet ikke er passert og at hjelperen har
+            # interesse, så det utførte oppdraget får hjelperen direkte i `endre_status`.
+            endre_status(
+                db,
+                oppdrag.id,
+                fra="apen",
+                til="hjelper_valgt",
+                oppdragsgiver_id=eier_id,
+                valgt_hjelper_id=ider[normaliser_epost(eksempel.utfort_av)],
+            )
             endre_status(db, oppdrag.id, fra="hjelper_valgt", til="utfort", oppdragsgiver_id=eier_id)
     for interesse in EKSEMPELINTERESSER:
         db.add(
@@ -359,6 +383,14 @@ def legg_inn_eksempeloppdrag(db: Session) -> int:
             )
         )
     db.flush()
+    for eksempel in EKSEMPELOPPDRAG:
+        if eksempel.valgt:
+            velg_hjelper(
+                db,
+                oppdrag_ider[eksempel.tittel],
+                eier_id=ider[normaliser_epost(eksempel.eier)],
+                hjelper_id=ider[normaliser_epost(eksempel.valgt)],
+            )
     return len(EKSEMPELOPPDRAG)
 
 
