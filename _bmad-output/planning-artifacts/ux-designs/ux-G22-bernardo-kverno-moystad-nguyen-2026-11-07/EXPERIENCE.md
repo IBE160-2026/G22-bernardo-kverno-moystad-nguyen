@@ -84,7 +84,7 @@ Ingen andre sider. Ingen «glemt passord» (PRD §6.2). Ingen skjulte funksjoner
 | Annen innlogget | Åpen, passert | «Tidspunktet er passert.» (oppdraget kan nås med en lenke, story 3.1) | Ingen (FR-8) |
 | Fjernet som valgt hjelper | Åpen | «Du er ikke lenger valgt til dette oppdraget» | Ingen (FR-12) |
 | Oppdragsgiver | Åpen, ikke passert | Overskriften «2 har meldt interesse», merket «Velg hjelper» (plassering: Component Patterns § Rader i lister), så interessertlista (FR-14) som `list-row` uten lenke: navn (`h3`), «Meldt før endring» når interessen er eldre enn siste vesentlige endring (FR-6) som en nøytral merkelapp (fet `ink` med ikon, uten flate, som `situation-label`, ikke et `action-tag`, fordi oppdragsgiveren ikke må gjøre noe), erfaring, meldingen i «…» og «Se profil». Ingen interesserte: «Ingen har meldt interesse ennå. Oppdraget vises for alle som ser på 0571 Oslo.» (uten overskrift). Lista vises bare ved status Åpen (story 3.2) | «Rediger», «Avbryt oppdrag», «Velg Amir» per interessert (alle sekundære) |
-| Oppdragsgiver | Åpen, passert | Merke «Tidspunktet er passert». Lista vises, men i stedet for «Velg» står «Velg et nytt tidspunkt for å kunne velge hjelper.» [ASSUMPTION] tekst | «Endre tidspunkt» (primær), «Avbryt oppdrag» |
+| Oppdragsgiver | Åpen, passert | Merke «Tidspunktet er passert». Lista vises uten «Velg …», og «Velg et nytt tidspunkt for å kunne velge hjelper.» står én gang rett under overskriften «N har meldt interesse», ikke på hver rad (låst i story 3.3) | «Endre tidspunkt» (primær), «Avbryt oppdrag» |
 | Oppdragsgiver | Hjelper valgt | `{components.phone-box}` med hjelperen. Etter tidspunktet: merke «Er jobben gjort?» | «Marker som utført» (primær, bare når passert), «Fjern hjelper», «Avbryt oppdrag» |
 | Valgt hjelper | Hjelper valgt | Telefonboks med oppdragsgiveren. Før datoen: «Du kan markere oppdraget som utført fra fredag 6. nov.» [ASSUMPTION] tekst | «Marker som utført» (primær, fra kl. 00:00 på datoen), «Trekk meg fra oppdraget» (lenke) |
 | Oppdragsgiver / valgt hjelper | Utført | Telefonboks (FR-16). Tilbakemeldingsskjema, eller egen gitt tilbakemelding når den er sendt | «Send» (primær) |
@@ -178,7 +178,7 @@ Alle er [ASSUMPTION] og må godkjennes av gruppen før de låses i stories.
 | Ingen interesserte (detaljer) | «Ingen har meldt interesse ennå. Oppdraget vises for alle som ser på 0571 Oslo.» | FR-14 |
 | Ingen interesserte (rad i Mine oppdrag) | «Ingen har meldt interesse ennå» (låst i story 3.2) | FR-18 |
 | Oppdragsgiver i detaljer | «Lagt ut av Kari» [ASSUMPTION] | FR-9 |
-| Valgt hjelper (rad i Mine oppdrag) | «Hjelper: Amir» [ASSUMPTION] | FR-18 |
+| Valgt hjelper (rad i Mine oppdrag) | «Hjelper: Amir», med fullt navn («Hjelper: Jonas Dahl»), ved Hjelper valgt og Utført (låst i story 3.3) | FR-18 |
 | Metalinje på tilbakemelding | «Fra Kari · 14. feb. · Amir var hjelper» (giver, dato, profileierens rolle); slettet giver: «Fra Slettet bruker · …» [ASSUMPTION] | FR-21, FR-4 |
 | Snitt med stjerner (profil) | Stjernene + «4,9 av 5, 11 vurderinger» – teksten står alltid ved stjernene | FR-21 |
 | Tom fane, lagt ut | «Du har ikke lagt ut noen oppdrag.» + lenke «Legg ut oppdrag» | FR-18 |
@@ -322,7 +322,7 @@ Atferd. Utseendet står i DESIGN.md § Components; navnene er de samme. Komponen
 | Fjernet som valgt hjelper (FR-17) | «Du er ikke lenger valgt» | Som for andre innloggede (FR-9); kan ikke melde interesse igjen (FR-12) |
 | Trakk seg som valgt hjelper (FR-17), uten ny interesse | «Du trakk deg» | Som for andre innloggede (FR-9); kan melde interesse på nytt (FR-12) |
 
-**«Oppdrag jeg har lagt ut»** – hver rad (`{components.list-row}`): tittel, `{components.status-badge}` og eventuelt merke, tidspunkt, og «3 har meldt interesse» eller «Ingen har meldt interesse ennå» (status Åpen, story 3.2), eller «Hjelper: Amir» [ASSUMPTION].
+**«Oppdrag jeg har lagt ut»** – hver rad (`{components.list-row}`): tittel, `{components.status-badge}` og eventuelt merke, tidspunkt, og «3 har meldt interesse» eller «Ingen har meldt interesse ennå» (status Åpen, story 3.2), eller «Hjelper: Amir» ved Hjelper valgt og Utført (story 3.3). Ved Avbrutt står ingen av linjene.
 
 **Merker** (`{components.action-tag}`, ordrett FR-18): «Velg hjelper» (se under) · «Tidspunktet er passert» (egne utgåtte) · «Er jobben gjort?» (begge parter, Hjelper valgt + passert) · «Gi tilbakemelding» (Utført, ikke gitt, motpart ikke slettet) · «Hjelperen trakk seg» (hos oppdragsgiver) · «Oppdraget er endret etter at du meldte interesse» (hos den interesserte, bare når situasjonen er «Venter på svar»). Gjelder flere merker samme oppdrag, vises alle. Situasjonene i tabellen over er ikke merker; «Tidspunktet er passert» er en situasjon i «Oppdrag jeg hjelper med», men et merke i «Oppdrag jeg har lagt ut».
 
@@ -377,6 +377,8 @@ Eksemplene bruker oppdraget «Måke snø i innkjørselen». Der PRD-en gir spør
 | Tilbakemelding | Ingen dialog: «Send» etter stjernevalg er bekreftelsen | «Send» | – | FR-20, NFR-8 |
 
 Angre-valget heter aldri «Avbryt», fordi «Avbryt oppdrag» er en handling som ikke kan angres. Teksten sier hva som skjer når brukeren angrer (besluttet 2026-11-07).
+
+**Navnet** i «Velg Amir», «Velge Amir?», «Ja, velg Amir», kvitteringen «Du har valgt Amir. …», telefonboksen og «Hjelper: Amir» er brukerens fulle navn (for eksempel «Velg Jonas Dahl»), som i «Lagt ut av Nora Berg» og «Melding til Nora Berg (valgfritt)». «Amir» i eksemplene står for det fulle navnet (låst i story 3.3).
 
 ### Fokus og opplesning
 

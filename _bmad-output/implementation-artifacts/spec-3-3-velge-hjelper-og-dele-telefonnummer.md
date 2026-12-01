@@ -2,7 +2,7 @@
 title: 'Story 3.3: Velge hjelper og dele telefonnummer'
 type: 'feature'
 created: '2026-12-01'
-status: 'in-progress'
+status: 'done'
 baseline_commit: '46aa0783f933499b3bb30e3be076400e1609531b'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -142,9 +142,9 @@ Klokka står fast på `FAST_KLOKKE`, og seed er lastet. Kari eier «Måke snø i
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `app/core/kvittering.py`, `app/core/render.py` om nødvendig -- kvittering med verdier, og nøkkelen `hjelper_valgt` -- FR-15, NFR-12
-- [ ] `app/identity/service.py` -- `hent_telefon(db, bruker_id)` (slettet gir `None`) -- FR-16, AD-16
-- [ ] `app/oppdrag/service.py`:
+- [x] `app/core/kvittering.py`, `app/core/render.py` om nødvendig -- kvittering med verdier, og nøkkelen `hjelper_valgt` -- FR-15, NFR-12
+- [x] `app/identity/service.py` -- `hent_telefon(db, bruker_id)` (slettet gir `None`) -- FR-16, AD-16
+- [x] `app/oppdrag/service.py`:
   - `endre_status(..., valgt_hjelper_id=None)`
   - `velg_hjelper(db, id, *, eier_id, hjelper_id) -> str`, som gir hjelperens visningsnavn til kvitteringen
   - `kan_velges(db, id, *, eier_id, hjelper_id) -> OffentligBruker` til bekreftelsessiden (404-reglene)
@@ -156,27 +156,27 @@ Klokka står fast på `FAST_KLOKKE`, og seed er lastet. Kari eier «Måke snø i
   - Docstringen oppdateres
 
   -- FR-7, FR-15, FR-16, FR-18, AD-2, AD-3, AD-16
-- [ ] `app/oppdrag/routes.py`:
+- [x] `app/oppdrag/routes.py`:
   - GET `/oppdrag/{id:int}/velg` (`oppdrag.velg`) og POST på samme sti (`oppdrag.send_velg`)
   - `_vis_detaljer` gir `telefon` og om «Velg» kan vises
   - `_SKJEMASTIER`
   - Docstringen oppdateres
 
   -- FR-15, FR-16, UX-DR18, AR-28
-- [ ] `app/oppdrag/templates/oppdrag/velg.html` (ny), `detaljer.html`, `mine.html`, `app/core/templates/core/makroer.html` -- «Velg {navn}» med dialogen per rad, «Velg et nytt tidspunkt …», telefonboksen, «Hjelper: {navn}», `gjelder` i `bekreft_dialog` og ikonet for «Du er valgt». Kommentarene oppdateres -- FR-15, FR-16, FR-18, UX-DR18, UX-DR20, UX-DR25
-- [ ] `app/core/static/css/app.css` -- `.telefonboks` og knappene i interessertraden. Ingen vannrett rulling ved 320 px -- UX-DR20, NFR-6
-- [ ] `app/seed.py`, `README.md` -- «Sette sammen bokhylle» med Jonas valgt og Sofie interessert. README forteller at Kari kan velge Nora eller Jonas på «Måke snø», og hva Nora, Jonas og Sofie ser -- NFR-2
-- [ ] `EXPERIENCE.md` -- fjern [ASSUMPTION] fra «Velg et nytt tidspunkt for å kunne velge hjelper.» og «Hjelper: Amir». Skriv at teksten står én gang under overskriften, og at det brukes fullt navn. `deferred-work.md` får ingen nye punkter med mindre noe utsettes -- planleggingsdokumentene holdes oppdatert
-- [ ] `tests/oppdrag/test_velge.py` (ny), `tests/oppdrag/test_interesse_regler.py`, `tests/core/test_kvittering.py` (eller tilsvarende), `tests/identity/`, og testene som må tåle den nye seeden:
+- [x] `app/oppdrag/templates/oppdrag/velg.html` (ny), `detaljer.html`, `mine.html`, `app/core/templates/core/makroer.html` -- «Velg {navn}» med dialogen per rad, «Velg et nytt tidspunkt …», telefonboksen, «Hjelper: {navn}», `gjelder` i `bekreft_dialog` og ikonet for «Du er valgt». Kommentarene oppdateres -- FR-15, FR-16, FR-18, UX-DR18, UX-DR20, UX-DR25
+- [x] `app/core/static/css/app.css` -- `.telefonboks` og knappene i interessertraden. Ingen vannrett rulling ved 320 px -- UX-DR20, NFR-6
+- [x] `app/seed.py`, `README.md` -- «Sette sammen bokhylle» med Jonas valgt og Sofie interessert. README forteller at Kari kan velge Nora eller Jonas på «Måke snø», og hva Nora, Jonas og Sofie ser -- NFR-2
+- [x] `EXPERIENCE.md` -- fjern [ASSUMPTION] fra «Velg et nytt tidspunkt for å kunne velge hjelper.» og «Hjelper: Amir». Skriv at teksten står én gang under overskriften, og at det brukes fullt navn. `deferred-work.md` får ingen nye punkter med mindre noe utsettes -- planleggingsdokumentene holdes oppdatert
+- [x] `tests/oppdrag/test_velge.py` (ny), `tests/oppdrag/test_interesse_regler.py`, `tests/core/test_kvittering.py` (eller tilsvarende), `tests/identity/`, og testene som må tåle den nye seeden:
   - servicetester av `velg_hjelper` (alle avvisningene, rulling tilbake), `endre_status` med `valgt_hjelper_id`, `telefon_for_motpart` (eier, hjelper, andre, Åpen, Avbrutt, slettet), `telefon_visning`, `situasjon_hjelper` (alle radene, også valgt hjelper, og `sett_na` på begge sider av tidspunktet), `hjelper_med` og kvitteringen med verdier
   - HTTP-tester for hver rad i matrisen, med og uten CSRF
   - en test av hvert `<form>` på detaljene og bekreftelsessiden (unike navn, ingen `_`)
 
   -- FR-7, FR-15, FR-16, FR-18, NFR-5, NFR-12, AD-2, AD-7, AD-16
-- [ ] `tests/oppdrag/test_samtidighet.py` -- to tråder velger hver sin hjelper: nøyaktig én valgt, den andre gir `Konflikt` -- AD-2, §4.0
-- [ ] `tests/profil/test_profil.py` -- AR-24-testen med `oppdrag.velg`. En test av at telefonnumrene bare finnes i HTML for partene ved Hjelper valgt og Utført -- FR-16, AD-16
-- [ ] `tests/test_seed_og_admin.py` -- seed to ganger med Hjelper valgt -- NFR-2
-- [ ] `tests/e2e/test_t1.py`, `tests/e2e/test_klientatferd.py`:
+- [x] `tests/oppdrag/test_samtidighet.py` -- to tråder velger hver sin hjelper: nøyaktig én valgt, den andre gir `Konflikt` -- AD-2, §4.0
+- [x] `tests/profil/test_profil.py` -- AR-24-testen med `oppdrag.velg`. En test av at telefonnumrene bare finnes i HTML for partene ved Hjelper valgt og Utført -- FR-16, AD-16
+- [x] `tests/test_seed_og_admin.py` -- seed to ganger med Hjelper valgt -- NFR-2
+- [x] `tests/e2e/test_t1.py`, `tests/e2e/test_klientatferd.py`:
   - `SIDER`: `velg-hjelper-bekreft` (bekreftelsessiden), `velg-hjelper-dialog` (dialogen åpen), `hjelper-valgt-eier` (kvitteringen og telefonboksen), `hjelper-valgt-hjelper` (Jonas) og `oppdrag-detaljer-passert-med-interesserte`
   - klienttester: dialogen åpnes med fokus på spørsmålet, «Ikke ennå» lukker den og gir fokus tilbake, «Ja, velg …» med og uten JS, og `tel:`-lenken er minst 48 px høy
 
@@ -189,9 +189,36 @@ Klokka står fast på `FAST_KLOKKE`, og seed er lastet. Kari eier «Måke snø i
 
 ## Implementation Notes
 
+- **«Avbryt oppdrag» ved Hjelper valgt.** Detaljene viser «Avbryt oppdrag» (med dialogen) for oppdragsgiveren også ved Hjelper valgt (`kan_avbrytes`), etter EXPERIENCE § Oppdragsdetaljer og FR-7. Ellers kunne Kari bare avbryte etter valget ved å skrive adressen selv. Telefonboksen står etter denne knappen («etter handlingene»).
+- **Slettet hjelper.** `kan_velges` gir 404 og `velg_hjelper` gir `Konflikt` også når hjelperen er slettet (AD-8). Knappen «Velg …» vises ikke for en slettet interessert, som «Se profil».
+- **Ukjent id i `hjelper`.** `UPDATE`-en med `valgt_hjelper_id` bryter fremmednøkkelen før sjekken av interessen. Kallet til `endre_status` kjører derfor i `begin_nested()`, og `IntegrityError` blir `Konflikt` (AD-17).
+- **`kan_apnes`.** «Avbrutt» er både en situasjon uten lenke (interesse, ingen valgt hjelper) og med lenke (valgt hjelper). `SITUASJONER_MED_LENKE` har «Du er valgt» og «Utført», og `kan_apnes(situasjon, er_valgt_hjelper=...)` avgjør lenken.
+- **Testfiler.** Servicetestene står i `tests/oppdrag/test_velge_regler.py` (mønsteret `*_regler.py`), HTTP-testene i `tests/oppdrag/test_velge.py`, kvitteringen i `tests/core/test_kvittering.py` og `hent_telefon` i `tests/identity/test_offentlige_brukere.py`.
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+Runde 1 (2026-12-01; reviewerne stoppet på kontoens timegrense og ble gjenopptatt etter 19:50). EC = Edge Case Hunter, BH = Blind Hunter, VG = Verification Gap.
+
+| # | Kilde | Funn | Vurdering | Rute |
+|---|-------|------|-----------|------|
+| 1 | EC, BH | `velg_hjelper` sjekker interessen etter at SAVEPOINT-en er sluppet, så en kaller uten full tilbakerulling beholder UPDATE-en | low: ruta ruller tilbake (`with db.begin()`), og seed avbryter. Rettingen er å flytte tre linjer inn i blokken | patch |
+| 2 | BH | Seed setter `valgt_hjelper_id` direkte på det utførte oppdraget, selv om `endre_status` nå tar den | low: direkte skriving forbi AD-2. Rettingen er direkte | patch |
+| 3 | VG | «Avbryt oppdrag» ved Hjelper valgt er ikke testet med GET-bekreftelse og dialog | gap, verifisert av VG | patch |
+| 4 | BH | T1 mangler «Mine oppdrag» med «Hjelper: …» og hjelper-fanen med «Du er valgt» | low: ny markup (ikon, linje) uten axe-sjekk. Rettingen er to sider i `SIDER` | patch |
+| 5 | EC, BH | `situasjon_hjelper` gir `ValueError` ved Åpen når brukeren er valgt hjelper, fordi `endre_status` ikke kan nullstille `valgt_hjelper_id` | false nå: ingen overgang `hjelper_valgt → apen` finnes før 3.4. Spec 3.4 nullstiller kolonnen i samme `UPDATE` | reject |
+| 6 | EC, BH | `tel:`-href bygges av rått nummer, som kan være ugyldig | false: alle skrivinger går gjennom `normaliser_telefon` og valideringen (8 siffer), også seed | reject |
+| 7 | EC | Seed-data med `valgt` sammen med utført, avbrutt eller passert stopper seed | false: hypotetisk data som ikke finnes | reject |
+| 8 | BH | `endre_status` godtar `hjelper_valgt` uten `valgt_hjelper_id`, og det finnes ingen CHECK | low: bare `velg_hjelper` og seed kaller den, og begge setter den | reject |
+| 9 | BH | Bekreftelsessiden vises når tidspunktet er passert, men POST feiler | low: «Velg …» vises ikke da, så siden nås bare med URL. POST gir «Tidspunktet er passert.» | reject |
+| 10 | BH | Dialogen sier ikke at interessen er «Meldt før endring» | low: lista viser merkelappen rett over knappen. Ikke i intent | reject |
+| 11 | BH | Telefonboksen har ingen overskrift, og id-en er hardkodet | low: én boks per side. Specen og EXPERIENCE krever ingen overskrift | reject |
+| 12 | BH | e2e-testene avhenger av rekkefølgen | false: `autouse`-fixturen i `tests/e2e/conftest.py` nullstiller tilstanden med `/_test/tilstand` før hver test | reject |
+| 13 | BH | Ingen samtidighetstest for valg mot `trekk_interesse`, avbrudd eller redigering | low: alle starter med en betinget `UPDATE` av samme rad og serialiseres. Specen krever valg mot valg | reject |
+| 14 | BH | Ingen arkitekturtest for at `hent_telefon` har bare én kaller | low: AR-24 og testen av partene sjekker HTML. En ny arkitekturtest er mer enn en direkte retting | reject |
+| 15 | BH | `TELEFON_SYNLIG` og `HJELPER_SYNLIG` er like, og `hent_for_visning` kalles to ganger i GET `/velg` | low: to krav (FR-16 og FR-18) som kan skilles senere. Én ekstra lesing | reject |
+| 16 | BH | Specen er ikke i diffen, og DESIGN.md for phone-box og [ASSUMPTION] i EXPERIENCE for Epic 4 er ikke oppdatert | false: specen ble holdt utenfor med vilje. DESIGN beskriver phone-box. Tekstene for Epic 4 hører til Epic 4 | reject |
 
 ## Design Notes
 
