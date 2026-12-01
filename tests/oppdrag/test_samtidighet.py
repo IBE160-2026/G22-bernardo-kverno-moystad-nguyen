@@ -6,8 +6,13 @@ transaksjonen åpen et øyeblikk etter den betingede `UPDATE`-en, så den andre 
 SQLite på låsen (`BEGIN IMMEDIATE`), Postgres på raden. Når den første har committet,
 endrer den andres `UPDATE` 0 rader, og det gir `Konflikt`. Nøyaktig én lykkes.
 
-Radene committes og slettes i `finally`. Kjøres mot SQLite lokalt og mot Postgres i
-jobben `test-postgres` i CI (`TEST_DATABASE_URL`).
+Story 3.1: to samtidige «Meld interesse» for samme bruker og oppdrag. Den andre venter på
+den første, og da gjør dens `UPDATE` 1 rad (oppdraget er fortsatt åpent), men innsettingen
+bryter unik-constrainten og gir `Konflikt` (AD-2). Nøyaktig én interesse.
+
+Radene committes og slettes i `finally`, interessene før oppdraget (ingen `ON DELETE
+CASCADE`). Kjøres mot SQLite lokalt og mot Postgres i jobben `test-postgres` i CI
+(`TEST_DATABASE_URL`).
 """
 
 from __future__ import annotations
@@ -19,14 +24,14 @@ from collections.abc import Callable, Iterator
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
-from sqlalchemy import Engine, delete, select
+from sqlalchemy import Engine, delete, func, select
 from sqlalchemy.orm import Session
 
 from app.core import tid
 from app.core.feil import Konflikt
 from app.identity.models import Bruker
-from app.oppdrag.models import Oppdrag
-from app.oppdrag.service import avbryt_oppdrag, rediger_oppdrag
+from app.oppdrag.models import Interesse, Oppdrag
+from app.oppdrag.service import avbryt_oppdrag, meld_interesse, rediger_oppdrag
 
 HOLD = 0.3  # sekunder den første holder transaksjonen åpen etter UPDATE-en
 VENT = 10  # sekunder før testen gir opp en tråd
@@ -68,9 +73,39 @@ def oppdrag_i_egen_tilkobling(motor: Engine) -> Iterator[tuple[int, int]]:
         yield ider
     finally:
         with Session(motor) as db:
+            db.execute(delete(Interesse).where(Interesse.oppdrag_id == ider[0]))
             db.execute(delete(Oppdrag).where(Oppdrag.id == ider[0]))
             db.execute(delete(Bruker).where(Bruker.id == ider[1]))
             db.commit()
+
+
+@pytest.fixture
+def hjelper_i_egen_tilkobling(motor: Engine, oppdrag_i_egen_tilkobling) -> Iterator[int]:
+    """Id-en til en annen bruker, committet. Interessene og brukeren slettes etterpå."""
+    with Session(motor) as db:
+        bruker = Bruker(
+            navn="Samtidig Ola",
+            epost=f"samtidig-{secrets.token_hex(4)}@eksempel.no",
+            telefon="40000001",
+            postnummer="0571",
+            fodselsdato=date(1968, 9, 12),
+            opprettet=datetime.now(timezone.utc),
+            passord_hash=None,
+        )
+        db.add(bruker)
+        db.commit()
+        bruker_id = bruker.id
+    try:
+        yield bruker_id
+    finally:
+        with Session(motor) as db:
+            db.execute(delete(Interesse).where(Interesse.bruker_id == bruker_id))
+            db.execute(delete(Bruker).where(Bruker.id == bruker_id))
+            db.commit()
+
+
+def _meld(oppdrag_id: int, bruker_id: int, melding: str) -> Callable[[Session], None]:
+    return lambda db: meld_interesse(db, oppdrag_id, bruker_id=bruker_id, melding=melding)
 
 
 def _avbryt(oppdrag_id: int, eier_id: int) -> Callable[[Session], None]:
@@ -166,3 +201,24 @@ def test_avbrudd_og_samtidig_redigering_gir_en_konflikt(motor: Engine, oppdrag_i
     assert utfall[0] == "ok", utfall
     assert isinstance(utfall[1], Konflikt), utfall
     assert les(motor, oppdrag_id) == ("avbrutt", 2, "Måke snø i innkjørselen")
+
+
+def test_to_samtidige_meldinger_gir_en_interesse_og_en_konflikt(
+    motor: Engine, oppdrag_i_egen_tilkobling, hjelper_i_egen_tilkobling
+) -> None:
+    """AD-2, FR-12, NFR-5: «Meld interesse» i to faner samtidig for samme bruker og oppdrag. Nøyaktig
+    én rad i `interesse`, med den første meldingen, og den andre gir `Konflikt`. `versjon` er økt én
+    gang, fordi den andre transaksjonen rulles tilbake."""
+    oppdrag_id, _ = oppdrag_i_egen_tilkobling
+    hjelper_id = hjelper_i_egen_tilkobling
+    utfall, ventetid = kjor_samtidig(
+        motor, _meld(oppdrag_id, hjelper_id, "Første"), _meld(oppdrag_id, hjelper_id, "Andre")
+    )
+    assert ventetid >= HOLD * 0.8, ventetid  # transaksjonene overlappet
+    assert utfall[0] == "ok", utfall
+    assert isinstance(utfall[1], Konflikt), utfall
+    with Session(motor) as db:
+        meldinger = db.scalars(select(Interesse.melding).where(Interesse.oppdrag_id == oppdrag_id)).all()
+        antall = db.scalar(select(func.count()).select_from(Interesse).where(Interesse.oppdrag_id == oppdrag_id))
+    assert (antall, list(meldinger)) == (1, ["Første"])
+    assert les(motor, oppdrag_id) == ("apen", 2, "Måke snø i innkjørselen")

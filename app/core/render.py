@@ -46,6 +46,7 @@ from app.core import domene
 from app.core.kvittering import (
     har_feilmeldingscookie,
     har_kvitteringscookie,
+    har_last_pa_nytt,
     les_feilmelding,
     les_kvittering,
     slett_feilmelding,
@@ -112,6 +113,8 @@ _maler = Jinja2Templates(env=miljo)
 miljo.globals["url_for"] = _url_for
 miljo.globals["KATEGORIER"] = domene.KATEGORIER
 miljo.globals["filterlenke"] = _filterlenke
+# «Last siden på nytt» bare ved konflikten, ikke ved «Tidspunktet er passert.» (story 3.1).
+miljo.globals["har_last_pa_nytt"] = har_last_pa_nytt
 miljo.filters["tidspunkt"] = _tidspunkt
 miljo.filters["kr"] = domene.kr
 miljo.filters["kategori_tekst"] = domene.kategori_tekst

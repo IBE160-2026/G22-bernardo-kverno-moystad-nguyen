@@ -459,6 +459,16 @@ def test_feilmeldingen_har_last_siden_pa_nytt() -> None:
     assert "role=" not in html
 
 
+def test_feilmeldingen_om_passert_tidspunkt_har_ikke_last_siden_pa_nytt() -> None:
+    """FR-13, story 3.1: «Tidspunktet er passert.» står som feilmelding i fokus, uten «Last siden på nytt»."""
+    mal = miljo.from_string('{% import "core/makroer.html" as m with context %}{{ m.meldinger() }}')
+    html = mal.render(feil=[], kvittering=None, feilmelding="Tidspunktet er passert.",
+                      fokusmal="feilmelding", gjeldende_url="/oppdrag/7")
+    assert '<div class="melding melding--feil" id="feilmelding" tabindex="-1" autofocus>' in html
+    assert "<span>Tidspunktet er passert.</span>" in html
+    assert "Last siden på nytt" not in html
+
+
 def test_bekreft_dialog_makroen() -> None:
     """NFR-8, UX-DR18: navn fra spørsmålet, beskrivelse, CSRF, skjulte felt, primær- og angreknapp."""
     mal = miljo.from_string(

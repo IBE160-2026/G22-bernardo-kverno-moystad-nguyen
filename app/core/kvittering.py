@@ -7,7 +7,9 @@ appen til å vise annen tekst. `render` leser den og sletter cookien i samme sva
 
 Feilmeldingen etter en `Konflikt` (story 2.5, §4.0) går på samme måte gjennom
 cookien `feilmelding`, med egen salt og nøklene i `FEILMELDINGER`. Den vises som
-`melding--feil` med «Last siden på nytt», og slettes også i svaret som viser den.
+`melding--feil`, og slettes også i svaret som viser den. Bare nøklene i
+`LAST_PA_NYTT` («konflikt») får knappen «Last siden på nytt». «Tidspunktet er
+passert.» (story 3.1, FR-8, FR-13) får den ikke, fordi en ny lasting ikke hjelper.
 """
 
 from __future__ import annotations
@@ -25,12 +27,19 @@ TEKSTER: dict[str, str] = {
     "oppdrag_lagt_ut": "Oppdraget er lagt ut.",
     "endringer_lagret": "Endringene er lagret.",
     "oppdrag_avbrutt": "Oppdraget er avbrutt.",
+    # EXPERIENCE.md § Tekster som mangler i kildene (FR-13, story 3.1).
+    "interesse_trukket": "Interessen din er trukket.",
 }
 
 # Ordrett fra EXPERIENCE.md § Ordrette tekster fra PRD (Samtidighet, §4.0).
 FEILMELDINGER: dict[str, str] = {
     "konflikt": "Oppdraget er endret. Last siden på nytt.",
+    # En handling som krever at tidspunktet ikke er passert (FR-8, FR-13, FR-15, story 3.1).
+    "passert": "Tidspunktet er passert.",
 }
+
+# Feilmeldingene som får knappen «Last siden på nytt» (EXPERIENCE.md § Meldinger).
+LAST_PA_NYTT: frozenset[str] = frozenset({"konflikt"})
 
 
 def _signerer(secret_key: str, salt: str) -> URLSafeTimedSerializer:
@@ -98,6 +107,11 @@ def nokkel_for_feilmelding(melding: str) -> str:
         if tekst == melding:
             return nokkel
     raise ValueError(f"Ukjent feilmelding: {melding!r}")
+
+
+def har_last_pa_nytt(melding: str | None) -> bool:
+    """Om feilmeldingen skal ha «Last siden på nytt» (bare konflikten, §4.0)."""
+    return melding is not None and any(FEILMELDINGER[n] == melding for n in LAST_PA_NYTT)
 
 
 def sett_feilmelding(request: Request, svar: Response, nokkel: str) -> None:

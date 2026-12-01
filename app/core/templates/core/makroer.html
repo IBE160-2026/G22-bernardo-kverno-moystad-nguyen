@@ -20,7 +20,8 @@
    `lenker` kobler en gruppefeil (for eksempel «nar») til første felt i gruppen («dato»).
    Feilmeldingen er den faste teksten etter en konflikt (§4.0, story 2.5), med lenken
    «Last siden på nytt» (button-secondary) til siden selv. Cookien er da slettet, så siden
-   lastes uten meldingen. #}
+   lastes uten meldingen. «Tidspunktet er passert.» (story 3.1) har ikke lenken
+   (`har_last_pa_nytt` i `core/kvittering.py`). #}
 {% macro meldinger(lenker={}) %}
 {% if feil %}
 <div class="melding melding--feil" id="feiloppsummering" tabindex="-1"{% if fokusmal == "feiloppsummering" %} autofocus{% endif %}>
@@ -41,7 +42,9 @@
     <svg class="ikon" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg>
     <span>{{ feilmelding }}</span>
   </p>
+  {% if har_last_pa_nytt(feilmelding) %}
   <a class="knapp knapp--sekundar melding__knapp" href="{{ gjeldende_url }}">Last siden på nytt</a>
+  {% endif %}
 </div>
 {% endif %}
 {% if kvittering %}
@@ -117,7 +120,8 @@
 <span class="kategorimerke">{{ kategoriikon(kode, 18) }}<span>{{ kode|kategori_tekst }}</span></span>
 {% endmacro %}
 
-{# Statusmerket med ord og ikon, og skjult «Status: » foran (EXPERIENCE.md § status-badge). #}
+{# Statusmerket med ord og ikon, og skjult «Status: » foran og «.» etter, så skjermleseren
+   leser «Status: Åpen.» (EXPERIENCE.md § status-badge, story 3.1). #}
 {% macro statusmerke(status) %}
 <span class="statusmerke statusmerke--{{ status }}">
   <svg class="ikon" aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -127,7 +131,7 @@
     {%- else %}<path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke-width="2.4"/>
     {%- endif %}
   </svg>
-  <span><span class="skjult-tekst">Status: </span>{{ status|status_tekst }}</span>
+  <span><span class="skjult-tekst">Status: </span>{{ status|status_tekst }}<span class="skjult-tekst">.</span></span>
 </span>
 {% endmacro %}
 
@@ -207,4 +211,25 @@
     </div>
   </form>
 </dialog>
+{% endmacro %}
+
+{# Hjelperens situasjon i «Oppdrag jeg hjelper med» (DESIGN.md § situation-label, EXPERIENCE.md
+   § situation-label, FR-18): fet `ink`-tekst med strekikon, uten flate, og skjult
+   «Din situasjon: » foran og «.» etter. Når situasjonen er lik statusen («Avbrutt»), står bare
+   den skjulte teksten, så bare statusmerket synes. «Venter på svar» har timeglass,
+   «Tidspunktet er passert» klokke og «Ikke valgt» person med strek. #}
+{% macro situasjonsmerke(situasjon, synlig=True) %}
+{% if synlig %}
+<span class="situasjon">
+  <svg class="ikon" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    {%- if situasjon == "Venter på svar" %}<path d="M7 3h10M7 21h10"/><path d="M8 3c0 4.5 8 4.5 8 9s-8 4.5-8 9M16 3c0 4.5-8 4.5-8 9s8 4.5 8 9"/>
+    {%- elif situasjon == "Tidspunktet er passert" %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+    {%- else %}<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.6-3.6 3.2-5.5 6.5-5.5 1.3 0 2.5.3 3.5.9"/><path d="M15.5 18h5.5"/>
+    {%- endif %}
+  </svg>
+  <span><span class="skjult-tekst">Din situasjon: </span>{{ situasjon }}<span class="skjult-tekst">.</span></span>
+</span>
+{% else %}
+<span class="skjult-tekst">Din situasjon: {{ situasjon }}.</span>
+{% endif %}
 {% endmacro %}
