@@ -1,4 +1,7 @@
-"""`hent_offentlige_brukere`: mange `OffentligBruker` i én spørring (story 3.2, FR-14, AD-8, AD-16)."""
+"""`hent_offentlige_brukere`: mange `OffentligBruker` i én spørring (story 3.2, FR-14, AD-8, AD-16).
+
+`hent_telefon` (story 3.3, FR-16, AD-16): telefonnummeret til `telefon_for_motpart`, aldri for en
+slettet bruker."""
 
 from __future__ import annotations
 
@@ -7,7 +10,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import event
 
-from app.identity.service import OffentligBruker, hent_offentlig_bruker, hent_offentlige_brukere
+from app.identity.service import OffentligBruker, hent_offentlig_bruker, hent_offentlige_brukere, hent_telefon
 
 SLETTET = datetime(2026, 11, 20, 12, 0, tzinfo=timezone.utc)
 
@@ -51,3 +54,12 @@ def test_en_sporring_uansett_antall(db, tilkobling, lag_bruker) -> None:
         assert setninger == []
     finally:
         event.remove(tilkobling, "before_cursor_execute", _tell)
+
+
+def test_hent_telefon_slettet_og_ukjent_gir_none(db, lag_bruker) -> None:
+    """FR-16, AD-16: identity gir nummeret, men ikke for en slettet bruker eller en id som ikke finnes."""
+    kari = lag_bruker(telefon="41000001")
+    slettet = lag_bruker(telefon="41000009", slettet_tidspunkt=SLETTET)
+    assert hent_telefon(db, kari.id) == "41000001"
+    assert hent_telefon(db, slettet.id) is None
+    assert hent_telefon(db, 999_999) is None
