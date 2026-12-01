@@ -27,20 +27,26 @@
 - `meld_interesse` og `trekk_interesse` (FR-12, FR-13, AD-2): en betinget `UPDATE`
   av `versjon` først, så settes interessen inn (SAVEPOINT) eller slettes.
   `har_interesse` og `interessevalg` gir det detaljene viser nederst.
+- `meldt_for_endring` (FR-6, AD-3): eneste regel for «Meldt før endring» og for
+  merket «Oppdraget er endret etter at du meldte interesse». `interesserte` (FR-14)
+  gir lista til oppdragsgiveren, eldste først, med `Interessert` og et fast antall
+  spørringer. `interessen_er_endret` gir merket i detaljene til den interesserte.
 - `hjelper_med` (FR-18): radene i «Oppdrag jeg hjelper med», med én situasjon per
-  oppdrag fra `situasjon_hjelper`.
+  oppdrag fra `situasjon_hjelper` og merket fra `merker_hjelper`.
 - `hent_for_visning`: det malene får vite om et oppdrag, etter tilgangsregelen
   i FR-9, med `BildeInfo` når oppdraget har bilde. Aldri telefon, e-post eller
   fødselsdato (AD-16), og aldri binærdata.
 - `utgatt`: eneste definisjon av «tidspunktet er passert» (FR-8, AD-3). Brukes
   av `endre_status`, `meld_interesse`, `trekk_interesse`, `interessevalg`,
   `situasjon_hjelper`, `ledige_oppdrag` og `merker_lagt_ut`.
-- `lagt_ut_av`: radene i «Mine oppdrag» med merkene fra `merker_lagt_ut`, og
+- `lagt_ut_av`: radene i «Mine oppdrag» med merkene fra `merker_lagt_ut` og antallet
+  interesserte på åpne oppdrag (FR-18), og
   `antall_trenger_handling`: menykroken, som teller radene med minst ett merke
   (FR-8, FR-18, NFR-11, AD-3). Ingenting av dette lagres.
 - `ledige_oppdrag`: kortene i oversikten (FR-10, FR-11), med `bildeversjon` når
   oppdraget har bilde, uten å lese binærkolonnene. `erfaring`: fullførte
-  oppdrag som hjelper, til oppdragsgiverblokken og profilen (FR-9, FR-21, AR-13).
+  oppdrag som hjelper, til oppdragsgiverblokken, interessertlista og profilen
+  (FR-9, FR-14, FR-21, AR-13).
 
 Funksjonene her committer aldri. Ruta eier transaksjonen (AD-17).
 """
@@ -62,7 +68,12 @@ from app.core.db import UtcDateTime, laas_gir_konflikt
 from app.core.feil import Duplikat, FinnesIkke, IngenTilgang, Konflikt, RegelBrudd
 from app.core.postnummer import finnes as postnummer_finnes
 from app.core.postnummer import normaliser_postnummer, poststed
-from app.identity.service import POSTNUMMER_UKJENT, SKRIV_POSTNUMMER
+from app.identity.service import (
+    POSTNUMMER_UKJENT,
+    SKRIV_POSTNUMMER,
+    OffentligBruker,
+    hent_offentlige_brukere,
+)
 from app.oppdrag import bilde as bildebehandling
 from app.oppdrag.bilde import (
     BILDETEKST_FOR_KORT,
@@ -89,6 +100,9 @@ TIDSPUNKTET_ER_PASSERT = "Tidspunktet er passert"
 # Feilmeldingen når en handling krever at tidspunktet ikke er passert (FR-8, FR-13,
 # FR-15, story 3.1). Uten «Last siden på nytt», fordi en ny lasting ikke hjelper.
 PASSERT = "Tidspunktet er passert."
+# Handlingsmerket hos den interesserte, ordrett fra FR-6 og FR-18 og aldri forkortet
+# (EXPERIENCE.md § Ordrette tekster fra PRD).
+ENDRET_ETTER_INTERESSE = "Oppdraget er endret etter at du meldte interesse"
 
 TILBUD = frozenset({"belop", "uten"})
 
@@ -346,6 +360,78 @@ def interessevalg(
     if utgatt(oppdrag.tidspunkt, na=na):
         return "passert"
     return "meldt" if har_interesse else "meld"
+
+
+# ---------- interesserte (FR-6, FR-14, AD-3, AD-16) ----------
+
+
+def meldt_for_endring(opprettet: datetime, vesentlig_endret: datetime | None) -> bool:
+    """Om interessen ble meldt før oppdraget sist ble vesentlig endret (FR-6, AD-3).
+
+    `interesse.opprettet < oppdrag.vesentlig_endret`, streng `<`, så samme tidspunkt ikke
+    gir merket. `vesentlig_endret` er `NULL` til tidspunkt, godtgjørelse eller postnummer
+    endres første gang, og da er ingen interesse meldt før en endring. Eneste definisjon av
+    «Meldt før endring» (oppdragsgiveren) og av merket «Oppdraget er endret etter at du
+    meldte interesse» (den interesserte). En interesse som trekkes og meldes på nytt, får
+    ny `opprettet`, så merket forsvinner (FR-13).
+    """
+    return vesentlig_endret is not None and opprettet < vesentlig_endret
+
+
+@dataclass(frozen=True)
+class Interessert:
+    """En rad i interessertlista (FR-14). Aldri `Bruker`, bare `OffentligBruker` (AD-16)."""
+
+    bruker: OffentligBruker
+    erfaring: domene.Erfaring
+    melding: str | None
+    meldt_for_endring: bool
+
+
+def interesserte(db: Session, oppdrag_id: int, *, eier_id: int) -> list[Interessert]:
+    """De som har meldt interesse for oppdraget, eldste først (FR-14, FR-6, FR-9, AD-16).
+
+    Bare for oppdragsgiveren: eieren står i `WHERE`, så en annen `eier_id` gir tom liste,
+    også om en rute glemmer å sjekke `er_eier`. Sortert på `interesse.opprettet` og så
+    `interesse.id`. Navnene hentes med `hent_offentlige_brukere` og erfaringen med
+    `erfaring`, begge for alle id-ene samtidig, så det er tre spørringer uansett antall.
+    En slettet interessert står med som «Slettet bruker» (AD-8).
+    """
+    rader = db.execute(
+        select(Interesse.bruker_id, Interesse.melding, Interesse.opprettet, Oppdrag.vesentlig_endret)
+        .join(Oppdrag, Oppdrag.id == Interesse.oppdrag_id)
+        .where(Interesse.oppdrag_id == oppdrag_id, Oppdrag.oppdragsgiver_id == eier_id)
+        .order_by(Interesse.opprettet, Interesse.id)
+    ).all()
+    if not rader:
+        return []
+    ider = [rad.bruker_id for rad in rader]
+    brukere = hent_offentlige_brukere(db, ider)
+    erfaringer = erfaring(db, ider)
+    return [
+        Interessert(
+            bruker=brukere[rad.bruker_id],
+            erfaring=erfaringer[rad.bruker_id],
+            melding=rad.melding,
+            meldt_for_endring=meldt_for_endring(rad.opprettet, rad.vesentlig_endret),
+        )
+        for rad in rader
+    ]
+
+
+def interessen_er_endret(db: Session, oppdrag_id: int, bruker_id: int) -> bool:
+    """Om brukerens interesse ble meldt før oppdraget sist ble vesentlig endret (FR-6, FR-18).
+
+    Gir merket «Oppdraget er endret etter at du meldte interesse» i detaljene. Ruta kaller
+    den bare når `interessevalg` er «meldt», altså situasjonen «Venter på svar». Uten
+    interesse gir den `False`.
+    """
+    rad = db.execute(
+        select(Interesse.opprettet, Oppdrag.vesentlig_endret)
+        .join(Oppdrag, Oppdrag.id == Interesse.oppdrag_id)
+        .where(Interesse.oppdrag_id == oppdrag_id, Interesse.bruker_id == bruker_id)
+    ).first()
+    return rad is not None and meldt_for_endring(rad.opprettet, rad.vesentlig_endret)
 
 
 # ---------- legge ut (FR-5) ----------
@@ -715,6 +801,8 @@ class OppdragRad:
     """En rad i «Oppdrag jeg har lagt ut» (FR-18). Ingen personfelt (AD-16).
 
     `merker` er handlingsmerkene fra `merker_lagt_ut`, i visningsrekkefølge.
+    `antall_interesserte` er antallet som har meldt interesse når status er `apen`, også 0,
+    og ellers `None`, så malen ikke viser linja (FR-18).
     """
 
     id: int
@@ -722,6 +810,7 @@ class OppdragRad:
     status: str
     tidspunkt: datetime
     merker: tuple[str, ...]
+    antall_interesserte: int | None = None
 
 
 def hent_for_visning(db: Session, oppdrag_id: int, bruker_id: int) -> OppdragVisning:
@@ -959,11 +1048,13 @@ def merker_lagt_ut(status: str, tidspunkt: datetime, *, na: datetime) -> tuple[s
 
 
 def lagt_ut_av(db: Session, bruker_id: int) -> list[OppdragRad]:
-    """Oppdragene brukeren har lagt ut, med merker (FR-18, AD-3).
+    """Oppdragene brukeren har lagt ut, med merker og antall interesserte (FR-14, FR-18, AD-3).
 
     Sortert etter tidspunkt, tidligste først, så etter når oppdraget ble lagt ut,
     eldste først, og til sist etter id, så rekkefølgen alltid er fast (som FR-10).
-    `klokke.na()` leses én gang, så alle radene bruker samme grense.
+    `klokke.na()` leses én gang, så alle radene bruker samme grense. Antallet
+    interesserte kommer fra én gruppert spørring for alle brukerens oppdrag, og står bare
+    på åpne oppdrag.
     """
     na = klokke.na()
     rader = db.execute(
@@ -971,6 +1062,15 @@ def lagt_ut_av(db: Session, bruker_id: int) -> list[OppdragRad]:
         .where(Oppdrag.oppdragsgiver_id == bruker_id)
         .order_by(Oppdrag.tidspunkt, Oppdrag.opprettet, Oppdrag.id)
     ).all()
+    antall: dict[int, int] = {
+        oppdrag_id: tall
+        for oppdrag_id, tall in db.execute(
+            select(Interesse.oppdrag_id, func.count())
+            .join(Oppdrag, Oppdrag.id == Interesse.oppdrag_id)
+            .where(Oppdrag.oppdragsgiver_id == bruker_id)
+            .group_by(Interesse.oppdrag_id)
+        )
+    }
     return [
         OppdragRad(
             id=rad.id,
@@ -978,6 +1078,7 @@ def lagt_ut_av(db: Session, bruker_id: int) -> list[OppdragRad]:
             status=rad.status,
             tidspunkt=rad.tidspunkt,
             merker=merker_lagt_ut(rad.status, rad.tidspunkt, na=na),
+            antall_interesserte=antall.get(rad.id, 0) if rad.status == "apen" else None,
         )
         for rad in rader
     ]
@@ -996,7 +1097,9 @@ SITUASJONER_MED_LENKE = frozenset({VENTER_PA_SVAR, SITUASJON_PASSERT})
 class HjelperRad:
     """En rad i «Oppdrag jeg hjelper med» (FR-18). Ingen personfelt (AD-16).
 
-    `situasjon` er fra `situasjon_hjelper`, og `lenke` sier om raden kan åpnes.
+    `situasjon` er fra `situasjon_hjelper`, og `lenke` sier om raden kan åpnes. `merker`
+    er handlingsmerkene fra `merker_hjelper` (story 3.2). Story 3.5 samler merkene i begge
+    fanene i én funksjon.
     """
 
     id: int
@@ -1005,6 +1108,7 @@ class HjelperRad:
     tidspunkt: datetime
     situasjon: str
     lenke: bool
+    merker: tuple[str, ...] = ()
 
     @property
     def situasjon_synlig(self) -> bool:
@@ -1042,16 +1146,37 @@ def situasjon_hjelper(
     raise ValueError(f"Ingen situasjon for status {status!r} uten valgt hjelper.")
 
 
+def merker_hjelper(
+    situasjon: str, opprettet: datetime, vesentlig_endret: datetime | None
+) -> tuple[str, ...]:
+    """Handlingsmerkene på en rad i «Oppdrag jeg hjelper med» (FR-6, FR-18, AD-3).
+
+    Foreløpig bare «Oppdraget er endret etter at du meldte interesse»: situasjonen er
+    «Venter på svar» og `meldt_for_endring`. «Tidspunktet er passert», «Ikke valgt» og
+    «Avbrutt» får aldri merket (FR-18). Teller ikke i menyen før story 3.5.
+    """
+    if situasjon == VENTER_PA_SVAR and meldt_for_endring(opprettet, vesentlig_endret):
+        return (ENDRET_ETTER_INTERESSE,)
+    return ()
+
+
 def hjelper_med(db: Session, bruker_id: int) -> list[HjelperRad]:
     """Oppdragene brukeren har meldt interesse for, med én situasjon hver (FR-18, AD-3).
 
     Sortert som `lagt_ut_av`: tidspunkt, så når oppdraget ble lagt ut, så id. Gruppene
-    kommer i story 3.5. `klokke.na()` leses én gang.
+    kommer i story 3.5. `klokke.na()` leses én gang. `merker` kommer fra `merker_hjelper`,
+    med `interesse.opprettet` og `oppdrag.vesentlig_endret` fra samme spørring (FR-6).
     """
     na = klokke.na()
     rader = db.execute(
         select(
-            Oppdrag.id, Oppdrag.tittel, Oppdrag.status, Oppdrag.tidspunkt, Oppdrag.valgt_hjelper_id
+            Oppdrag.id,
+            Oppdrag.tittel,
+            Oppdrag.status,
+            Oppdrag.tidspunkt,
+            Oppdrag.valgt_hjelper_id,
+            Oppdrag.vesentlig_endret,
+            Interesse.opprettet.label("meldt"),
         )
         .join(Interesse, Interesse.oppdrag_id == Oppdrag.id)
         .where(Interesse.bruker_id == bruker_id)
@@ -1070,6 +1195,7 @@ def hjelper_med(db: Session, bruker_id: int) -> list[HjelperRad]:
                 tidspunkt=rad.tidspunkt,
                 situasjon=situasjon,
                 lenke=situasjon in SITUASJONER_MED_LENKE,
+                merker=merker_hjelper(situasjon, rad.meldt, rad.vesentlig_endret),
             )
         )
     return ut

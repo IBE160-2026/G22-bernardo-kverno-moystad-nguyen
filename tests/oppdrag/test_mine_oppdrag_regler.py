@@ -43,8 +43,10 @@ def kari(lag_bruker):
 
 
 def test_raden_har_bare_feltene_malen_trenger() -> None:
-    """AD-16: `OppdragRad` har ingen personfelt."""
-    assert [f.name for f in dataclasses.fields(OppdragRad)] == ["id", "tittel", "status", "tidspunkt", "merker"]
+    """AD-16: `OppdragRad` har ingen personfelt. `antall_interesserte` kom i story 3.2 (FR-18)."""
+    assert [f.name for f in dataclasses.fields(OppdragRad)] == [
+        "id", "tittel", "status", "tidspunkt", "merker", "antall_interesserte",
+    ]
 
 
 def test_sortert_etter_tidspunkt_uten_andres(db: Session, kari, lag_oppdrag) -> None:
