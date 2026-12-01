@@ -370,13 +370,15 @@ Eksemplene bruker oppdraget «Måke snø i innkjørselen». Der PRD-en gir spør
 |---|---|---|---|---|
 | Velge hjelper | «Velge Amir? Dere får se hverandres telefonnummer.» + «Gjelder «…».» | «Ja, velg Amir» | «Ikke ennå» | FR-15 |
 | Avbryte oppdrag | «Avbryte «Måke snø i innkjørselen»? Det kan ikke angres.» [ASSUMPTION] | «Ja, avbryt oppdraget» [ASSUMPTION] | «Behold oppdraget» | FR-7 |
-| Fjerne hjelper | «Fjerne Amir som hjelper på «Måke snø i innkjørselen»? Oppdraget blir åpent igjen, og telefonnumrene skjules.» [ASSUMPTION] | «Ja, fjern Amir» [ASSUMPTION] | «Nei, behold Amir» | FR-17 |
-| Trekke seg | «Trekke deg fra «Måke snø i innkjørselen»? Oppdraget blir åpent igjen, og telefonnumrene skjules.» [ASSUMPTION] | «Ja, trekk meg» [ASSUMPTION] | «Nei, jeg blir» | FR-17 |
+| Fjerne hjelper | «Fjerne Amir som hjelper på «Måke snø i innkjørselen»?» + «Oppdraget blir åpent igjen, og telefonnumrene skjules.» | «Ja, fjern Amir» | «Nei, behold Amir» | FR-17 |
+| Trekke seg | «Trekke deg fra «Måke snø i innkjørselen»?» + «Oppdraget blir åpent igjen, og telefonnumrene skjules.» | «Ja, trekk meg» | «Nei, jeg blir» | FR-17 |
 | Markere som utført | «Marker som utført? Det kan ikke angres.» + «Gjelder «…».» | «Ja, marker som utført» [ASSUMPTION] | «Ikke ennå» | FR-19 |
 | Slette konto | Egen side, ikke dialog: forklaringen fra FR-4 + passordfelt | «Slett kontoen min» [ASSUMPTION] | «Tilbake til profilen» [ASSUMPTION] | FR-4 |
 | Tilbakemelding | Ingen dialog: «Send» etter stjernevalg er bekreftelsen | «Send» | – | FR-20, NFR-8 |
 
 Angre-valget heter aldri «Avbryt», fordi «Avbryt oppdrag» er en handling som ikke kan angres. Teksten sier hva som skjer når brukeren angrer (besluttet 2026-11-07).
+
+**Fjerne hjelper og trekke seg** (låst i story 3.4): teksten er delt som i «Avbryt oppdrag». Spørsmålet er overskriften (`h2` i dialogen, `h1` og `<title>` med « – Nabolagshelten» på bekreftelsessiden uten JS), og «Oppdraget blir åpent igjen, og telefonnumrene skjules.» er forklaringen under. Dialogene har ingen «Gjelder «…».», fordi tittelen står i spørsmålet. Navnet er det fulle navnet, som under. «Fjern hjelper» er en sekundærknapp i handlingene for oppdragsgiveren, før «Avbryt oppdrag» og telefonboksen. «Trekk meg fra oppdraget» ser ut som en lenke (`button-text`) og står etter telefonboksen for valgt hjelper. Begge er lenker til bekreftelsessiden, som `dialog.js` åpner som dialog. Kvitteringene er «Amir er fjernet. Oppdraget er åpent igjen.» og «Du har trukket deg fra oppdraget.», på detaljene.
 
 **Navnet** i «Velg Amir», «Velge Amir?», «Ja, velg Amir», kvitteringen «Du har valgt Amir. …», telefonboksen og «Hjelper: Amir» er brukerens fulle navn (for eksempel «Velg Jonas Dahl»), som i «Lagt ut av Nora Berg» og «Melding til Nora Berg (valgfritt)». «Amir» i eksemplene står for det fulle navnet (låst i story 3.3).
 

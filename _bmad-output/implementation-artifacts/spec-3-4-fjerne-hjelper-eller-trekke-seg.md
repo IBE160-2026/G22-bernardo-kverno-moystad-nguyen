@@ -2,7 +2,7 @@
 title: 'Story 3.4: Fjerne hjelper eller trekke seg'
 type: 'feature'
 created: '2026-12-01'
-status: 'in-progress'
+status: 'done'
 baseline_commit: 'fe557e918d92730458bf02130245594278c636d8'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -128,14 +128,14 @@ Klokka står fast på `FAST_KLOKKE`, og seed er lastet. «Sette sammen bokhylle�
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `migrations/versions/0006_tidligere_hjelper.py` (ny), `app/oppdrag/models.py` -- `tidligere_hjelper`:
+- [x] `migrations/versions/0006_tidligere_hjelper.py` (ny), `app/oppdrag/models.py` -- `tidligere_hjelper`:
   - kolonnene `id`, `oppdrag_id` (FK), `bruker_id` (FK), `arsak` (`String`, CHECK `ck_tidligere_hjelper_arsak`) og `tidspunkt` (`UtcDateTime`)
   - `ix_tidligere_hjelper_bruker_id`
   - ingen unik-constraint og ingen CASCADE
 
   -- FR-12, FR-17, AR-12, AD-2, AD-13
-- [ ] `app/core/kvittering.py` -- `hjelper_fjernet` og `trukket_seg` -- FR-17
-- [ ] `app/oppdrag/service.py`:
+- [x] `app/core/kvittering.py` -- `hjelper_fjernet` og `trukket_seg` -- FR-17
+- [x] `app/oppdrag/service.py`:
   - `hjelperen_gar`, `fjern_hjelper(db, id, *, eier_id) -> str` (navn til kvitteringen) og `trekk_seg(db, id, *, hjelper_id)`
   - `kan_fjerne`/`kan_trekke_seg` til bekreftelsessidene (404-reglene)
   - `er_fjernet(db, id, bruker_id)`
@@ -146,26 +146,26 @@ Klokka står fast på `FAST_KLOKKE`, og seed er lastet. «Sette sammen bokhylle�
   - Docstringen oppdateres
 
   -- FR-12, FR-16, FR-17, FR-18, AD-2, AD-3
-- [ ] `app/oppdrag/routes.py`:
+- [x] `app/oppdrag/routes.py`:
   - GET/POST `/oppdrag/{id:int}/fjern-hjelper` (`oppdrag.fjern_hjelper`, `oppdrag.send_fjern_hjelper`)
   - GET/POST `/oppdrag/{id:int}/trekk-meg` (`oppdrag.trekk_meg`, `oppdrag.send_trekk_meg`)
   - `_vis_detaljer` og `_SKJEMASTIER`
   - Docstringen oppdateres
 
   -- FR-17, UX-DR18, AR-28
-- [ ] `app/oppdrag/templates/oppdrag/fjern_hjelper.html`, `trekk_meg.html` (nye), `detaljer.html`, `app/core/templates/core/makroer.html`, `app/core/static/css/app.css` -- knappene med dialoger (plassert som i Beslutninger), «Du er ikke lenger valgt til dette oppdraget» og ikonene for situasjonene. Ingen vannrett rulling ved 320 px -- FR-12, FR-17, FR-18, UX-DR18, UX-DR25, NFR-6
-- [ ] `app/seed.py`, `README.md` -- de to forløpene, og slettingen av `tidligere_hjelper` før oppdragene. README forteller hva Sofie, Jonas og Nora ser og kan prøve -- NFR-2, AD-1
-- [ ] `EXPERIENCE.md` -- fjern [ASSUMPTION] fra dialogtekstene for å fjerne og trekke seg, og skriv hvordan de er delt i spørsmål og forklaring. `epic-3-context.md` får «Fra 3.4 (i koden)» -- planleggingsdokumentene holdes oppdatert
-- [ ] `tests/oppdrag/test_fjerne_og_trekke_seg.py` (ny), `tests/oppdrag/test_fjerne_regler.py` (ny), `tests/core/test_migrering.py` og testene som må tåle seeden:
+- [x] `app/oppdrag/templates/oppdrag/fjern_hjelper.html`, `trekk_meg.html` (nye), `detaljer.html`, `app/core/templates/core/makroer.html`, `app/core/static/css/app.css` -- knappene med dialoger (plassert som i Beslutninger), «Du er ikke lenger valgt til dette oppdraget» og ikonene for situasjonene. Ingen vannrett rulling ved 320 px -- FR-12, FR-17, FR-18, UX-DR18, UX-DR25, NFR-6
+- [x] `app/seed.py`, `README.md` -- de to forløpene, og slettingen av `tidligere_hjelper` før oppdragene. README forteller hva Sofie, Jonas og Nora ser og kan prøve -- NFR-2, AD-1
+- [x] `EXPERIENCE.md` -- fjern [ASSUMPTION] fra dialogtekstene for å fjerne og trekke seg, og skriv hvordan de er delt i spørsmål og forklaring. `epic-3-context.md` får «Fra 3.4 (i koden)» -- planleggingsdokumentene holdes oppdatert
+- [x] `tests/oppdrag/test_fjerne_og_trekke_seg.py` (ny), `tests/oppdrag/test_fjerne_regler.py` (ny), `tests/core/test_migrering.py` og testene som må tåle seeden:
   - servicetester av `hjelperen_gar` (alle avvisningene, at den andre interessen står, at telefonen er borte), `er_fjernet`, `situasjon_hjelper` og `hjelper_med` med nyeste rad og prioritet, og avvisningen i `meld_interesse`
   - HTTP-tester for hver rad i matrisen, med og uten CSRF
   - tabellen, CHECK og at den er uten unik-constraint
   - en test av hvert `<form>` på detaljene og bekreftelsessidene (unike navn, ingen `_`)
 
   -- FR-12, FR-17, FR-18, NFR-5, NFR-12, AD-2, AD-7
-- [ ] `tests/oppdrag/test_samtidighet.py` -- Nora fjerner og Jonas trekker seg samtidig: nøyaktig én rad og én `Konflikt` -- AD-2, §4.0
-- [ ] `tests/profil/test_profil.py`, `tests/test_seed_og_admin.py` -- AR-24 med de nye GET-rutene. Seed to ganger med de nye forløpene -- AD-16, NFR-2
-- [ ] `tests/e2e/test_t1.py`, `tests/e2e/test_klientatferd.py`:
+- [x] `tests/oppdrag/test_samtidighet.py` -- Nora fjerner og Jonas trekker seg samtidig: nøyaktig én rad og én `Konflikt` -- AD-2, §4.0
+- [x] `tests/profil/test_profil.py`, `tests/test_seed_og_admin.py` -- AR-24 med de nye GET-rutene. Seed to ganger med de nye forløpene -- AD-16, NFR-2
+- [x] `tests/e2e/test_t1.py`, `tests/e2e/test_klientatferd.py`:
   - `SIDER`: `fjern-hjelper-bekreft`, `fjern-hjelper-dialog`, `hjelper-fjernet` (kvitteringen), `trekk-meg-dialog`, `trukket-seg`, `ikke-lenger-valgt` (Sofie på detaljene) og `mine-oppdrag-hjelper-tidligere` (Jonas med «Du trakk deg»)
   - klienttester: begge dialogene åpnes med fokus på spørsmålet, angre-valget lukker og gir fokus tilbake, og bekreftelsen virker med og uten JS
 
@@ -181,6 +181,26 @@ Klokka står fast på `FAST_KLOKKE`, og seed er lastet. «Sette sammen bokhylle�
 ## Spec Change Log
 
 ## Review Triage Log
+
+Runde 1 (2026-12-01). EC = Edge Case Hunter, BH = Blind Hunter, VG = Verification Gap.
+
+| # | Kilde | Funn | Vurdering | Rute |
+|---|-------|------|-----------|------|
+| 1 | VG | «Tilbake» etter «Ja, trekk meg» uten JS (Referer `/trekk-meg`) er ikke testet | gap, verifisert av VG. En lenke som peker på `/trekk-meg`, ville gitt 404 | patch |
+| 2 | VG-annet, BH | `test_ingen_knapper_ved_utfort_og_apen` hopper over alle 404 og kan bestå uten å sjekke noe | low: rettingen er direkte (assert forventet status) | patch |
+| 3 | BH | T1 mangler `trekk-meg-bekreft` (bekreftelsessiden uten JS) | low: DoD sier at alle nye sider står i `SIDER` | patch |
+| 4 | BH | `tidligere_hjelper.oppdrag_id` har ingen indeks, så Postgres skanner tabellen ved FK-sjekk og oppslag per oppdrag | low: migreringen er ikke publisert, så indeksen kan legges i 0006 nå uten ny migrering | patch |
+| 5 | EC, BH | En nyeste rad med `slettet` gir `ValueError` i `situasjon_hjelper`, og 500 for hele hjelper-fanen | false nå: ingen kode skriver `slettet` før FR-4 i Epic 4. Medium når 4.5 kommer | defer |
+| 6 | VG | `downgrade()` i 0006 kjøres aldri i en test | low: ingen migrering har en slik test, og AD-13 bygger på at migreringer bare legger til. Bør tas samlet | defer |
+| 7 | EC | `hjelperen_gar` leser ikke hjelperen selv (det gjør `fjern_hjelper`) | low: oppførselen er lik. `UPDATE`-en har `valgt_hjelper_id` i `WHERE` | reject |
+| 8 | BH | Ruta gjentar reglene for knappene i stedet for å kalle servicen | low: ingen konkret skade nå. Testene dekker både knappene og 404-reglene | reject |
+| 9 | BH | Standardverdier for nøkkelord (`status=None`, `har_interesse=True`) kan gi feil svar | low: alle kallere sender dem i dag. Design | reject |
+| 10 | BH | Fjerne eller trekke seg etter at tidspunktet er passert er ikke spesifisert | low: FR-17 har ingen tidsbetingelse. Åpen + passert vises med reglene fra 3.1–3.3 | reject |
+| 11 | BH | Spørringen i `hjelper_med` med korrelert underspørring kan bli dyr | low: datamengden i appen er liten | reject |
+| 12 | BH | `Eksempelforlop.arsak` er en vanlig `str` | low: to oppføringer i seed | reject |
+| 13 | BH | Rekkefølgen på importene og duplisert `NORA`/`JONAS` i e2e | low: kosmetisk | reject |
+| 14 | BH | Navnene `kan_fjerne`/`kan_trekke_seg` og ulike navnemønstre for GET-handlerne | low: kosmetisk | reject |
+| 15 | BH | «Du er ikke lenger valgt til dette oppdraget» mangler punktum | low: teksten er ordrett som i EXPERIENCE og PRD | reject |
 
 ## Design Notes
 
