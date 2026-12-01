@@ -1,4 +1,4 @@
-"""Regler for oppdrag (FR-5–FR-9, AD-2, AD-3, AD-16).
+"""Regler for oppdrag (FR-5–FR-9, FR-12–FR-16, FR-18, AD-2, AD-3, AD-16).
 
 - `valider_oppdrag`: feltreglene for både utlegging og redigering. Alle
   feltfeil samles i én `RegelBrudd`, i feltrekkefølgen beskrivelse, bilde,
@@ -22,8 +22,15 @@
   og konto i 4.5). `hent_bilde` gir én av JPEG-ene etter tilgangsregelen i FR-9.
 - `avbryt_oppdrag` (FR-7): `endre_status` fra `apen` eller `hjelper_valgt`.
 - `endre_status`: eneste sted `oppdrag.status` endres (AD-2). Én betinget
-  `UPDATE` som også øker `versjon`. Endres 0 rader, avgjør `_avvis` om det er
-  `FinnesIkke`, «Tidspunktet er passert.» eller `Konflikt`.
+  `UPDATE` som også øker `versjon`, og som setter `valgt_hjelper_id` når den er gitt.
+  Endres 0 rader, avgjør `_avvis` om det er `FinnesIkke`, «Tidspunktet er passert.»
+  eller `Konflikt`.
+- `velg_hjelper` (FR-15, AD-2, story 3.3): `endre_status(apen → hjelper_valgt)` med
+  hjelperen, og etter den sjekken av at hjelperen har meldt interesse. `kan_velges`
+  gir hjelperen til bekreftelsessiden, med de samme 404-reglene.
+- `telefon_for_motpart` (FR-16, AD-3, AD-16): eneste vei til et telefonnummer i en
+  mal, som `Telefonkort`, bare for oppdragsgiveren og valgt hjelper ved Hjelper valgt
+  og Utført. `telefon_visning` gir «410 00 003».
 - `meld_interesse` og `trekk_interesse` (FR-12, FR-13, AD-2): en betinget `UPDATE`
   av `versjon` først, så settes interessen inn (SAVEPOINT) eller slettes.
   `har_interesse` og `interessevalg` gir det detaljene viser nederst.
@@ -31,16 +38,17 @@
   merket «Oppdraget er endret etter at du meldte interesse». `interesserte` (FR-14)
   gir lista til oppdragsgiveren, eldste først, med `Interessert` og et fast antall
   spørringer. `interessen_er_endret` gir merket i detaljene til den interesserte.
-- `hjelper_med` (FR-18): radene i «Oppdrag jeg hjelper med», med én situasjon per
-  oppdrag fra `situasjon_hjelper` og merket fra `merker_hjelper`.
+- `hjelper_med` (FR-18): radene i «Oppdrag jeg hjelper med», der brukeren har interesse
+  eller er valgt hjelper, med én situasjon per oppdrag fra `situasjon_hjelper` og merket
+  fra `merker_hjelper`.
 - `hent_for_visning`: det malene får vite om et oppdrag, etter tilgangsregelen
   i FR-9, med `BildeInfo` når oppdraget har bilde. Aldri telefon, e-post eller
   fødselsdato (AD-16), og aldri binærdata.
 - `utgatt`: eneste definisjon av «tidspunktet er passert» (FR-8, AD-3). Brukes
   av `endre_status`, `meld_interesse`, `trekk_interesse`, `interessevalg`,
   `situasjon_hjelper`, `ledige_oppdrag` og `merker_lagt_ut`.
-- `lagt_ut_av`: radene i «Mine oppdrag» med merkene fra `merker_lagt_ut` og antallet
-  interesserte på åpne oppdrag (FR-18), og
+- `lagt_ut_av`: radene i «Mine oppdrag» med merkene fra `merker_lagt_ut`, antallet
+  interesserte på åpne oppdrag og navnet på hjelperen ved Hjelper valgt og Utført (FR-18), og
   `antall_trenger_handling`: menykroken, som teller radene med minst ett merke
   (FR-8, FR-18, NFR-11, AD-3). Ingenting av dette lagres.
 - `ledige_oppdrag`: kortene i oversikten (FR-10, FR-11), med `bildeversjon` når
@@ -73,6 +81,7 @@ from app.identity.service import (
     SKRIV_POSTNUMMER,
     OffentligBruker,
     hent_offentlige_brukere,
+    hent_telefon,
 )
 from app.oppdrag import bilde as bildebehandling
 from app.oppdrag.bilde import (
@@ -203,11 +212,14 @@ def endre_status(
     til: str,
     oppdragsgiver_id: int | None = None,
     ikke_passert: bool = False,
+    valgt_hjelper_id: int | None = None,
 ) -> None:
     """Endrer status med én betinget `UPDATE` og øker `versjon` (AD-2).
 
     `WHERE` har `id`, `status IN fra`, eier når `oppdragsgiver_id` er gitt, og
-    `NOT utgatt(tidspunkt)` når `ikke_passert` er sann. En overgang som ikke står i
+    `NOT utgatt(tidspunkt)` når `ikke_passert` er sann. Med `valgt_hjelper_id` settes
+    hjelperen i samme `UPDATE` (FR-15, story 3.3); uten den røres ikke kolonnen, så et
+    avbrudd fra Hjelper valgt beholder hjelperen (FR-7). En overgang som ikke står i
     `OVERGANGER`, gir `ValueError`. Endres ingen rad, avgjør `_avvis`: finnes den
     ikke, eller har den en annen eier, gir det `FinnesIkke`. Er den åpen og
     tidspunktet passert (bare med `ikke_passert`), gir det `Konflikt` med «Tidspunktet
@@ -226,10 +238,13 @@ def endre_status(
         vilkar.append(Oppdrag.oppdragsgiver_id == oppdragsgiver_id)
     if ikke_passert:
         vilkar.append(ikke_utgatt(na))
+    verdier: dict[str, Any] = {"status": til, "versjon": Oppdrag.versjon + 1}
+    if valgt_hjelper_id is not None:
+        verdier["valgt_hjelper_id"] = valgt_hjelper_id
     resultat = db.execute(
         update(Oppdrag)
         .where(*vilkar)
-        .values(status=til, versjon=Oppdrag.versjon + 1)
+        .values(**verdier)
         .execution_options(synchronize_session="fetch")
     )
     if resultat.rowcount == 1:
@@ -432,6 +447,123 @@ def interessen_er_endret(db: Session, oppdrag_id: int, bruker_id: int) -> bool:
         .where(Interesse.oppdrag_id == oppdrag_id, Interesse.bruker_id == bruker_id)
     ).first()
     return rad is not None and meldt_for_endring(rad.opprettet, rad.vesentlig_endret)
+
+
+# ---------- velge hjelper (FR-15, AD-2) ----------
+
+
+def _velgbar_hjelper(db: Session, hjelper_id: int) -> OffentligBruker | None:
+    """Hjelperen som `OffentligBruker`, eller `None` når brukeren mangler eller er slettet (AD-8)."""
+    hjelper = hent_offentlige_brukere(db, [hjelper_id]).get(hjelper_id)
+    return None if hjelper is None or hjelper.slettet else hjelper
+
+
+def kan_velges(db: Session, oppdrag_id: int, *, eier_id: int, hjelper_id: int) -> OffentligBruker:
+    """Hjelperen til bekreftelsessiden «Velge {navn}?» (FR-15, FR-9, AD-16).
+
+    Gir `FinnesIkke` (404) når oppdraget ikke finnes, når brukeren ikke er eieren, når
+    status ikke er Åpen, og når hjelperen ikke har meldt interesse eller er slettet. Et
+    passert tidspunkt gir siden, og POST-en gir «Tidspunktet er passert.».
+    """
+    try:
+        oppdrag = hent_for_visning(db, oppdrag_id, eier_id)
+    except IngenTilgang:
+        raise FinnesIkke from None
+    if not oppdrag.er_eier or oppdrag.status != "apen" or not har_interesse(db, oppdrag_id, hjelper_id):
+        raise FinnesIkke
+    hjelper = _velgbar_hjelper(db, hjelper_id)
+    if hjelper is None:
+        raise FinnesIkke
+    return hjelper
+
+
+def velg_hjelper(db: Session, oppdrag_id: int, *, eier_id: int, hjelper_id: int) -> str:
+    """Velger hjelperen og gir visningsnavnet til kvitteringen (FR-15, NFR-5, AD-2).
+
+    Første skriving er `endre_status(apen → hjelper_valgt)` med eier, `NOT utgatt` og
+    `valgt_hjelper_id` i samme betingede `UPDATE`. Endres 0 rader, gir `_avvis`
+    `FinnesIkke` (finnes ikke, annen eier), «Tidspunktet er passert.» eller `Konflikt`
+    (status er ikke lenger Åpen: dobbeltklikk, to faner). Etter den sjekkes det at
+    hjelperen har meldt interesse og ikke er slettet; ellers gir det `Konflikt`, og ruta
+    ruller tilbake. Alt kjører i én `begin_nested()`, så `Konflikt` ruller tilbake `UPDATE`-en
+    selv om kalleren ikke ruller tilbake. En id som ikke finnes i `bruker`, bryter
+    fremmednøkkelen i `UPDATE`-en, som kjører i en indre `begin_nested()`, og gir også `Konflikt`. Eieren kan ikke ha
+    interesse i eget oppdrag (`meld_interesse`), så eieren kan ikke velge seg selv.
+    «database is locked» i SQLite gir `Konflikt`.
+    """
+    url = detaljer_url(oppdrag_id)
+    with laas_gir_konflikt(KONFLIKT, url), db.begin_nested():
+        try:
+            with db.begin_nested():
+                endre_status(
+                    db,
+                    oppdrag_id,
+                    fra="apen",
+                    til="hjelper_valgt",
+                    oppdragsgiver_id=eier_id,
+                    ikke_passert=True,
+                    valgt_hjelper_id=hjelper_id,
+                )
+        except IntegrityError:
+            raise Konflikt(KONFLIKT, url) from None
+        # Inne i den ytre SAVEPOINT-en, så `Konflikt` ruller tilbake `UPDATE`-en også når kalleren
+        # fanger den uten å rulle tilbake hele transaksjonen (seed, en senere service).
+        hjelper = _velgbar_hjelper(db, hjelper_id)
+        if hjelper is None or not har_interesse(db, oppdrag_id, hjelper_id):
+            raise Konflikt(KONFLIKT, url)
+    return hjelper.visningsnavn
+
+
+# ---------- telefonnummer (FR-16, AD-3, AD-16) ----------
+
+# Statusene der partene ser hverandres telefonnummer (FR-16).
+TELEFON_SYNLIG = frozenset({"hjelper_valgt", "utfort"})
+
+
+@dataclass(frozen=True)
+class Telefonkort:
+    """Telefonboksen i detaljene (FR-16, DESIGN.md § phone-box): motpartens navn og nummer.
+
+    `nummer` er «410 00 003» fra `telefon_visning`, og `href` er `tel:+4741000003`.
+    """
+
+    navn: str
+    nummer: str
+    href: str
+
+
+def telefon_visning(nummer: str) -> str:
+    """Åtte siffer som «410 00 003» (3-2-3, som eksempelet «912 34 567» i EXPERIENCE.md).
+
+    Et nummer som ikke er åtte siffer, vises som det er.
+    """
+    if len(nummer) == 8 and nummer.isascii() and nummer.isdigit():
+        return f"{nummer[:3]} {nummer[3:5]} {nummer[5:]}"
+    return nummer
+
+
+def telefon_for_motpart(db: Session, oppdrag: OppdragVisning, seer_id: int) -> Telefonkort | None:
+    """Motpartens navn og telefonnummer, eller `None` (FR-16, FR-7, AD-3, AD-16).
+
+    Eneste vei til et telefonnummer i en mal. Bare ved Hjelper valgt og Utført, og bare
+    når seeren er oppdragsgiveren eller valgt hjelper. Motparten er den andre av de to.
+    Avbrutt, Åpen, en annen seer, en slettet motpart og et manglende nummer gir `None`.
+    """
+    if oppdrag.status not in TELEFON_SYNLIG or oppdrag.valgt_hjelper_id is None:
+        return None
+    if seer_id == oppdrag.oppdragsgiver_id:
+        motpart_id = oppdrag.valgt_hjelper_id
+    elif seer_id == oppdrag.valgt_hjelper_id:
+        motpart_id = oppdrag.oppdragsgiver_id
+    else:
+        return None
+    motpart = hent_offentlige_brukere(db, [motpart_id]).get(motpart_id)
+    if motpart is None or motpart.slettet:
+        return None
+    nummer = hent_telefon(db, motpart_id)
+    if not nummer:
+        return None
+    return Telefonkort(navn=motpart.visningsnavn, nummer=telefon_visning(nummer), href=f"tel:+47{nummer}")
 
 
 # ---------- legge ut (FR-5) ----------
@@ -789,6 +921,8 @@ class OppdragVisning:
     oppdragsgiver_id: int
     er_eier: bool
     bilde: BildeInfo | None = None
+    # Id-en til valgt hjelper (story 3.3), til `telefon_for_motpart`. Ingen personfelt.
+    valgt_hjelper_id: int | None = None
 
     @property
     def sted(self) -> str:
@@ -802,7 +936,8 @@ class OppdragRad:
 
     `merker` er handlingsmerkene fra `merker_lagt_ut`, i visningsrekkefølge.
     `antall_interesserte` er antallet som har meldt interesse når status er `apen`, også 0,
-    og ellers `None`, så malen ikke viser linja (FR-18).
+    og ellers `None`, så malen ikke viser linja (FR-18). `hjelper` er visningsnavnet til valgt
+    hjelper ved Hjelper valgt og Utført, til «Hjelper: {navn}», og ellers `None` (story 3.3).
     """
 
     id: int
@@ -811,6 +946,7 @@ class OppdragRad:
     tidspunkt: datetime
     merker: tuple[str, ...]
     antall_interesserte: int | None = None
+    hjelper: str | None = None
 
 
 def hent_for_visning(db: Session, oppdrag_id: int, bruker_id: int) -> OppdragVisning:
@@ -853,6 +989,7 @@ def hent_for_visning(db: Session, oppdrag_id: int, bruker_id: int) -> OppdragVis
         status=oppdrag.status,
         oppdragsgiver_id=oppdrag.oppdragsgiver_id,
         er_eier=oppdrag.oppdragsgiver_id == bruker_id,
+        valgt_hjelper_id=oppdrag.valgt_hjelper_id,
         bilde=None
         if rad.bilde_id is None
         else BildeInfo(
@@ -1047,6 +1184,10 @@ def merker_lagt_ut(status: str, tidspunkt: datetime, *, na: datetime) -> tuple[s
     return ()
 
 
+# Statusene der raden for oppdragsgiveren viser «Hjelper: {navn}» (story 3.3, FR-18).
+HJELPER_SYNLIG = frozenset({"hjelper_valgt", "utfort"})
+
+
 def lagt_ut_av(db: Session, bruker_id: int) -> list[OppdragRad]:
     """Oppdragene brukeren har lagt ut, med merker og antall interesserte (FR-14, FR-18, AD-3).
 
@@ -1054,11 +1195,14 @@ def lagt_ut_av(db: Session, bruker_id: int) -> list[OppdragRad]:
     eldste først, og til sist etter id, så rekkefølgen alltid er fast (som FR-10).
     `klokke.na()` leses én gang, så alle radene bruker samme grense. Antallet
     interesserte kommer fra én gruppert spørring for alle brukerens oppdrag, og står bare
-    på åpne oppdrag.
+    på åpne oppdrag. Navnet på valgt hjelper står ved Hjelper valgt og Utført, hentet med
+    `hent_offentlige_brukere` for alle radene samtidig (story 3.3). Ved Avbrutt står det ikke.
     """
     na = klokke.na()
     rader = db.execute(
-        select(Oppdrag.id, Oppdrag.tittel, Oppdrag.status, Oppdrag.tidspunkt)
+        select(
+            Oppdrag.id, Oppdrag.tittel, Oppdrag.status, Oppdrag.tidspunkt, Oppdrag.valgt_hjelper_id
+        )
         .where(Oppdrag.oppdragsgiver_id == bruker_id)
         .order_by(Oppdrag.tidspunkt, Oppdrag.opprettet, Oppdrag.id)
     ).all()
@@ -1071,6 +1215,10 @@ def lagt_ut_av(db: Session, bruker_id: int) -> list[OppdragRad]:
             .group_by(Interesse.oppdrag_id)
         )
     }
+    hjelpere = hent_offentlige_brukere(
+        db,
+        [rad.valgt_hjelper_id for rad in rader if rad.status in HJELPER_SYNLIG and rad.valgt_hjelper_id],
+    )
     return [
         OppdragRad(
             id=rad.id,
@@ -1079,6 +1227,9 @@ def lagt_ut_av(db: Session, bruker_id: int) -> list[OppdragRad]:
             tidspunkt=rad.tidspunkt,
             merker=merker_lagt_ut(rad.status, rad.tidspunkt, na=na),
             antall_interesserte=antall.get(rad.id, 0) if rad.status == "apen" else None,
+            hjelper=hjelpere[rad.valgt_hjelper_id].visningsnavn
+            if rad.status in HJELPER_SYNLIG and rad.valgt_hjelper_id in hjelpere
+            else None,
         )
         for rad in rader
     ]
@@ -1089,8 +1240,21 @@ VENTER_PA_SVAR = "Venter på svar"
 SITUASJON_PASSERT = "Tidspunktet er passert"
 IKKE_VALGT = "Ikke valgt"
 AVBRUTT = "Avbrutt"
-# Situasjonene der raden kan åpnes (FR-9). De andre viser «bare tittel og status».
-SITUASJONER_MED_LENKE = frozenset({VENTER_PA_SVAR, SITUASJON_PASSERT})
+DU_ER_VALGT = "Du er valgt"
+UTFORT = "Utført"
+# Situasjonene der raden kan åpnes (FR-9). De andre viser «bare tittel og status», unntatt
+# «Avbrutt» for valgt hjelper, som også kan åpnes (FR-7). Se `kan_apnes`.
+SITUASJONER_MED_LENKE = frozenset({VENTER_PA_SVAR, SITUASJON_PASSERT, DU_ER_VALGT, UTFORT})
+
+
+def kan_apnes(situasjon: str, *, er_valgt_hjelper: bool) -> bool:
+    """Om raden i «Oppdrag jeg hjelper med» er en lenkerad (FR-9, FR-18, FR-7).
+
+    Valgt hjelper kan alltid åpne oppdraget («Du er valgt», «Utført», «Avbrutt»). Ellers
+    bare «Venter på svar» og «Tidspunktet er passert»; «Ikke valgt» og «Avbrutt» uten valgt
+    hjelper viser bare tittel og status.
+    """
+    return er_valgt_hjelper or situasjon in SITUASJONER_MED_LENKE
 
 
 @dataclass(frozen=True)
@@ -1124,19 +1288,27 @@ def situasjon_hjelper(
     *,
     na: datetime,
 ) -> str:
-    """Brukerens situasjon når hen har meldt interesse, beregnet ved lesing (FR-18, AD-3).
+    """Brukerens situasjon, beregnet ved lesing (FR-18, AD-3).
 
-    De fire radene for «Har interesse» i FR-18:
+    Radene for valgt hjelper i FR-18 (story 3.3), med eller uten interesse:
+    - Hjelper valgt: «Du er valgt».
+    - Utført: «Utført».
+    - Avbrutt: «Avbrutt» (FR-7).
+
+    De fire radene for «Har interesse»:
     - Åpen, ikke passert: «Venter på svar».
     - Åpen, passert (FR-8): «Tidspunktet er passert».
     - En annen valgt hjelper (Hjelper valgt, Utført eller Avbrutt): «Ikke valgt».
     - Avbrutt uten valgt hjelper: «Avbrutt».
 
-    Er brukeren selv valgt hjelper, gir det `ValueError` til story 3.3 legger til de
-    radene. Det samme gjelder en status uten rad i tabellen.
+    En status uten rad i tabellen gir `ValueError`, også Åpen med brukeren som valgt
+    hjelper, som overgangen i story 3.4 ikke etterlater.
     """
     if valgt_hjelper_id is not None and valgt_hjelper_id == bruker_id:
-        raise ValueError("Situasjonene for valgt hjelper kommer i story 3.3.")
+        valgt = {"hjelper_valgt": DU_ER_VALGT, "utfort": UTFORT, "avbrutt": AVBRUTT}
+        if status not in valgt:
+            raise ValueError(f"Ingen situasjon for valgt hjelper med status {status!r}.")
+        return valgt[status]
     if status == "apen":
         return SITUASJON_PASSERT if utgatt(tidspunkt, na=na) else VENTER_PA_SVAR
     if valgt_hjelper_id is not None and status in ("hjelper_valgt", "utfort", "avbrutt"):
@@ -1147,25 +1319,35 @@ def situasjon_hjelper(
 
 
 def merker_hjelper(
-    situasjon: str, opprettet: datetime, vesentlig_endret: datetime | None
+    situasjon: str, opprettet: datetime | None, vesentlig_endret: datetime | None
 ) -> tuple[str, ...]:
     """Handlingsmerkene på en rad i «Oppdrag jeg hjelper med» (FR-6, FR-18, AD-3).
 
     Foreløpig bare «Oppdraget er endret etter at du meldte interesse»: situasjonen er
     «Venter på svar» og `meldt_for_endring`. «Tidspunktet er passert», «Ikke valgt» og
-    «Avbrutt» får aldri merket (FR-18). Teller ikke i menyen før story 3.5.
+    «Avbrutt» får aldri merket (FR-18). Teller ikke i menyen før story 3.5. `opprettet` er
+    `None` for valgt hjelper uten interesse, og da er situasjonen aldri «Venter på svar».
     """
-    if situasjon == VENTER_PA_SVAR and meldt_for_endring(opprettet, vesentlig_endret):
+    if (
+        situasjon == VENTER_PA_SVAR
+        and opprettet is not None
+        and meldt_for_endring(opprettet, vesentlig_endret)
+    ):
         return (ENDRET_ETTER_INTERESSE,)
     return ()
 
 
 def hjelper_med(db: Session, bruker_id: int) -> list[HjelperRad]:
-    """Oppdragene brukeren har meldt interesse for, med én situasjon hver (FR-18, AD-3).
+    """Oppdragene brukeren har meldt interesse for eller er valgt hjelper på, med én situasjon
+    hver (FR-18, AD-3).
 
-    Sortert som `lagt_ut_av`: tidspunkt, så når oppdraget ble lagt ut, så id. Gruppene
-    kommer i story 3.5. `klokke.na()` leses én gang. `merker` kommer fra `merker_hjelper`,
-    med `interesse.opprettet` og `oppdrag.vesentlig_endret` fra samme spørring (FR-6).
+    `outerjoin` på brukerens egen interesse og `interesse IS NOT NULL OR valgt_hjelper_id =
+    bruker`, så valgt hjelper uten interesse også er med (story 3.3, seed «Bytte lyspære i
+    taket»). Unik interesse per bruker og oppdrag gir høyst én rad per oppdrag. Sortert som
+    `lagt_ut_av`: tidspunkt, så når oppdraget ble lagt ut, så id. Gruppene kommer i story
+    3.5. `klokke.na()` leses én gang. `lenke` kommer fra `kan_apnes`, og `merker` fra
+    `merker_hjelper`, med `interesse.opprettet` (`NULL` uten interesse) og
+    `oppdrag.vesentlig_endret` fra samme spørring (FR-6).
     """
     na = klokke.na()
     rader = db.execute(
@@ -1178,8 +1360,11 @@ def hjelper_med(db: Session, bruker_id: int) -> list[HjelperRad]:
             Oppdrag.vesentlig_endret,
             Interesse.opprettet.label("meldt"),
         )
-        .join(Interesse, Interesse.oppdrag_id == Oppdrag.id)
-        .where(Interesse.bruker_id == bruker_id)
+        .select_from(Oppdrag)
+        .outerjoin(
+            Interesse, (Interesse.oppdrag_id == Oppdrag.id) & (Interesse.bruker_id == bruker_id)
+        )
+        .where(or_(Interesse.id.is_not(None), Oppdrag.valgt_hjelper_id == bruker_id))
         .order_by(Oppdrag.tidspunkt, Oppdrag.opprettet, Oppdrag.id)
     ).all()
     ut = []
@@ -1194,7 +1379,7 @@ def hjelper_med(db: Session, bruker_id: int) -> list[HjelperRad]:
                 status=rad.status,
                 tidspunkt=rad.tidspunkt,
                 situasjon=situasjon,
-                lenke=situasjon in SITUASJONER_MED_LENKE,
+                lenke=kan_apnes(situasjon, er_valgt_hjelper=rad.valgt_hjelper_id == bruker_id),
                 merker=merker_hjelper(situasjon, rad.meldt, rad.vesentlig_endret),
             )
         )

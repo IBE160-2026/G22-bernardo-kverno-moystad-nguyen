@@ -325,11 +325,10 @@ def test_situasjon_hjelper_skifter_ved_tidspunktet() -> None:
     assert situasjon_hjelper("apen", T0, None, 7, na=T0) == "Tidspunktet er passert"
 
 
-@pytest.mark.parametrize(
-    ("status", "valgt"), [("hjelper_valgt", 7), ("utfort", 7), ("avbrutt", 7), ("hjelper_valgt", None)]
-)
+@pytest.mark.parametrize(("status", "valgt"), [("hjelper_valgt", None), ("utfort", None), ("apen", 7)])
 def test_situasjon_hjelper_uten_rad_gir_valueerror(status, valgt) -> None:
-    """Radene for valgt hjelper kommer i 3.3; til da gir de `ValueError`, som en status uten rad."""
+    """En status uten rad i FR-18-tabellen gir `ValueError`: Hjelper valgt og Utført uten valgt
+    hjelper, og Åpen med brukeren som valgt hjelper. Radene for valgt hjelper står i test_velge.py."""
     with pytest.raises(ValueError):
         situasjon_hjelper(status, T0 + timedelta(days=1), valgt, 7, na=T0)
 

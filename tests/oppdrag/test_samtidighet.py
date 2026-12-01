@@ -10,8 +10,12 @@ Story 3.1: to samtidige «Meld interesse» for samme bruker og oppdrag. Den andr
 den første, og da gjør dens `UPDATE` 1 rad (oppdraget er fortsatt åpent), men innsettingen
 bryter unik-constrainten og gir `Konflikt` (AD-2). Nøyaktig én interesse.
 
+Story 3.3 (FR-15): to samtidige valg av hver sin hjelper. Den andre venter på den første, og
+da endrer dens `UPDATE` 0 rader (status er ikke lenger Åpen), og det gir `Konflikt`. Nøyaktig
+én `valgt_hjelper_id`.
+
 Radene committes og slettes i `finally`, interessene før oppdraget (ingen `ON DELETE
-CASCADE`). Kjøres mot SQLite lokalt og mot Postgres i jobben `test-postgres` i CI
+CASCADE`), og `valgt_hjelper_id` nullstilles før hjelperne slettes. Kjøres mot SQLite lokalt og mot Postgres i jobben `test-postgres` i CI
 (`TEST_DATABASE_URL`).
 """
 
@@ -24,14 +28,14 @@ from collections.abc import Callable, Iterator
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
-from sqlalchemy import Engine, delete, func, select
+from sqlalchemy import Engine, delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.core import tid
 from app.core.feil import Konflikt
 from app.identity.models import Bruker
 from app.oppdrag.models import Interesse, Oppdrag
-from app.oppdrag.service import avbryt_oppdrag, meld_interesse, rediger_oppdrag
+from app.oppdrag.service import avbryt_oppdrag, meld_interesse, rediger_oppdrag, velg_hjelper
 
 HOLD = 0.3  # sekunder den første holder transaksjonen åpen etter UPDATE-en
 VENT = 10  # sekunder før testen gir opp en tråd
@@ -102,6 +106,45 @@ def hjelper_i_egen_tilkobling(motor: Engine, oppdrag_i_egen_tilkobling) -> Itera
             db.execute(delete(Interesse).where(Interesse.bruker_id == bruker_id))
             db.execute(delete(Bruker).where(Bruker.id == bruker_id))
             db.commit()
+
+
+@pytest.fixture
+def to_hjelpere_med_interesse(motor: Engine, oppdrag_i_egen_tilkobling) -> Iterator[tuple[int, int]]:
+    """Id-ene til to brukere med interesse for oppdraget, committet (story 3.3). Etterpå nullstilles
+    `valgt_hjelper_id`, og interessene og brukerne slettes."""
+    oppdrag_id, _ = oppdrag_i_egen_tilkobling
+    na = datetime.now(timezone.utc)
+    with Session(motor) as db:
+        hjelpere = [
+            Bruker(
+                navn=f"Samtidig hjelper {nr}",
+                epost=f"samtidig-{secrets.token_hex(4)}@eksempel.no",
+                telefon=f"4000001{nr}",
+                postnummer="0571",
+                fodselsdato=date(1990, 1, 1),
+                opprettet=na,
+                passord_hash=None,
+            )
+            for nr in (1, 2)
+        ]
+        db.add_all(hjelpere)
+        db.flush()
+        for hjelper in hjelpere:
+            db.add(Interesse(oppdrag_id=oppdrag_id, bruker_id=hjelper.id, opprettet=na))
+        db.commit()
+        ider = (hjelpere[0].id, hjelpere[1].id)
+    try:
+        yield ider
+    finally:
+        with Session(motor) as db:
+            db.execute(update(Oppdrag).where(Oppdrag.id == oppdrag_id).values(valgt_hjelper_id=None))
+            db.execute(delete(Interesse).where(Interesse.bruker_id.in_(ider)))
+            db.execute(delete(Bruker).where(Bruker.id.in_(ider)))
+            db.commit()
+
+
+def _velg(oppdrag_id: int, eier_id: int, hjelper_id: int) -> Callable[[Session], None]:
+    return lambda db: velg_hjelper(db, oppdrag_id, eier_id=eier_id, hjelper_id=hjelper_id)
 
 
 def _meld(oppdrag_id: int, bruker_id: int, melding: str) -> Callable[[Session], None]:
@@ -222,3 +265,25 @@ def test_to_samtidige_meldinger_gir_en_interesse_og_en_konflikt(
         antall = db.scalar(select(func.count()).select_from(Interesse).where(Interesse.oppdrag_id == oppdrag_id))
     assert (antall, list(meldinger)) == (1, ["Første"])
     assert les(motor, oppdrag_id) == ("apen", 2, "Måke snø i innkjørselen")
+
+
+def test_to_samtidige_valg_gir_en_valgt_hjelper_og_en_konflikt(
+    motor: Engine, oppdrag_i_egen_tilkobling, to_hjelpere_med_interesse
+) -> None:
+    """AD-2, FR-15, §4.0, akseptansekriterium 3: Kari velger hver sin hjelper i to faner samtidig. Nøyaktig
+    én `valgt_hjelper_id` (den første), den andre gir `Konflikt`, og `versjon` er økt én gang. Kjøres mot
+    SQLite lokalt og mot Postgres i `test-postgres`."""
+    oppdrag_id, eier_id = oppdrag_i_egen_tilkobling
+    forste, andre = to_hjelpere_med_interesse
+    utfall, ventetid = kjor_samtidig(
+        motor, _velg(oppdrag_id, eier_id, forste), _velg(oppdrag_id, eier_id, andre)
+    )
+    assert ventetid >= HOLD * 0.8, ventetid  # transaksjonene overlappet
+    assert utfall[0] == "ok", utfall
+    assert isinstance(utfall[1], Konflikt), utfall
+    with Session(motor) as db:
+        valgt = db.scalar(select(Oppdrag.valgt_hjelper_id).where(Oppdrag.id == oppdrag_id))
+        interesser = db.scalar(select(func.count()).select_from(Interesse).where(Interesse.oppdrag_id == oppdrag_id))
+    assert valgt == forste
+    assert interesser == 2
+    assert les(motor, oppdrag_id) == ("hjelper_valgt", 2, "Måke snø i innkjørselen")
