@@ -51,7 +51,7 @@ from app.core.db import lag_motor  # noqa: E402
 from app.core.sesjon import SESJON_COOKIE  # noqa: E402
 from app.identity.models import Bruker, Sesjon  # noqa: E402
 from app.oppdrag.bilde import behandle  # noqa: E402
-from app.oppdrag.models import Oppdrag, Oppdragsbilde  # noqa: E402
+from app.oppdrag.models import Interesse, Oppdrag, Oppdragsbilde  # noqa: E402
 from app.identity.service import (  # noqa: E402
     SESJON_VARIGHET,
     hash_passord,
@@ -249,5 +249,26 @@ def lag_bilde(db: Session) -> Callable[..., Oppdragsbilde]:
         db.add(rad)
         db.commit()
         return rad
+
+    return _lag
+
+
+@pytest.fixture
+def lag_interesse(db: Session, lag_bruker: Callable[..., Bruker]) -> Callable[..., Interesse]:
+    """Melder interesse for et oppdrag direkte i tabellen (FR-12, story 3.1).
+
+    Standard: ny bruker, ingen melding og `opprettet` lik `klokke.na()`. `bruker=<Bruker>`
+    er en snarvei for `bruker_id`. Committer bare sin egen SAVEPOINT.
+    """
+
+    def _lag(oppdrag: Oppdrag, **felt) -> Interesse:
+        bruker = felt.pop("bruker", None)
+        if "bruker_id" not in felt:
+            felt["bruker_id"] = (bruker or lag_bruker()).id
+        verdier = {"melding": None, "opprettet": klokke.na(), **felt}
+        interesse = Interesse(oppdrag_id=oppdrag.id, **verdier)
+        db.add(interesse)
+        db.commit()
+        return interesse
 
     return _lag

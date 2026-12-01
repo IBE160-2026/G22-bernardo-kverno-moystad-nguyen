@@ -19,6 +19,11 @@ Story 2.6 la til 401-siden med skjemaet fra «Nytt oppdrag», etter feil passord
 nytt bilde (AD-7). «401» utløses nå av bekreftelsessiden for avbrudd, fordi `/logg-ut`
 er offentlig.
 
+Story 3.1 la til skjemaet «Melding til …» med feil, «Du har meldt interesse. …», detaljene
+for et utgått oppdrag med interesse, kvitteringen etter «Trekk interessen» og fanen «Oppdrag
+jeg hjelper med», med situasjoner og tom (FR-12, FR-13, FR-18, UX-DR23). Skjemaet uten feil
+dekkes av «oppdrag-detaljer-andre».
+
 Ingen regler slås av, og ingen side utelates. Senere stories legger sine nye
 sider og tilstander inn i `SIDER` (Definition of Done).
 """
@@ -36,7 +41,7 @@ from playwright.sync_api import Page, expect
 
 from tests import bilder
 
-from .conftest import OLA, fyll_ut_nytt_oppdrag, fyll_ut_steg_1, trykk_neste_hvis_synlig
+from .conftest import AMIR, OLA, fyll_ut_nytt_oppdrag, fyll_ut_steg_1, trykk_neste_hvis_synlig
 
 pytestmark = pytest.mark.e2e
 
@@ -422,6 +427,70 @@ def logg_inn_igjen_nytt_bilde(page: Page, h: dict) -> None:
     expect(page.get_by_text("Velg bildet på nytt etter innlogging.")).to_be_visible()
 
 
+# ---------- interesse og «Mine oppdrag» med faner (story 3.1, FR-12, FR-13, FR-18) ----------
+
+SOFA = "Flytte sofa ned i kjelleren"
+RAKING = "Raking av løv i hagen"
+
+
+def _amir_sofa(page: Page, h: dict) -> None:
+    h["logg_inn_som"](page, AMIR)
+    page.get_by_role("link", name=SOFA).click()
+    expect(page.get_by_role("heading", level=1)).to_have_text(SOFA)
+
+
+def meld_interesse_feil(page: Page, h: dict) -> None:
+    """501 tegn i «Melding til Nora Berg (valgfritt)»: 422 med feiloppsummeringen og feltfeilen."""
+    _amir_sofa(page, h)
+    page.get_by_label("Melding til Nora Berg (valgfritt)").fill("a" * 501)
+    page.get_by_role("button", name="Meld interesse").click()
+    expect(page.locator("#melding-feil")).to_contain_text("Teksten kan ha høyst 500 tegn. Nå har den 501.")
+
+
+def har_meldt_interesse(page: Page, h: dict) -> None:
+    """«Meld interesse» gir teksten i fokus og «Trekk interessen»."""
+    _amir_sofa(page, h)
+    page.get_by_label("Melding til Nora Berg (valgfritt)").fill("Jeg kan komme etter jobb.")
+    page.get_by_role("button", name="Meld interesse").click()
+    expect(page.locator("#interesse")).to_be_focused()
+    expect(page.get_by_role("button", name="Trekk interessen")).to_be_visible()
+
+
+def _ola_hjelper(page: Page, h: dict) -> None:
+    h["logg_inn_som"](page, OLA)
+    page.goto("/mine-oppdrag?fane=hjelper")
+    expect(page.get_by_role("link", name="Oppdrag jeg hjelper med (3)")).to_be_visible()
+
+
+def interesse_passert(page: Page, h: dict) -> None:
+    """Ola åpner «Bære ved» fra hjelper-fanen: «Tidspunktet er passert.» uten skjema."""
+    _ola_hjelper(page, h)
+    page.get_by_role("link", name=BAERE, exact=True).click()
+    expect(page.get_by_text("Tidspunktet er passert.", exact=True)).to_be_visible()
+
+
+def interesse_trukket(page: Page, h: dict) -> None:
+    """«Trekk interessen» på «Raking»: kvitteringen og skjemaet tilbake."""
+    _ola_hjelper(page, h)
+    page.get_by_role("link", name=RAKING, exact=True).click()
+    page.get_by_role("button", name="Trekk interessen").click()
+    expect(page.locator("#kvittering")).to_contain_text("Interessen din er trukket.")
+
+
+def mine_oppdrag_hjelper(page: Page, h: dict) -> None:
+    """Ola: tre rader med «Tidspunktet er passert», «Venter på svar» og «Avbrutt»."""
+    _ola_hjelper(page, h)
+    expect(page.locator(".listerad")).to_have_count(3)
+    expect(page.locator(".situasjon")).to_have_count(2)
+
+
+def mine_oppdrag_hjelper_tom(page: Page, h: dict) -> None:
+    """Kari har ikke meldt interesse for noen oppdrag."""
+    h["logg_inn_som_kari"](page)
+    page.goto("/mine-oppdrag?fane=hjelper")
+    expect(page.get_by_text("Du har ikke meldt interesse for noen oppdrag.")).to_be_visible()
+
+
 SIDER: dict[str, Callable[[Page, dict], None]] = {
     "logg-inn": logg_inn_tom,
     "logg-inn-tom-innsending": logg_inn_tom_innsending,
@@ -469,6 +538,13 @@ SIDER: dict[str, Callable[[Page, dict], None]] = {
     "401-nytt-oppdrag": logg_inn_igjen_nytt_oppdrag,
     "401-feil-passord": logg_inn_igjen_feil_passord,
     "401-nytt-bilde": logg_inn_igjen_nytt_bilde,
+    # Story 3.1
+    "meld-interesse-feil": meld_interesse_feil,
+    "har-meldt-interesse": har_meldt_interesse,
+    "interesse-passert": interesse_passert,
+    "interesse-trukket": interesse_trukket,
+    "mine-oppdrag-hjelper": mine_oppdrag_hjelper,
+    "mine-oppdrag-hjelper-tom": mine_oppdrag_hjelper_tom,
 }
 
 # «Nytt oppdrag» på én skjerm ved 768 px (nettbrett): de samme tilstandene som i to steg.

@@ -46,7 +46,7 @@ uv run uvicorn main:app --reload
 ```
 
 - `uv sync` installerer avhengighetene i `.venv/` med de låste versjonene i `uv.lock`.
-- `uv run python -m app.seed` kjører `alembic upgrade head`. Det lager SQLite-fila `nabolagshelten.db` med tabellene og postnumrene, og legger inn de seks testbrukerne og de 13 eksempeloppdragene under. Seed kan kjøres flere ganger: brukere som finnes, røres ikke, og testbrukernes oppdrag legges inn på nytt, så tidspunktene alltid er regnet fra når du kjørte seed. Andre brukere og deres oppdrag røres ikke.
+- `uv run python -m app.seed` kjører `alembic upgrade head`. Det lager SQLite-fila `nabolagshelten.db` med tabellene og postnumrene, og legger inn de seks testbrukerne og de 13 eksempeloppdragene under. Seed kan kjøres flere ganger: brukere som finnes, røres ikke, og testbrukernes oppdrag og interessene for dem legges inn på nytt, så tidspunktene alltid er regnet fra når du kjørte seed. Oppdrag du har laget for hånd på testkontoene, forsvinner derfor når du kjører seed på nytt. Andre brukere og deres oppdrag røres ikke.
 - Åpne <http://127.0.0.1:8000/> i nettleseren og logg inn med en av testbrukerne, eller lag en ny konto under «Registrer deg» (<http://127.0.0.1:8000/registrer>). Stopp appen med Ctrl+C.
 
 ### Testbrukere (bare for lokal testing)
@@ -87,6 +87,10 @@ Fire av oppdragene har et bilde som seed tegner selv (FR-27): «Måke snø i inn
 | Bytte lyspære i taket | Kari | Annet | 0571 Oslo | −5 dager kl. 12 | 150 kr | Utført, med Nora som hjelper |
 
 Oversikten viser åpne oppdrag som ikke er passert, i ditt postnummer og uten dine egne, sortert etter tidspunkt (FR-10). Logg inn som Ola for å se fire oppdrag i 0571 Oslo, der to av kortene har bilde. Tidspunktene er regnet fra da eksempeldataene ble lagt inn, så antallet kan endre seg etter noen dager. Kjør `uv run python -m app.seed` på nytt hvis det ikke stemmer. Du kan filtrere på kategori og skrive et annet postnummer, for eksempel 5006 (FR-11). Dine egne oppdrag finner du under «Mine oppdrag», og du kan legge ut nye med «+ Legg ut oppdrag» på oversikten (FR-5). Logg inn som Kari for å se seks oppdrag under «Mine oppdrag», sortert etter tidspunkt. Rett etter at eksempeldataene er lastet, har ett av dem merket «Tidspunktet er passert», og derfor står tallet 1 ved «Mine oppdrag» i menyen (FR-8, FR-18, NFR-11). Senere kan flere være passert; kjør seed på nytt for å få det tilbake. På «Bære ved opp til tredje etasje» kan Kari prøve «Endre tidspunkt» (skjemaet åpnes med fokus i «Dato») og «Avbryt oppdrag» (en bekreftelsesdialog, eller en egen bekreftelsesside uten JavaScript). Får oppdraget et tidspunkt fram i tid, forsvinner merket og tallet, og Ola ser det i oversikten (FR-6, FR-7, FR-8). Åpne oppdrag kan også endres med «Rediger» i detaljene. På «Måke snø i innkjørselen» kan Kari prøve «Bytt bilde» og «Fjern bildet», og et nytt oppdrag kan få et bilde med «Bilde (valgfritt)» (JPEG, PNG eller WebP, høyst 4 MB). Kjør seed på nytt for å få eksempeloppdragene tilbake slik de var.
+
+### Interesser (bare for lokal testing)
+
+Seed legger også inn tre interesser for Ola (FR-12, FR-18): «Raking av løv i hagen» (åpen, med en melding), «Bære ved opp til tredje etasje» (tidspunktet er passert) og «Lufte hunden mens jeg er bortreist» (avbrutt). Logg inn som Ola og velg fanen «Oppdrag jeg hjelper med» under «Mine oppdrag» for å se situasjonene «Venter på svar», «Tidspunktet er passert» og «Avbrutt». På «Raking av løv i hagen» kan Ola prøve «Trekk interessen» og melde interesse på nytt (FR-13). Amir har ingen interesser. Logg inn som Amir, åpne «Flytte sofa ned i kjelleren» fra oversikten, skriv en melding i «Melding til Nora Berg (valgfritt)» og trykk «Meld interesse» (UJ-2). Etterpå står oppdraget under «Oppdrag jeg hjelper med» med «Venter på svar». Kjør seed på nytt for å få interessene tilbake slik de var. Oppdrag og interesser du har laget for hånd på testkontoene, forsvinner da.
 
 ### Nytt passord for en bruker
 

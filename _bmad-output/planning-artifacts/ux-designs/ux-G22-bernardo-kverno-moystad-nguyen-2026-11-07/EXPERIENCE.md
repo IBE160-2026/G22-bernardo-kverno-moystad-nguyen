@@ -79,8 +79,9 @@ Ingen andre sider. Ingen «glemt passord» (PRD §6.2). Ingen skjulte funksjoner
 | Hvem | Status | Nederst på siden | Handlinger |
 |---|---|---|---|
 | Annen innlogget | Åpen, ikke passert | Felt «Melding til Kari (valgfritt)» | «Meld interesse» (primær) |
-| Har meldt interesse | Åpen, ikke passert | «Du har meldt interesse. Under Mine oppdrag ser du om Kari har valgt deg.» Ved endring: `{components.action-tag}` «Oppdraget er endret etter at du meldte interesse» | «Trekk interessen» (lenke) |
-| Har meldt interesse | Åpen, passert | «Tidspunktet er passert.» [ASSUMPTION] tekst | Ingen (FR-13) |
+| Har meldt interesse | Åpen, ikke passert | «Du har meldt interesse. Under Mine oppdrag ser du om Kari har valgt deg.» Ved endring: `{components.action-tag}` «Oppdraget er endret etter at du meldte interesse» | «Trekk interessen» (`{components.button-text}`: ser ut som en lenke, men er `<button>` i et eget POST-skjema, uten dialog) |
+| Har meldt interesse | Åpen, passert | «Tidspunktet er passert.» | Ingen (FR-13) |
+| Annen innlogget | Åpen, passert | «Tidspunktet er passert.» (oppdraget kan nås med en lenke, story 3.1) | Ingen (FR-8) |
 | Fjernet som valgt hjelper | Åpen | «Du er ikke lenger valgt til dette oppdraget» | Ingen (FR-12) |
 | Oppdragsgiver | Åpen, ikke passert | Overskriften «2 har meldt interesse», merket «Velg hjelper» (plassering: Component Patterns § Rader i lister), så interessertlista (FR-14) som `list-row` uten lenke. Ingen interesserte: «Ingen har meldt interesse ennå. Oppdraget vises for alle som ser på 0571 Oslo.» | «Rediger», «Avbryt oppdrag», «Velg Amir» per interessert (alle sekundære) |
 | Oppdragsgiver | Åpen, passert | Merke «Tidspunktet er passert». Lista vises, men i stedet for «Velg» står «Velg et nytt tidspunkt for å kunne velge hjelper.» [ASSUMPTION] tekst | «Endre tidspunkt» (primær), «Avbryt oppdrag» |
@@ -157,6 +158,7 @@ Alle er [ASSUMPTION] og må godkjennes av gruppen før de låses i stories.
 | Miniatyren av et beholdt eller lagret bilde (alt-tekst) | «Valgt bilde» | FR-27 |
 | Bytte bilde ved redigering | Filfeltet «Bytt bilde» | FR-27 |
 | Trukket interesse | «Interessen din er trukket.» | FR-13 |
+| Handling avvist fordi tidspunktet er passert (feilmelding, uten «Last siden på nytt»; melde og trekke interesse, velge hjelper) | «Tidspunktet er passert.» | FR-8, FR-13, FR-15 |
 | Valgt hjelper | «Du har valgt Amir. Avtal detaljene direkte.» | FR-15 |
 | Fjernet hjelper | «Amir er fjernet. Oppdraget er åpent igjen.» | FR-17 |
 | Trukket seg | «Du har trukket deg fra oppdraget.» | FR-17 |
@@ -289,7 +291,7 @@ Atferd. Utseendet står i DESIGN.md § Components; navnene er de samme. Komponen
 
 - **Feiloppsummering** (`{components.message-error}`): øverst i skjemaet, rett etter `h1`, når innsending gir feil. Overskrift «Skjemaet har 2 feil» og én lenke per feil («Skriv en tittel.»), som fører til feltet. Oppsummeringen har `tabindex="-1"`. `<title>` får «Feil: » foran. I to steg lister oppsummeringen feil fra begge steg, og appen viser steget med første feil; en lenke til et felt i det andre steget bytter steg.
 - **Kvittering** (`{components.message-success}`): rett etter `h1` på siden brukeren havner på, med `tabindex="-1"`. Blir stående til neste sidelasting – forsvinner ikke av seg selv.
-- **Feilmelding** (`{components.message-error}`): konflikt, KI-feil og uventet feil. Blir stående til brukeren gjør noe nytt. Ved konflikt har meldingen knappen «Last siden på nytt».
+- **Feilmelding** (`{components.message-error}`): konflikt, KI-feil og uventet feil. Blir stående til brukeren gjør noe nytt. Ved konflikt har meldingen knappen «Last siden på nytt». Avvises en handling fordi tidspunktet er passert (melde eller trekke interesse, velge hjelper), er feilmeldingen «Tidspunktet er passert.» uten knappen, fordi en ny lasting ikke hjelper (story 3.1).
 
 ## State Patterns
 
@@ -398,6 +400,7 @@ Hvor fokus går og hva skjermleseren leser (NFR-7); de andre avsnittene viser hi
 | «Få forslag» | Blir på knappen | «Lager forslag …» med `aria-live="polite"`; så «Forslagene er klare.», eller KI-feilen (`{components.message-error}` med `role="alert"`) |
 | «Bruk» / «Ikke bruk» | Feltet forslaget gjaldt | – |
 | «Endre tidspunkt» | Feltet «Dato» i gruppen «Når?» | – |
+| «Meld interesse» (sidelasting, ingen kvittering) | Teksten «Du har meldt interesse. Under Mine oppdrag ser du om … har valgt deg.», som erstatter knappen og har `tabindex="-1"` (`?fokus=interesse`, story 3.1) | Teksten, fordi den får fokus |
 | «Hopp til innholdet» | `main`, som har `tabindex="-1"` | – |
 | Konflikt, KI-feil eller uventet feil uten sidelasting | – | `{components.message-error}` med `role="alert"` |
 | Samme feil med sidelasting | Meldingen, som kvitteringen | Meldingen, fordi den får fokus |

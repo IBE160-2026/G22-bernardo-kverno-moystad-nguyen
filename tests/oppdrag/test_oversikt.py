@@ -352,7 +352,7 @@ def test_detaljer_for_annen_bruker_har_oppdragsgiverblokken(som, db: Session) ->
     nora = hent_testbruker(db, "nora@eksempel.no")
     html = som("ola").get(f"/oppdrag/{oppdrag.id}").text
     assert "<h1>Mate katten i helgen</h1>" in html
-    assert '<span class="skjult-tekst">Status: </span>Åpen</span>' in html
+    assert '<span class="skjult-tekst">Status: </span>Åpen<span class="skjult-tekst">.</span></span>' in html
     assert "<span>Dyrepass</span>" in html
     assert "Fredag 27. nov. kl. 12:00" in html
     assert "250 kr" in html

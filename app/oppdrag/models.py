@@ -1,4 +1,4 @@
-"""Tabellene `oppdrag` og `oppdragsbilde`, eid av oppdrag (AD-1, AD-2, AD-13, AD-18, AR-12, NFR-9).
+"""Tabellene `oppdrag`, `oppdragsbilde` og `interesse`, eid av oppdrag (AD-1, AD-2, AD-13, AD-18, AR-12, NFR-9).
 
 - Kategori og status lagres som koder fra `core/domene.py`. CHECK-constraints
   avviser andre verdier i begge databasene (AD-10).
@@ -11,20 +11,26 @@
   JPEG-er laget av `oppdrag/bilde.py` og lastes bare når de leses eksplisitt
   (`deferred=True`), så lister og kort aldri henter binærdata. Barnet slettes
   eksplisitt før oppdraget (`slett_bilde`), uten `ON DELETE CASCADE`.
+- `interesse` (story 3.1, FR-12, FR-13): én rad per bruker og oppdrag, sikret med
+  unik-constrainten `uq_interesse_oppdrag_id_bruker_id` (AD-2, NFR-5). `melding` er
+  NULL når brukeren ikke skrev noe, ellers høyst 500 tegn etter trim og NFC (AD-10).
+  `opprettet` er når interessen ble meldt, og en ny melding etter trekking gir ny rad
+  (FR-13). Indeksen på `bruker_id` gir «Oppdrag jeg hjelper med» (FR-18). Ingen
+  `ON DELETE CASCADE`: radene slettes eksplisitt før oppdraget (AD-2).
 """
 
 from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, ForeignKey, Integer, LargeBinary, String
+from sqlalchemy import CheckConstraint, ForeignKey, Integer, LargeBinary, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 # Importeres for å registrere `postnummer` og `bruker` i metadataen, så fremmednøklene finnes.
 import app.identity.models  # noqa: F401
 from app.core import postnummer as _postnummer  # noqa: F401
 from app.core.db import Base, UtcDateTime
-from app.core.domene import BELOP_MAKS, BELOP_MIN, KATEGORIER, STATUSER
+from app.core.domene import BELOP_MAKS, BELOP_MIN, KATEGORIER, MELDING_MAKS, STATUSER
 
 
 def _i_lista(kolonne: str, par: tuple[tuple[str, str], ...]) -> str:
@@ -72,4 +78,18 @@ class Oppdragsbilde(Base):
     bildetekst: Mapped[str] = mapped_column(String(120), nullable=False)
     bredde: Mapped[int] = mapped_column(Integer, nullable=False)
     hoyde: Mapped[int] = mapped_column(Integer, nullable=False)
+    opprettet: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+
+
+class Interesse(Base):
+    __tablename__ = "interesse"
+    __table_args__ = (
+        # Navnet settes her, fordi navnekonvensjonen for `uq` bare tar med første kolonne.
+        UniqueConstraint("oppdrag_id", "bruker_id", name="uq_interesse_oppdrag_id_bruker_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    oppdrag_id: Mapped[int] = mapped_column(ForeignKey("oppdrag.id"), nullable=False)
+    bruker_id: Mapped[int] = mapped_column(ForeignKey("bruker.id"), nullable=False, index=True)
+    melding: Mapped[str | None] = mapped_column(String(MELDING_MAKS))
     opprettet: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)

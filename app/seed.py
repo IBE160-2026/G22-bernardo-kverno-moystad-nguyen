@@ -11,6 +11,12 @@ produksjon (AD-14).
 `last_eksempeldata` (bare for test, `POST /_test/tilstand`) tømmer alle
 tabellene unntatt `postnummer` og legger inn det samme på nytt.
 
+Ola har meldt interesse for tre av Karis oppdrag (`EKSEMPELINTERESSER`, story 3.1,
+FR-12, FR-18): ett åpent, ett utgått og ett avbrutt, så «Oppdrag jeg hjelper med»
+viser «Venter på svar», «Tidspunktet er passert» og «Avbrutt». Interessene legges
+inn etter oppdragene og slettes før dem, fordi fremmednøkkelen ikke har
+`ON DELETE CASCADE` (AD-2). Oppdrag laget for hånd på testkontoene forsvinner ved ny seed.
+
 Fire av eksempeloppdragene har bilde (FR-27, story 2.7). Bildene tegnes her med
 Pillow (`tegn_bilde`), uten personer og tekst, og går gjennom
 `oppdrag/bilde.py` som en vanlig opplasting. Ingen bildefiler i repoet.
@@ -40,7 +46,7 @@ from app.core.postnummer import postnummer_tabell
 from app.identity.models import Bruker
 from app.identity.service import hash_passord, normaliser_epost
 from app.oppdrag import bilde as bildebehandling
-from app.oppdrag.models import Oppdrag, Oppdragsbilde
+from app.oppdrag.models import Interesse, Oppdrag, Oppdragsbilde
 from app.oppdrag.service import endre_status, ny_skjema_id
 
 ROT = Path(__file__).resolve().parents[1]
@@ -149,6 +155,27 @@ EKSEMPELOPPDRAG: tuple[Eksempeloppdrag, ...] = (
 )
 
 
+@dataclass(frozen=True)
+class Eksempelinteresse:
+    """En interesse i seed. `dager_siden` gir `opprettet`, mellom utleggingen og tidspunktet."""
+
+    hjelper: str  # e-posten til testbrukeren
+    tittel: str  # tittelen på eksempeloppdraget
+    melding: str | None
+    dager_siden: int
+
+
+# Bare for lokal testing (NFR-2, story 3.1). Ola har interesse for et åpent, et utgått og et
+# avbrutt oppdrag hos Kari, så alle tre situasjonene i 3.1 vises. Amir og «Mate katten i
+# helgen» har ingen interesser, så Amir kan melde interesse selv (UJ-2).
+EKSEMPELINTERESSER: tuple[Eksempelinteresse, ...] = (
+    Eksempelinteresse("ola@eksempel.no", "Raking av løv i hagen",
+                      "Jeg kan komme lørdag formiddag og har med egen rive.", 1),
+    Eksempelinteresse("ola@eksempel.no", "Bære ved opp til tredje etasje", None, 4),
+    Eksempelinteresse("ola@eksempel.no", "Lufte hunden mens jeg er bortreist", None, 2),
+)
+
+
 MOTIVER = ("sno", "matskal", "sofa", "hekk")
 
 
@@ -252,11 +279,13 @@ def legg_inn_eksempeloppdrag(db: Session) -> int:
     tid. De avbrutte legges inn som åpne og avbrytes gjennom `endre_status`
     (AD-2), slik appen gjør. De utførte går gjennom `endre_status` til
     `hjelper_valgt`, får hjelperen som `valgt_hjelper_id` og går så til `utfort`.
-    Oppdrag med `bilde` får et tegnet bilde i `oppdragsbilde` (FR-27).
+    Oppdrag med `bilde` får et tegnet bilde i `oppdragsbilde` (FR-27). Til slutt
+    legges `EKSEMPELINTERESSER` inn (story 3.1).
     """
     na = klokke.na()
     i_dag = na.astimezone(tid.OSLO).date()
     ider = _testbruker_ider(db)
+    oppdrag_ider: dict[str, int] = {}
     for nummer, eksempel in enumerate(EKSEMPELOPPDRAG):
         eier_id = ider[normaliser_epost(eksempel.eier)]
         lokal = datetime.combine(i_dag + timedelta(days=eksempel.dager), time(eksempel.klokka))
@@ -276,6 +305,7 @@ def legg_inn_eksempeloppdrag(db: Session) -> int:
         )
         db.add(oppdrag)
         db.flush()
+        oppdrag_ider[eksempel.tittel] = oppdrag.id
         if eksempel.bilde and eksempel.bildetekst:
             bilde = eksempelbilde(eksempel.bilde)
             db.add(
@@ -298,17 +328,30 @@ def legg_inn_eksempeloppdrag(db: Session) -> int:
             oppdrag.valgt_hjelper_id = ider[normaliser_epost(eksempel.utfort_av)]
             db.flush()
             endre_status(db, oppdrag.id, fra="hjelper_valgt", til="utfort", oppdragsgiver_id=eier_id)
+    for interesse in EKSEMPELINTERESSER:
+        db.add(
+            Interesse(
+                oppdrag_id=oppdrag_ider[interesse.tittel],
+                bruker_id=ider[normaliser_epost(interesse.hjelper)],
+                melding=interesse.melding,
+                opprettet=na - timedelta(days=interesse.dager_siden),
+            )
+        )
+    db.flush()
     return len(EKSEMPELOPPDRAG)
 
 
 def bytt_ut_eksempeloppdrag(db: Session) -> int:
     """Sletter testbrukernes oppdrag og legger inn `EKSEMPELOPPDRAG` på nytt. Committer ikke.
 
-    Andre brukeres oppdrag røres ikke (invarianten fra story 1.5). Bildene slettes
-    eksplisitt før oppdragene, fordi fremmednøkkelen ikke har `ON DELETE CASCADE` (AD-2).
+    Andre brukeres oppdrag og interessene for dem røres ikke (invarianten fra story 1.5).
+    Interessene og bildene til testbrukernes oppdrag slettes eksplisitt før oppdragene,
+    fordi fremmednøklene ikke har `ON DELETE CASCADE` (AD-2, story 3.1). Oppdrag som er
+    laget for hånd på testkontoene, forsvinner derfor også.
     """
     ider = list(_testbruker_ider(db).values())
     egne = select(Oppdrag.id).where(Oppdrag.oppdragsgiver_id.in_(ider))
+    db.execute(delete(Interesse).where(Interesse.oppdrag_id.in_(egne)))
     db.execute(delete(Oppdragsbilde).where(Oppdragsbilde.oppdrag_id.in_(egne)))
     db.execute(delete(Oppdrag).where(Oppdrag.oppdragsgiver_id.in_(ider)))
     return legg_inn_eksempeloppdrag(db)

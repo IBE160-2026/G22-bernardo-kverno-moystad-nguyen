@@ -22,12 +22,19 @@
   og konto i 4.5). `hent_bilde` gir én av JPEG-ene etter tilgangsregelen i FR-9.
 - `avbryt_oppdrag` (FR-7): `endre_status` fra `apen` eller `hjelper_valgt`.
 - `endre_status`: eneste sted `oppdrag.status` endres (AD-2). Én betinget
-  `UPDATE` som også øker `versjon`.
+  `UPDATE` som også øker `versjon`. Endres 0 rader, avgjør `_avvis` om det er
+  `FinnesIkke`, «Tidspunktet er passert.» eller `Konflikt`.
+- `meld_interesse` og `trekk_interesse` (FR-12, FR-13, AD-2): en betinget `UPDATE`
+  av `versjon` først, så settes interessen inn (SAVEPOINT) eller slettes.
+  `har_interesse` og `interessevalg` gir det detaljene viser nederst.
+- `hjelper_med` (FR-18): radene i «Oppdrag jeg hjelper med», med én situasjon per
+  oppdrag fra `situasjon_hjelper`.
 - `hent_for_visning`: det malene får vite om et oppdrag, etter tilgangsregelen
   i FR-9, med `BildeInfo` når oppdraget har bilde. Aldri telefon, e-post eller
   fødselsdato (AD-16), og aldri binærdata.
 - `utgatt`: eneste definisjon av «tidspunktet er passert» (FR-8, AD-3). Brukes
-  av `endre_status`, `ledige_oppdrag` og `merker_lagt_ut`.
+  av `endre_status`, `meld_interesse`, `trekk_interesse`, `interessevalg`,
+  `situasjon_hjelper`, `ledige_oppdrag` og `merker_lagt_ut`.
 - `lagt_ut_av`: radene i «Mine oppdrag» med merkene fra `merker_lagt_ut`, og
   `antall_trenger_handling`: menykroken, som teller radene med minst ett merke
   (FR-8, FR-18, NFR-11, AD-3). Ingenting av dette lagres.
@@ -63,7 +70,7 @@ from app.oppdrag.bilde import (
     SKRIV_BILDETEKST,
     Bilde,
 )
-from app.oppdrag.models import Oppdrag, Oppdragsbilde
+from app.oppdrag.models import Interesse, Oppdrag, Oppdragsbilde
 
 # Feiltekstene står ordrett i EXPERIENCE.md § Feiltekster ved felt (FR-5).
 SKRIV_BESKRIVELSE = "Skriv hva du trenger hjelp til."
@@ -79,6 +86,9 @@ KONFLIKT = "Oppdraget er endret. Last siden på nytt."
 VELG_BILDET_PA_NYTT = "Velg bildet på nytt."
 # Handlingsmerket på egne utgåtte oppdrag, ordrett fra FR-18 (EXPERIENCE.md § Merker).
 TIDSPUNKTET_ER_PASSERT = "Tidspunktet er passert"
+# Feilmeldingen når en handling krever at tidspunktet ikke er passert (FR-8, FR-13,
+# FR-15, story 3.1). Uten «Last siden på nytt», fordi en ny lasting ikke hjelper.
+PASSERT = "Tidspunktet er passert."
 
 TILBUD = frozenset({"belop", "uten"})
 
@@ -96,6 +106,11 @@ OVERGANGER: frozenset[tuple[str, str]] = frozenset(
 
 def beskrivelse_for_lang(antall: int) -> str:
     return f"Beskrivelsen kan ha høyst {domene.BESKRIVELSE_MAKS} tegn. Nå har den {antall}."
+
+
+def melding_for_lang(antall: int) -> str:
+    """Feiltekst ved meldingen (FR-12, EXPERIENCE.md § Feiltekster ved felt)."""
+    return f"Teksten kan ha høyst {domene.MELDING_MAKS} tegn. Nå har den {antall}."
 
 
 def detaljer_url(oppdrag_id: int) -> str:
@@ -126,6 +141,46 @@ def ny_skjema_id() -> str:
 # ---------- status (AD-2) ----------
 
 
+def _avvis(
+    db: Session,
+    oppdrag_id: int,
+    *,
+    na: datetime,
+    eier_id: int | None = None,
+    bruker_id: int | None = None,
+    ikke_passert: bool = False,
+) -> Exception:
+    """Hvorfor en betinget `UPDATE` endret 0 rader: lesingen etter (AD-2).
+
+    Gir unntaket, som kalleren kaster:
+    - `FinnesIkke` når raden mangler, når `eier_id` er gitt og ikke er eieren, eller når
+      status ikke er `apen` og `bruker_id` verken er eier eller valgt hjelper (FR-9). En
+      303 til detaljer brukeren ikke kan se, ville gitt 404 og latt feilmeldingen ligge.
+    - `Konflikt(PASSERT)` når `ikke_passert` er sann, status er `apen` og tidspunktet er
+      passert regnet fra `na` (FR-8, FR-13).
+    - Ellers `Konflikt(KONFLIKT)`: noen har endret raden, eller handlingen er avvist
+      (eget oppdrag, interesse finnes fra før), «bare første teller» (UJ-1).
+    """
+    rad = db.execute(
+        select(
+            Oppdrag.oppdragsgiver_id, Oppdrag.valgt_hjelper_id, Oppdrag.status, Oppdrag.tidspunkt
+        ).where(Oppdrag.id == oppdrag_id)
+    ).first()
+    if rad is None:
+        return FinnesIkke()
+    if eier_id is not None and rad.oppdragsgiver_id != eier_id:
+        return FinnesIkke()
+    if (
+        bruker_id is not None
+        and rad.status != "apen"
+        and bruker_id not in (rad.oppdragsgiver_id, rad.valgt_hjelper_id)
+    ):
+        return FinnesIkke()
+    if ikke_passert and rad.status == "apen" and utgatt(rad.tidspunkt, na=na):
+        return Konflikt(PASSERT, detaljer_url(oppdrag_id))
+    return Konflikt(KONFLIKT, detaljer_url(oppdrag_id))
+
+
 def endre_status(
     db: Session,
     oppdrag_id: int,
@@ -139,9 +194,10 @@ def endre_status(
 
     `WHERE` har `id`, `status IN fra`, eier når `oppdragsgiver_id` er gitt, og
     `NOT utgatt(tidspunkt)` når `ikke_passert` er sann. En overgang som ikke står i
-    `OVERGANGER`, gir `ValueError`. Endres ingen rad, leses raden på nytt:
-    finnes den ikke, eller har den en annen eier, gir det `FinnesIkke`. Ellers
-    har noen endret den, og det gir `Konflikt`.
+    `OVERGANGER`, gir `ValueError`. Endres ingen rad, avgjør `_avvis`: finnes den
+    ikke, eller har den en annen eier, gir det `FinnesIkke`. Er den åpen og
+    tidspunktet passert (bare med `ikke_passert`), gir det `Konflikt` med «Tidspunktet
+    er passert.» (story 3.1). Ellers har noen endret den, og det gir `Konflikt`.
     """
     fra_ = (fra,) if isinstance(fra, str) else tuple(fra)
     if not fra_:
@@ -150,11 +206,12 @@ def endre_status(
         if (status, til) not in OVERGANGER:
             raise ValueError(f"Ulovlig statusovergang: {status} → {til}")
 
+    na = klokke.na()
     vilkar = [Oppdrag.id == oppdrag_id, Oppdrag.status.in_(fra_)]
     if oppdragsgiver_id is not None:
         vilkar.append(Oppdrag.oppdragsgiver_id == oppdragsgiver_id)
     if ikke_passert:
-        vilkar.append(ikke_utgatt())
+        vilkar.append(ikke_utgatt(na))
     resultat = db.execute(
         update(Oppdrag)
         .where(*vilkar)
@@ -163,11 +220,132 @@ def endre_status(
     )
     if resultat.rowcount == 1:
         return
+    raise _avvis(db, oppdrag_id, na=na, eier_id=oppdragsgiver_id, ikke_passert=ikke_passert)
 
-    eier = db.scalar(select(Oppdrag.oppdragsgiver_id).where(Oppdrag.id == oppdrag_id))
-    if eier is None or (oppdragsgiver_id is not None and eier != oppdragsgiver_id):
-        raise FinnesIkke
-    raise Konflikt(KONFLIKT, detaljer_url(oppdrag_id))
+
+# ---------- interesse (FR-12, FR-13, AD-2) ----------
+
+
+def har_interesse(db: Session, oppdrag_id: int, bruker_id: int) -> bool:
+    """Om brukeren har meldt interesse for oppdraget (FR-12)."""
+    return (
+        db.scalar(
+            select(Interesse.id).where(
+                Interesse.oppdrag_id == oppdrag_id, Interesse.bruker_id == bruker_id
+            )
+        )
+        is not None
+    )
+
+
+def _kan_meldes(oppdrag_id: int, bruker_id: int, na: datetime) -> list[ColumnElement[bool]]:
+    """Vilkårene i `WHERE` for å melde interesse: åpen, ikke passert, ikke eget (FR-8, FR-12)."""
+    return [
+        Oppdrag.id == oppdrag_id,
+        Oppdrag.status == "apen",
+        Oppdrag.oppdragsgiver_id != bruker_id,
+        ikke_utgatt(na),
+    ]
+
+
+def meld_interesse(
+    db: Session, oppdrag_id: int, *, bruker_id: int, melding: str | None
+) -> None:
+    """Melder interesse for et åpent oppdrag som ikke er passert (FR-12, NFR-5, AD-2, AD-10).
+
+    Meldingen trimmes og NFC-normaliseres før den telles, og en tom melding lagres
+    som `NULL`. Over `MELDING_MAKS` tegn sjekkes de samme vilkårene uten å skrive, og
+    om interessen finnes fra før, så 404 og `Konflikt` går foran 422 (`RegelBrudd`),
+    som i `rediger_oppdrag`.
+
+    Så kommer én betinget `UPDATE` av `versjon`, første skriving i transaksjonen, med
+    id, status `apen`, en annen eier og `NOT utgatt` i `WHERE`. Endres 0 rader, gir
+    `_avvis` `FinnesIkke`, «Tidspunktet er passert.» eller `Konflikt`. Etter den settes
+    interessen inn i `begin_nested()`. En interesse som finnes fra før (dobbeltklikk,
+    to faner, samtidige forespørsler), bryter unik-constrainten og gir `Konflikt`, og
+    ruta ruller tilbake `versjon`. «database is locked» i SQLite gir også `Konflikt`.
+    """
+    url = detaljer_url(oppdrag_id)
+    na = klokke.na()
+    tekst = domene.normaliser_tekst(melding)
+    with laas_gir_konflikt(KONFLIKT, url):
+        if len(tekst) > domene.MELDING_MAKS:
+            apent = db.scalar(select(Oppdrag.id).where(*_kan_meldes(oppdrag_id, bruker_id, na)))
+            if apent is None:
+                raise _avvis(db, oppdrag_id, na=na, bruker_id=bruker_id, ikke_passert=True)
+            if har_interesse(db, oppdrag_id, bruker_id):
+                raise Konflikt(KONFLIKT, url)
+            raise RegelBrudd([("melding", melding_for_lang(len(tekst)))])
+
+        resultat = db.execute(
+            update(Oppdrag)
+            .where(*_kan_meldes(oppdrag_id, bruker_id, na))
+            .values(versjon=Oppdrag.versjon + 1)
+            .execution_options(synchronize_session="fetch")
+        )
+        if resultat.rowcount != 1:
+            raise _avvis(db, oppdrag_id, na=na, bruker_id=bruker_id, ikke_passert=True)
+        try:
+            with db.begin_nested():
+                db.add(
+                    Interesse(
+                        oppdrag_id=oppdrag_id,
+                        bruker_id=bruker_id,
+                        melding=tekst or None,
+                        opprettet=na,
+                    )
+                )
+                db.flush()
+        except IntegrityError:
+            raise Konflikt(KONFLIKT, url) from None
+
+
+def trekk_interesse(db: Session, oppdrag_id: int, *, bruker_id: int) -> None:
+    """Trekker interessen mens oppdraget er åpent og ikke passert (FR-13, NFR-5, AD-2).
+
+    Den samme betingede `UPDATE`-en som `meld_interesse`, uten eiervilkåret, og så
+    `DELETE` av brukerens interesse. Endrer `UPDATE`-en 0 rader, gir `_avvis` svaret,
+    så et passert tidspunkt gir «Tidspunktet er passert.», og interessen beholdes.
+    Slettes ingen rad (to trykk, ingen interesse), gir det `Konflikt`, og ruta ruller
+    tilbake `versjon`. Etterpå kan brukeren melde interesse på nytt, og det gir en ny
+    rad med ny `opprettet` (FR-13).
+    """
+    url = detaljer_url(oppdrag_id)
+    na = klokke.na()
+    with laas_gir_konflikt(KONFLIKT, url):
+        resultat = db.execute(
+            update(Oppdrag)
+            .where(Oppdrag.id == oppdrag_id, Oppdrag.status == "apen", ikke_utgatt(na))
+            .values(versjon=Oppdrag.versjon + 1)
+            .execution_options(synchronize_session="fetch")
+        )
+        if resultat.rowcount != 1:
+            raise _avvis(db, oppdrag_id, na=na, bruker_id=bruker_id, ikke_passert=True)
+        slettet = db.execute(
+            delete(Interesse).where(
+                Interesse.oppdrag_id == oppdrag_id, Interesse.bruker_id == bruker_id
+            )
+        )
+        if slettet.rowcount != 1:
+            raise Konflikt(KONFLIKT, url)
+
+
+def interessevalg(
+    oppdrag: OppdragVisning, har_interesse: bool, *, na: datetime
+) -> str | None:
+    """Hva detaljene viser nederst for en annen enn oppdragsgiveren (FR-8, FR-12, FR-13, AD-3).
+
+    - `"meld"`: skjemaet «Melding til …» med «Meld interesse» (åpent, ikke passert).
+    - `"meldt"`: «Du har meldt interesse. …» med «Trekk interessen».
+    - `"passert"`: «Tidspunktet er passert.», uten skjema og knapper, både for den
+      interesserte og for andre (FR-8, FR-13).
+    - `None`: oppdragsgiveren (ingen interesseblokk), og status som ikke er Åpen.
+    """
+    if oppdrag.er_eier or oppdrag.status != "apen":
+        return None
+    if utgatt(oppdrag.tidspunkt, na=na):
+        return "passert"
+    return "meldt" if har_interesse else "meld"
 
 
 # ---------- legge ut (FR-5) ----------
@@ -803,6 +981,98 @@ def lagt_ut_av(db: Session, bruker_id: int) -> list[OppdragRad]:
         )
         for rad in rader
     ]
+
+
+# Situasjonene i «Oppdrag jeg hjelper med», ordrett fra FR-18 (EXPERIENCE.md § Mine oppdrag).
+VENTER_PA_SVAR = "Venter på svar"
+SITUASJON_PASSERT = "Tidspunktet er passert"
+IKKE_VALGT = "Ikke valgt"
+AVBRUTT = "Avbrutt"
+# Situasjonene der raden kan åpnes (FR-9). De andre viser «bare tittel og status».
+SITUASJONER_MED_LENKE = frozenset({VENTER_PA_SVAR, SITUASJON_PASSERT})
+
+
+@dataclass(frozen=True)
+class HjelperRad:
+    """En rad i «Oppdrag jeg hjelper med» (FR-18). Ingen personfelt (AD-16).
+
+    `situasjon` er fra `situasjon_hjelper`, og `lenke` sier om raden kan åpnes.
+    """
+
+    id: int
+    tittel: str
+    status: str
+    tidspunkt: datetime
+    situasjon: str
+    lenke: bool
+
+    @property
+    def situasjon_synlig(self) -> bool:
+        """Når situasjonen er lik statusen («Avbrutt»), vises bare statusmerket (EXPERIENCE.md)."""
+        return self.situasjon != domene.status_tekst(self.status)
+
+
+def situasjon_hjelper(
+    status: str,
+    tidspunkt: datetime,
+    valgt_hjelper_id: int | None,
+    bruker_id: int,
+    *,
+    na: datetime,
+) -> str:
+    """Brukerens situasjon når hen har meldt interesse, beregnet ved lesing (FR-18, AD-3).
+
+    De fire radene for «Har interesse» i FR-18:
+    - Åpen, ikke passert: «Venter på svar».
+    - Åpen, passert (FR-8): «Tidspunktet er passert».
+    - En annen valgt hjelper (Hjelper valgt, Utført eller Avbrutt): «Ikke valgt».
+    - Avbrutt uten valgt hjelper: «Avbrutt».
+
+    Er brukeren selv valgt hjelper, gir det `ValueError` til story 3.3 legger til de
+    radene. Det samme gjelder en status uten rad i tabellen.
+    """
+    if valgt_hjelper_id is not None and valgt_hjelper_id == bruker_id:
+        raise ValueError("Situasjonene for valgt hjelper kommer i story 3.3.")
+    if status == "apen":
+        return SITUASJON_PASSERT if utgatt(tidspunkt, na=na) else VENTER_PA_SVAR
+    if valgt_hjelper_id is not None and status in ("hjelper_valgt", "utfort", "avbrutt"):
+        return IKKE_VALGT
+    if status == "avbrutt":
+        return AVBRUTT
+    raise ValueError(f"Ingen situasjon for status {status!r} uten valgt hjelper.")
+
+
+def hjelper_med(db: Session, bruker_id: int) -> list[HjelperRad]:
+    """Oppdragene brukeren har meldt interesse for, med én situasjon hver (FR-18, AD-3).
+
+    Sortert som `lagt_ut_av`: tidspunkt, så når oppdraget ble lagt ut, så id. Gruppene
+    kommer i story 3.5. `klokke.na()` leses én gang.
+    """
+    na = klokke.na()
+    rader = db.execute(
+        select(
+            Oppdrag.id, Oppdrag.tittel, Oppdrag.status, Oppdrag.tidspunkt, Oppdrag.valgt_hjelper_id
+        )
+        .join(Interesse, Interesse.oppdrag_id == Oppdrag.id)
+        .where(Interesse.bruker_id == bruker_id)
+        .order_by(Oppdrag.tidspunkt, Oppdrag.opprettet, Oppdrag.id)
+    ).all()
+    ut = []
+    for rad in rader:
+        situasjon = situasjon_hjelper(
+            rad.status, rad.tidspunkt, rad.valgt_hjelper_id, bruker_id, na=na
+        )
+        ut.append(
+            HjelperRad(
+                id=rad.id,
+                tittel=rad.tittel,
+                status=rad.status,
+                tidspunkt=rad.tidspunkt,
+                situasjon=situasjon,
+                lenke=situasjon in SITUASJONER_MED_LENKE,
+            )
+        )
+    return ut
 
 
 def antall_trenger_handling(db: Session, bruker_id: int) -> int:

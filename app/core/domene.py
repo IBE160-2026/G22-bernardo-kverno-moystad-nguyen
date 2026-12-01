@@ -4,7 +4,8 @@
   Database, URL-er og skjemaverdier bruker koden. Bare `kategori_tekst` (og
   Jinja-filteret med samme navn) gir teksten.
 - `STATUSER`: statusene fra AD-2 som `(kode, tekst)`.
-- Grensene for tittel og beskrivelse (FR-5). Andre grenser ligger i eier-slicen.
+- Grensene for tittel og beskrivelse (FR-5), og for meldinger, kommentarer og «om meg»
+  (`MELDING_MAKS`, FR-12, FR-20, FR-22). Andre grenser ligger i eier-slicen.
 - `normaliser_tekst`: tekst fra brukere trimmes og NFC-normaliseres før `len()`.
 - `kr`: beløp som «1 000 kr» eller «Uten betaling» (EXPERIENCE.md § Formater).
 - `Erfaring`: fullførte oppdrag som hjelper og vurderinger, som oppdragsgiverblokken,
@@ -40,6 +41,8 @@ TITTEL_MIN = 3
 TITTEL_MAKS = 80
 BESKRIVELSE_MIN = 10
 BESKRIVELSE_MAKS = 1000
+# Melding til oppdragsgiveren (FR-12), og senere kommentar (FR-20) og «om meg» (FR-22).
+MELDING_MAKS = 500
 
 BELOP_MIN = 1
 BELOP_MAKS = 10_000

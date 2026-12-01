@@ -49,8 +49,12 @@ def menyvalg(html: str, variant: str) -> list[tuple[str, str | None, str]]:
     [("/", "/"), ("/mine-oppdrag", "/mine-oppdrag"), ("/profil", "/profil")],
 )
 def test_meny_med_aktivt_valg(kari_klient: TestClient, sti: str, aktiv: str) -> None:
-    """NFR-11: Oppdrag · Mine oppdrag · Profil i fast rekkefølge, aktivt valg med aria-current."""
+    """NFR-11: Oppdrag · Mine oppdrag · Profil i fast rekkefølge, aktivt valg med aria-current.
+
+    På «Mine oppdrag» har den aktive fanen `"page"` og menyvalget `"true"` (story 3.1, UX-DR23).
+    """
     html = kari_klient.get(sti).text
+    forventet = "true" if sti == "/mine-oppdrag" else "page"
     for variant in ("topp", "bunn"):
         valg = menyvalg(html, variant)
         assert [(h, t) for h, _, t in valg] == [
@@ -58,8 +62,8 @@ def test_meny_med_aktivt_valg(kari_klient: TestClient, sti: str, aktiv: str) -> 
             ("/mine-oppdrag", "Mine oppdrag"),
             ("/profil", "Profil"),
         ]
-        assert [h for h, c, _ in valg if c == "page"] == [aktiv]
-        assert all(c in (None, "page") for _, c, _ in valg)
+        assert [h for h, c, _ in valg if c is not None] == [aktiv]
+        assert [c for h, c, _ in valg if h == aktiv] == [forventet]
 
 
 def test_logoen_er_lenke_til_oversikten(kari_klient: TestClient) -> None:
@@ -92,11 +96,12 @@ def test_oversikten_bruker_brukerens_postnummer(klient, lag_bruker, logg_inn_som
 
 
 def test_mine_oppdrag_har_tomtilstand(kari_klient: TestClient) -> None:
-    """FR-18, UX-DR21: uten oppdrag vises h2 og tomtilstanden med lenken «Legg ut oppdrag»."""
+    """FR-18, UX-DR21, UX-DR23: uten oppdrag vises fanene og tomtilstanden med lenken «Legg ut oppdrag»."""
     svar = kari_klient.get("/mine-oppdrag")
     assert "<title>Mine oppdrag: Oppdrag jeg har lagt ut – Nabolagshelten</title>" in svar.text
     assert "<h1>Mine oppdrag</h1>" in svar.text
-    assert "<h2>Oppdrag jeg har lagt ut</h2>" in svar.text
+    assert "<h2>" not in svar.text  # fanene har ingen h2 (gruppene blir h2 i 3.5)
+    assert '<nav class="faner" aria-label="Mine oppdrag">' in svar.text
     assert "Du har ikke lagt ut noen oppdrag." in svar.text
     assert re.search(r'<a class="[^"]*" href="/oppdrag/ny">Legg ut oppdrag</a>', svar.text)
     assert "listerad" not in svar.text
@@ -138,6 +143,8 @@ def test_ingen_lenker_til_funksjoner_som_ikke_finnes(
     assert ("Legg ut oppdrag" in html) is legg_ut
     hrefs = set(re.findall(r'href="([^"#]+)"', html))
     tillatt = {"/", "/mine-oppdrag", "/profil", "/static/css/app.css", "/static/favicon.svg"}
+    if sti == "/mine-oppdrag":  # fanene (story 3.1)
+        tillatt |= {"/mine-oppdrag?fane=lagt-ut", "/mine-oppdrag?fane=hjelper"}
     if legg_ut:
         tillatt.add("/oppdrag/ny")
     if har_filter:

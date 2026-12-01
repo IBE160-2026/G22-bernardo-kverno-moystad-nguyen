@@ -63,7 +63,7 @@ def test_avbryte_fra_detaljene(som, db: Session, make) -> None:
     assert "autofocus" in kvittering
     assert "<span>Oppdraget er avbrutt.</span>" in html
     assert html.count("autofocus") == 1
-    assert '<span class="skjult-tekst">Status: </span>Avbrutt</span>' in html
+    assert '<span class="skjult-tekst">Status: </span>Avbrutt<span class="skjult-tekst">.</span></span>' in html
     for fravaer in ("Rediger", "Avbryt oppdrag", "Endre tidspunkt", "<dialog"):
         assert fravaer not in html, fravaer
 

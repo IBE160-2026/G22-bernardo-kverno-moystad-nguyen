@@ -10,7 +10,13 @@
    oppdrag». «Avbryt oppdrag» er en lenke til bekreftelsessiden, som dialog.js åpner som
    `<dialog>` fra `bekreft_dialog`. Knappene for Hjelper valgt kommer i Epic 3.
    Bildet (story 2.7, FR-27) står etter `meldinger()`, så kvitteringen står rett under `h1`,
-   med bildeteksten som `alt`, `width` og `height`, og uten lenke. Uten bilde: ingenting. #}
+   med bildeteksten som `alt`, `width` og `height`, og uten lenke. Uten bilde: ingenting.
+   Interesseblokken (story 3.1, FR-12, FR-13, UX-DR25) står etter «Lagt ut av …», etter
+   `interessevalg` fra ruta: «meld» gir skjemaet med «Melding til {navn} (valgfritt)», telleren
+   (`data-maks` uten `maxlength`, skjema.js) og «Meld interesse» (primær). Skjemaet har bare
+   `csrf_token` og `melding` (AD-7). «meldt» gir teksten (fokusmål `interesse` etter «Meld
+   interesse») og «Trekk interessen» som `<button class="tekstknapp">` i et eget POST-skjema med
+   bare `csrf_token`, uten dialog. «passert» gir «Tidspunktet er passert.» uten skjema. #}
 {% block innhold %}
 <div class="lesebredde">
   <a class="tekstknapp" href="{{ tilbake_url }}">Tilbake</a>
@@ -59,6 +65,34 @@
     <h2 class="oppdragsgiver__overskrift" id="oppdragsgiver-overskrift">Lagt ut av {{ oppdragsgiver.visningsnavn }}</h2>
     {{ m.brukerkort(oppdragsgiver, erfaring) }}
   </section>
+  {% endif %}
+  {% if interessevalg == "meld" %}
+  <form class="interesse" method="post" action="{{ url_for('oppdrag.meld_interesse', id=oppdrag.id) }}" novalidate>
+    {{ m.csrf_felt() }}
+    <div class="felt">
+      <label for="melding">Melding til {{ oppdragsgiver.visningsnavn }} (valgfritt)</label>
+      <textarea id="melding" name="melding" rows="4" autocomplete="off" data-maks="{{ melding_maks }}" data-teller="melding-teller" data-varsel="melding-varsel"
+        {%- if feltfeil.get("melding") %} aria-invalid="true" aria-describedby="melding-teller melding-feil"{% else %} aria-describedby="melding-teller"{% endif %}>{{ melding }}</textarea>
+      <p class="teller" id="melding-teller">{{ melding_antall }} av {{ melding_maks }} tegn</p>
+      <p class="skjult-tekst" id="melding-varsel" aria-live="polite"></p>
+      {{ m.feltfeil("melding-feil", feltfeil.get("melding")) }}
+    </div>
+    <div class="interesse__knapper">
+      <button class="knapp knapp--primar" type="submit">Meld interesse</button>
+    </div>
+  </form>
+  {% elif interessevalg == "meldt" %}
+  <div class="interesse">
+    <p class="interesse__tekst" id="interesse" tabindex="-1"{% if fokusmal == "interesse" %} autofocus{% endif %}>Du har meldt interesse. Under Mine oppdrag ser du om {{ oppdragsgiver.visningsnavn }} har valgt deg.</p>
+    <form method="post" action="{{ url_for('oppdrag.trekk_interesse', id=oppdrag.id) }}">
+      {{ m.csrf_felt() }}
+      <button class="tekstknapp" type="submit">Trekk interessen</button>
+    </form>
+  </div>
+  {% elif interessevalg == "passert" %}
+  <div class="interesse">
+    <p class="interesse__tekst">Tidspunktet er passert.</p>
+  </div>
   {% endif %}
 </div>
 {% endblock %}

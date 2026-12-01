@@ -2,7 +2,8 @@
 
 Én betinget `UPDATE` som endrer status og øker `versjon`. De tre utfallene:
 endret, `FinnesIkke` (finnes ikke eller feil eier) og `Konflikt` (noen andre
-har endret raden, eller tidspunktet er passert). Ulovlige overganger gir
+har endret raden, eller tidspunktet er passert). Fra story 3.1 skiller `_avvis` et
+passert tidspunkt («Tidspunktet er passert.») fra en endret rad. Ulovlige overganger gir
 `ValueError` før databasen røres.
 """
 
@@ -15,7 +16,7 @@ from sqlalchemy import select
 
 from app.core.feil import FinnesIkke, Konflikt
 from app.oppdrag.models import Oppdrag
-from app.oppdrag.service import KONFLIKT, OVERGANGER, detaljer_url, endre_status
+from app.oppdrag.service import KONFLIKT, OVERGANGER, PASSERT, detaljer_url, endre_status
 
 T0 = datetime(2026, 11, 24, 12, 0, tzinfo=timezone.utc)
 
@@ -78,11 +79,34 @@ def test_endret_av_andre_gir_konflikt(db, lag_oppdrag) -> None:
 
 @pytest.mark.parametrize("tidspunkt", [T0, T0 - timedelta(days=1)], ids=["lik-naa", "passert"])
 def test_passert_tidspunkt_gir_konflikt(db, lag_oppdrag, tidspunkt: datetime) -> None:
-    """AD-2: `tidspunkt > nå` står i WHERE når handlingen krever at det ikke er passert."""
+    """AD-2, FR-8: `tidspunkt > nå` står i WHERE når handlingen krever at det ikke er passert.
+
+    Feilmeldingen er «Tidspunktet er passert.», uten «Last siden på nytt» (story 3.1, det
+    utsatte punktet fra 2.1).
+    """
     oppdrag = lag_oppdrag(tidspunkt=tidspunkt)
-    with pytest.raises(Konflikt):
+    with pytest.raises(Konflikt) as konflikt:
         endre_status(db, oppdrag.id, fra="apen", til="avbrutt", ikke_passert=True)
+    assert konflikt.value.melding == PASSERT == "Tidspunktet er passert."
+    assert konflikt.value.til_url == detaljer_url(oppdrag.id)
     assert les(db, oppdrag.id) == ("apen", 1)
+
+
+def test_passert_uten_ikke_passert_gir_vanlig_konflikt(db, lag_oppdrag) -> None:
+    """Invariant 2.5 (T-6): uten `ikke_passert` gir en endret status samme tekst som før, også når
+    tidspunktet er passert."""
+    oppdrag = lag_oppdrag(tidspunkt=T0 - timedelta(days=1))
+    with pytest.raises(Konflikt) as konflikt:
+        endre_status(db, oppdrag.id, fra="hjelper_valgt", til="avbrutt")
+    assert konflikt.value.melding == KONFLIKT
+
+
+def test_endret_status_og_passert_gir_vanlig_konflikt(db, lag_oppdrag) -> None:
+    """Med `ikke_passert` gir et oppdrag som ikke lenger er åpent, `Konflikt(KONFLIKT)`, ikke «passert»."""
+    oppdrag = lag_oppdrag(tidspunkt=T0 - timedelta(days=1), status="avbrutt")
+    with pytest.raises(Konflikt) as konflikt:
+        endre_status(db, oppdrag.id, fra="apen", til="hjelper_valgt", ikke_passert=True)
+    assert konflikt.value.melding == KONFLIKT
 
 
 @pytest.mark.parametrize(

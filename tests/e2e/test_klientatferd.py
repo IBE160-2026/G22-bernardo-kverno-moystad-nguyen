@@ -18,6 +18,10 @@ vises når en fil er valgt, innsending mens skaleringen pågår, og bilde uten J
 story 2.7 (FR-27, AR-28, AD-18, SM-5, NFR-7, UX-DR33).
 Utløpt innlogging mens «Nytt oppdrag» er utfylt, med og uten JS, kom med story 2.6
 (FR-2, FR-3, AD-7, SM-5, NFR-6, NFR-7).
+Telleren i «Melding til …», fokus på teksten etter «Meld interesse» og på kvitteringen etter
+«Trekk interessen» (med og uten JS), `aria-disabled` under sending og fanene i «Mine oppdrag»
+med tastatur og tilbakeknappen kom med story 3.1 (FR-12, FR-13, FR-18, NFR-5, NFR-7, AR-28,
+UX-DR23, UX-DR27, UX-DR28).
 """
 
 from __future__ import annotations
@@ -758,8 +762,9 @@ def test_klikk_pa_radflaten_apner_detaljene(page: Page, bredde: int) -> None:
     expect(lenke).to_have_accessible_name("Bære ved opp til tredje etasje")
     expect(lenke).to_have_accessible_description(
         # Skjult tekst er absolutt plassert, så navneberegningen legger mellomrom rundt den
-        # («passert .»). Det endrer ikke opplesningen.
-        re.compile(r"^Status:\s*Åpen\s*Må gjøres:\s*Tidspunktet er passert\s*\.\s*Søndag 22\. nov\. kl\. 10:00$")
+        # («passert .»). Det endrer ikke opplesningen. Statusmerket slutter med skjult «.»
+        # (story 3.1), så skjermleseren leser «Status: Åpen. Må gjøres: …».
+        re.compile(r"^Status:\s*Åpen\s*\.\s*Må gjøres:\s*Tidspunktet er passert\s*\.\s*Søndag 22\. nov\. kl\. 10:00$")
     )
     # Musa trykker midt på tidspunktet og midt på pila. Lenkens ::after ligger over tidspunktet,
     # og pila har pointer-events: none, så lenken får begge klikkene.
@@ -1253,3 +1258,101 @@ def test_utlopt_innlogging_uten_js(browser, browser_context_args: dict, antall_o
     finally:
         kontekst.close()
     assert antall_oppdrag(TITTEL_UTLOPT) == 1
+
+
+# ---------- interesse og faner (story 3.1: FR-12, FR-13, FR-18, NFR-7, AR-28, UX-DR23) ----------
+
+SOFA = "Flytte sofa ned i kjelleren"
+RAKING = "Raking av løv i hagen"
+MELDT = "Du har meldt interesse. Under Mine oppdrag ser du om Nora Berg har valgt deg."
+
+
+def _sofa(side: Page) -> None:
+    _logg_inn(side, AMIR)
+    side.get_by_role("link", name=SOFA).click()
+    expect(side.get_by_role("heading", level=1)).to_have_text(SOFA)
+
+
+def test_telleren_i_meldingen(page: Page) -> None:
+    """FR-12, AD-10, UX-DR13: «0 av 500 tegn», «e» + kombinerende akutt teller 1, og varselet får tekst
+    bare ved grensen."""
+    _sofa(page)
+    felt = page.get_by_label("Melding til Nora Berg (valgfritt)")
+    teller = page.locator("#melding-teller")
+    varsel = page.locator("#melding-varsel")
+    expect(teller).to_have_text("0 av 500 tegn")
+    expect(felt).to_have_accessible_description("0 av 500 tegn")
+    felt.fill("  é  ")
+    expect(teller).to_have_text("1 av 500 tegn")
+    expect(varsel).to_have_text("")
+    felt.fill("a" * 500)
+    expect(teller).to_have_text("500 av 500 tegn")
+    expect(varsel).to_have_text("500 av 500 tegn")
+    felt.fill("a" * 501)
+    expect(teller).to_have_text("501 av 500 tegn")
+
+
+@pytest.mark.parametrize("js", [True, False], ids=["med-js", "uten-js"])
+def test_fokus_etter_meld_og_trekk(browser, browser_context_args: dict, js: bool) -> None:
+    """FR-12, FR-13, UX-DR27, AR-28: etter «Meld interesse» har teksten fokus, og etter «Trekk
+    interessen» har kvitteringen fokus. Det samme uten JS (`autofocus`)."""
+    kontekst = browser.new_context(**browser_context_args, java_script_enabled=js, viewport=MOBIL)
+    try:
+        side = kontekst.new_page()
+        _sofa(side)
+        side.get_by_label("Melding til Nora Berg (valgfritt)").fill("Jeg kan komme etter jobb.")
+        side.get_by_role("button", name="Meld interesse").click()
+        tekst = side.locator("#interesse")
+        expect(tekst).to_have_text(MELDT)
+        expect(tekst).to_be_focused()
+        expect(side.get_by_role("button", name="Meld interesse")).to_have_count(0)
+        side.get_by_role("button", name="Trekk interessen").click()
+        kvittering = side.locator("#kvittering")
+        expect(kvittering).to_contain_text("Interessen din er trukket.")
+        expect(kvittering).to_be_focused()
+        expect(side.get_by_label("Melding til Nora Berg (valgfritt)")).to_have_value("")
+    finally:
+        kontekst.close()
+
+
+def test_meld_interesse_far_aria_disabled_under_sending(page: Page) -> None:
+    """UX-DR28, NFR-5: knappen får `aria-disabled` når skjemaet sendes, og et nytt trykk stoppes."""
+    _sofa(page)
+    page.evaluate("""() => {
+      window.innsendinger = [];
+      window.addEventListener("submit", (hendelse) => {
+        window.innsendinger.push(hendelse.defaultPrevented);
+        hendelse.preventDefault();
+      });
+    }""")
+    knapp = page.get_by_role("button", name="Meld interesse")
+    knapp.click()
+    expect(knapp).to_have_attribute("aria-disabled", "true")
+    knapp.click(force=True)  # Playwright venter ellers på en knapp med aria-disabled
+    assert page.evaluate("() => window.innsendinger") == [False, True]
+
+
+def test_fanene_med_tastatur_og_tilbakeknappen(page: Page) -> None:
+    """UX-DR23, NFR-7: fanene er lenker i Tab-rekkefølgen, Enter bytter fane og adresse, den aktive
+    leses som gjeldende side, og tilbakeknappen gir forrige fane."""
+    _logg_inn(page, OLA)
+    page.goto("/mine-oppdrag")
+    lagt_ut = page.get_by_role("link", name="Oppdrag jeg har lagt ut (0)")
+    hjelper = page.get_by_role("link", name="Oppdrag jeg hjelper med (3)")
+    expect(lagt_ut).to_have_attribute("aria-current", "page")
+    hjelper.focus()
+    expect(hjelper).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(page).to_have_url(re.compile(r"/mine-oppdrag\?fane=hjelper$"))
+    expect(page).to_have_title("Mine oppdrag: Oppdrag jeg hjelper med – Nabolagshelten")
+    expect(page.get_by_role("link", name="Oppdrag jeg hjelper med (3)")).to_have_attribute("aria-current", "page")
+    rad = page.get_by_role("link", name=RAKING, exact=True)
+    expect(rad).to_have_accessible_description(re.compile(r"^Status: Åpen\s*\.\s*Din situasjon: Venter på svar\s*\.\s*Lørdag 28\. nov\. kl\. 11:00$"))
+    page.go_back()
+    expect(page).to_have_title("Mine oppdrag: Oppdrag jeg har lagt ut – Nabolagshelten")
+    expect(page.get_by_role("link", name="Oppdrag jeg har lagt ut (0)")).to_have_attribute("aria-current", "page")
+    for bredde in (320, 360):
+        page.set_viewport_size({"width": bredde, "height": 800})
+        for fane in page.locator(".faner__fane").all():
+            boks = fane.bounding_box()
+            assert boks is not None and boks["height"] >= 48

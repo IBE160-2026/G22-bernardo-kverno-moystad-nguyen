@@ -27,10 +27,12 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-1-legge-ut-oppdrag.md`
   summary: `endre_status(..., ikke_passert=True)` gir `Konflikt` («Oppdraget er endret. Last siden på nytt.») også når tidspunktet bare er passert. Brukeren får da en melding som ikke hjelper.
   evidence: Funnet i reviewen av 2.1 (BH). Ingen rute bruker `ikke_passert` ennå. Tas når Epic 3 (3.1 melde interesse, 3.3 velge hjelper) første gang kaller den: skill passert fra endret (egen melding etter FR-8/EXPERIENCE). Severity medium når den tas i bruk.
+  resolution: Løst 2026-12-01 (story 3.1). Lesingen etter 0 rader ligger i `_avvis` i `app/oppdrag/service.py`, som både `endre_status`, `meld_interesse` og `trekk_interesse` bruker. Er status `apen` og tidspunktet passert, gir den `Konflikt` med «Tidspunktet er passert.» (feilmeldingen `passert` i `core/kvittering.py`), uten «Last siden på nytt». Testet i `tests/oppdrag/test_status.py::test_passert_tidspunkt_gir_konflikt` og i testene for interesse.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-1-legge-ut-oppdrag.md`
   summary: `bytt_ut_eksempeloppdrag` i `app/seed.py` sletter testbrukernes oppdrag med en vanlig `DELETE`. Når `interesse` (Epic 3) får fremmednøkkel til `oppdrag`, feiler `python -m app.seed` nummer to med FK-feil.
   evidence: Funnet i reviewen av 2.1 (BH), og nevnt av spec-forfatteren. Ingen barnetabell finnes nå. Tas i story 3.1: slett barneradene til testbrukernes oppdrag først. README bør også si tydelig at oppdrag som er laget for hånd på testkontoene, forsvinner.
+  resolution: Løst 2026-12-01 (story 3.1). `bytt_ut_eksempeloppdrag` sletter `interesse` for testbrukernes oppdrag før bildene og oppdragene. README sier at oppdrag og interesser laget for hånd på testkontoene forsvinner ved ny seed. Testet i `tests/test_seed_og_admin.py` (seed to ganger med interesser, og andre brukeres oppdrag og interesser røres ikke).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-5-redigere-og-avbryte.md`
   summary: Detaljsiden ruller vannrett ved 320 px når rotstørrelsen er 200 % (366 px > 320 px), også før dialogen åpnes.
@@ -43,3 +45,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-6-utlopt-innlogging.md`
   summary: 401-siden og den gjenoppbygde kroppen i `SesjonMellomvare` beholder bare siste verdi per feltnavn og ingen filer, så et skjema med gjentatte feltnavn (avkrysningsgruppe, flervalg) mister verdier etter innlogging på 401-siden.
   evidence: Funnet i reviewen av 2.6. Ingen skjema i dag har gjentatte navn, og 401-siden har aldri filfelt, så ingenting går tapt nå. Skjemaene i Epic 4 (profil) og Epic 5 (KI) må enten unngå gjentatte navn eller få mellomvaren over på `form.multi_items()`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-1-melde-og-trekke-interesse.md`
+  summary: Sletting av egne åpne oppdrag ved sletting av konto (story 4.5, FR-4) må slette `interesse`-radene til oppdragene først, ellers feiler den på fremmednøkkelen.
+  evidence: Funnet i reviewen av 3.1 (BH, #14). `interesse.oppdrag_id` har fremmednøkkel uten `ON DELETE CASCADE` (AD-2), som `oppdragsbilde`. Seed løser det samme i `bytt_ut_eksempeloppdrag`. Gjelder også `tidligere_hjelper` fra 3.4. Severity medium.

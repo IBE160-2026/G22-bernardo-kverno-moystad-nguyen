@@ -87,6 +87,47 @@ def test_tabellen_oppdragsbilde(tilkobling: Connection) -> None:
     assert (fremmednokkel.get("options") or {}).get("ondelete") is None
 
 
+def test_tabellen_interesse(tilkobling: Connection) -> None:
+    """AD-2, FR-12 (story 3.1): kolonnene i `interesse`, unik `(oppdrag_id, bruker_id)`, indeksen på
+    `bruker_id`, fremmednøklene til `oppdrag` og `bruker`, og ingen ON DELETE CASCADE."""
+    inspektor = inspect(tilkobling)
+    kolonner = {k["name"]: k for k in inspektor.get_columns("interesse")}
+    assert set(kolonner) == {"id", "oppdrag_id", "bruker_id", "melding", "opprettet"}
+    assert kolonner["melding"]["nullable"]
+    for pakrevd in ("oppdrag_id", "bruker_id", "opprettet"):
+        assert not kolonner[pakrevd]["nullable"], pakrevd
+    assert kolonner["melding"]["type"].length == 500
+    unike = [(u["name"], u["column_names"]) for u in inspektor.get_unique_constraints("interesse")]
+    assert unike == [("uq_interesse_oppdrag_id_bruker_id", ["oppdrag_id", "bruker_id"])]
+    assert "ix_interesse_bruker_id" in {i["name"] for i in inspektor.get_indexes("interesse")}
+    fremmede = {f["name"]: f for f in inspektor.get_foreign_keys("interesse")}
+    assert set(fremmede) == {"fk_interesse_oppdrag_id_oppdrag", "fk_interesse_bruker_id_bruker"}
+    assert fremmede["fk_interesse_oppdrag_id_oppdrag"]["referred_table"] == "oppdrag"
+    assert fremmede["fk_interesse_bruker_id_bruker"]["referred_table"] == "bruker"
+    for fremmednokkel in fremmede.values():
+        assert (fremmednokkel.get("options") or {}).get("ondelete") is None, fremmednokkel
+
+
+def test_interesse_unik_og_uten_cascade(db: Session, eier: Bruker) -> None:
+    """AD-2: samme bruker og oppdrag to ganger avvises, og et oppdrag med interesse kan ikke slettes
+    før interessen, i begge databasene (`test-postgres` i CI)."""
+    from app.oppdrag.models import Interesse
+
+    na = datetime(2026, 11, 24, tzinfo=timezone.utc)
+    oppdrag = _oppdrag(eier.id, skjema_id="interesse-skjema-id-1")
+    db.add(oppdrag)
+    db.flush()
+    db.add(Interesse(oppdrag_id=oppdrag.id, bruker_id=eier.id, opprettet=na))
+    db.flush()
+    with pytest.raises(IntegrityError):
+        with db.begin_nested():
+            db.add(Interesse(oppdrag_id=oppdrag.id, bruker_id=eier.id, opprettet=na))
+            db.flush()
+    with pytest.raises(IntegrityError):
+        with db.begin_nested():
+            db.execute(text("DELETE FROM oppdrag WHERE id = :id"), {"id": oppdrag.id})
+
+
 def test_largebinary_lagres_og_hentes_likt(db: Session, eier: Bruker) -> None:
     """AD-13, FR-27: binærdata (alle 256 byteverdier, også NUL) kommer tilbake byte for byte, i
     både SQLite og Postgres (`test-postgres` i CI)."""
