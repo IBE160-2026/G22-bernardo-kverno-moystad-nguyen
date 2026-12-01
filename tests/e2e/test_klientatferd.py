@@ -24,6 +24,8 @@ med tastatur og tilbakeknappen kom med story 3.1 (FR-12, FR-13, FR-18, NFR-5, NF
 UX-DR23, UX-DR27, UX-DR28).
 Dialogen «Velge …?» med fokus på spørsmålet og tilbake til knappen, «Ja, velg …» med og uten JS
 og `tel:`-lenken på minst 48 px kom med story 3.3 (FR-15, FR-16, NFR-7, NFR-8, AR-28, UX-DR18).
+Dialogene «Fjerne … som hjelper på «…»?» og «Trekke deg fra «…»?» med fokus på spørsmålet og tilbake
+til lenken, og bekreftelsen med og uten JS, kom med story 3.4 (FR-17, NFR-7, NFR-8, AR-28, UX-DR18).
 """
 
 from __future__ import annotations
@@ -37,6 +39,8 @@ from playwright.sync_api import Page, expect
 from tests import bilder
 
 from ..oppdrag.test_to_steg import kort as kort_fra_serveren
+from app.seed import TESTBRUKERE
+
 from .conftest import AMIR, KARI, OLA, _logg_inn, fyll_ut_nytt_oppdrag, fyll_ut_steg_1
 
 pytestmark = pytest.mark.e2e
@@ -1447,3 +1451,90 @@ def test_ja_velg_gir_en_innsending(page: Page) -> None:
     expect(knapp).to_have_attribute("aria-disabled", "true")
     knapp.click(force=True)
     assert page.evaluate("() => window.innsendinger") == [False, True]
+
+
+# ---------- fjerne hjelper og trekke seg (story 3.4: FR-17, NFR-7, NFR-8, AR-28, UX-DR18) ----------
+
+NORA = next(t for t in TESTBRUKERE if t.epost == "nora@eksempel.no")
+JONAS = next(t for t in TESTBRUKERE if t.epost == "jonas@eksempel.no")
+BOKHYLLE = "Sette sammen bokhylle"
+FORKLARING = "Oppdraget blir åpent igjen, og telefonnumrene skjules."
+# (bruker, fane, lenken som åpner dialogen, spørsmålet, bekreft, angre, kvitteringen)
+HJELPEREN_GAR = {
+    "fjerne": (NORA, "", "Fjern hjelper", f"Fjerne Jonas Dahl som hjelper på «{BOKHYLLE}»?",
+               "Ja, fjern Jonas Dahl", "Nei, behold Jonas Dahl", "Jonas Dahl er fjernet. Oppdraget er åpent igjen."),
+    "trekke": (JONAS, "?fane=hjelper", "Trekk meg fra oppdraget", f"Trekke deg fra «{BOKHYLLE}»?",
+               "Ja, trekk meg", "Nei, jeg blir", "Du har trukket deg fra oppdraget."),
+}
+
+
+def _bokhylle(page: Page, bruker, fane: str) -> None:
+    _logg_inn(page, bruker)
+    page.goto(f"/mine-oppdrag{fane}")
+    page.get_by_role("link", name=BOKHYLLE, exact=True).click()
+    expect(page.get_by_role("heading", level=1)).to_have_text(BOKHYLLE)
+
+
+@pytest.mark.parametrize("bredde", [360, 1280], ids=["360px", "1280px"])
+@pytest.mark.parametrize("handling", list(HJELPEREN_GAR))
+def test_dialogene_gir_fokus_og_tilbake(page: Page, handling: str, bredde: int) -> None:
+    """UX-DR18, NFR-7, NFR-8: lenken åpner dialogen med fokus på spørsmålet, beskrevet av forklaringen. Tab
+    går til bekreftelsen, Esc og angre-valget lukker dialogen og gir fokus tilbake til lenken, og ingenting
+    er endret."""
+    bruker, fane, lenketekst, sporsmal, bekreft, angre, _ = HJELPEREN_GAR[handling]
+    page.set_viewport_size({"width": bredde, "height": 800})
+    _bokhylle(page, bruker, fane)
+    lenke = page.get_by_role("link", name=lenketekst)
+    lenke.click()
+    dialog = page.get_by_role("dialog", name=sporsmal)
+    expect(dialog).to_be_visible()
+    expect(dialog).to_have_accessible_description(FORKLARING)
+    expect(dialog.get_by_role("heading", level=2)).to_be_focused()
+    page.keyboard.press("Tab")
+    expect(dialog.get_by_role("button", name=bekreft)).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
+    expect(lenke).to_be_focused()
+    lenke.click()
+    dialog.get_by_role("button", name=angre).click()
+    expect(dialog).to_be_hidden()
+    expect(lenke).to_be_focused()
+    expect(page.locator(".statusmerke")).to_contain_text("Hjelper valgt")
+    expect(page.locator(".telefonboks")).to_have_count(1)
+
+
+@pytest.mark.parametrize("js", [True, False], ids=["med-js", "uten-js"])
+@pytest.mark.parametrize("handling", list(HJELPEREN_GAR))
+def test_bekreftelsen_gir_kvittering_i_fokus(browser, browser_context_args: dict, handling: str, js: bool) -> None:
+    """FR-17, AR-28, akseptansekriterium 1: med JS i dialogen og uten JS på bekreftelsessiden gir bekreftelsen
+    kvitteringen i fokus, status Åpen og ingen telefonboks. Uten JS går angre-lenken tilbake til detaljene
+    først."""
+    bruker, fane, lenketekst, sporsmal, bekreft, angre, kvittering = HJELPEREN_GAR[handling]
+    kontekst = browser.new_context(**browser_context_args, java_script_enabled=js, viewport=MOBIL)
+    try:
+        side = kontekst.new_page()
+        _bokhylle(side, bruker, fane)
+        side.get_by_role("link", name=lenketekst).click()
+        if not js:
+            expect(side).to_have_title(f"{sporsmal} – Nabolagshelten")
+            expect(side.get_by_role("heading", level=1)).to_have_text(sporsmal)
+            expect(side.get_by_text(FORKLARING)).to_be_visible()
+            side.get_by_role("link", name=angre).click()
+            expect(side.get_by_role("heading", level=1)).to_have_text(BOKHYLLE)
+            side.get_by_role("link", name=lenketekst).click()
+        side.get_by_role("button", name=bekreft).click()
+        melding = side.locator("#kvittering")
+        expect(melding).to_contain_text(kvittering)
+        expect(melding).to_be_focused()
+        expect(side.locator(".statusmerke")).to_contain_text("Åpen")
+        expect(side.locator(".telefonboks")).to_have_count(0)
+    finally:
+        kontekst.close()
+
+
+def test_trekk_meg_lenken_har_trykkflate_pa_48_px(page: Page) -> None:
+    """NFR-7, UX-DR18: «Trekk meg fra oppdraget» har minst 48 px høy trykkflate ved 360 px."""
+    page.set_viewport_size(MOBIL)
+    _bokhylle(page, JONAS, "?fane=hjelper")
+    boks = page.get_by_role("link", name="Trekk meg fra oppdraget").bounding_box()
+    assert boks is not None and boks["height"] >= 48, boks
