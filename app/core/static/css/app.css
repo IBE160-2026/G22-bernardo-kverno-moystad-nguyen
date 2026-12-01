@@ -1660,6 +1660,12 @@ input[type="file"]::file-selector-button {
   margin-top: var(--spacing-3);
 }
 
+/* «Trekk meg fra oppdraget» etter telefonboksen for valgt hjelper (story 3.4, FR-17): en lenke
+ * som ser ut som `button-text`, med minst 48 px trykkflate fra `.tekstknapp`. */
+.trekk-meg {
+  margin: var(--spacing-4) 0 0;
+}
+
 /* Lenken «Last siden på nytt» i feilmeldingen etter en konflikt (§4.0). */
 .melding__knapp {
   margin-top: var(--spacing-3);

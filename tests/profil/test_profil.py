@@ -132,14 +132,20 @@ def test_ar24_ingen_get_rute_viser_telefon_epost_eller_fodselsdato(
     oppdrag har bilde, så også bilderutene (story 2.7) gir 200. Kari har meldt interesse for
     Amirs oppdrag, så detaljene viser «Du har meldt interesse. …», og hjelper-fanen i «Mine
     oppdrag» sjekkes også (story 3.1). Bekreftelsessiden «Velge …?» (story 3.3) rendres for et
-    oppdrag Kari eier der Amir har meldt interesse, med `?hjelper=`. Ingen av oppdragene har
-    valgt hjelper, så ingen side viser et telefonnummer (FR-16, se testen under)."""
+    oppdrag Kari eier der Amir har meldt interesse, med `?hjelper=`. Bekreftelsessidene «Fjerne …
+    som hjelper på «…»?» og «Trekke deg fra «…»?» (story 3.4, FR-17) rendres for et oppdrag Kari eier
+    med Amir valgt, og for et oppdrag Amir eier med Kari valgt. Ingen side viser et telefonnummer:
+    detaljene for oppdragene med valgt hjelper rendres ikke her (FR-16, se testen under)."""
     amirs_oppdrag = lag_oppdrag(oppdragsgiver=amir)
     lag_bilde(amirs_oppdrag)
     lag_interesse(amirs_oppdrag, bruker=kari, melding="Jeg kan hjelpe.")
     karis_oppdrag = lag_oppdrag(oppdragsgiver=kari)
     lag_interesse(karis_oppdrag, bruker=amir, melding="Jeg kan også hjelpe.")
+    karis_med_amir = lag_oppdrag(oppdragsgiver=kari, status="hjelper_valgt", valgt_hjelper_id=amir.id)
+    amirs_med_kari = lag_oppdrag(oppdragsgiver=amir, status="hjelper_valgt", valgt_hjelper_id=kari.id)
     id_for_rute = {
+        "oppdrag.fjern_hjelper": karis_med_amir.id,
+        "oppdrag.trekk_meg": amirs_med_kari.id,
         "oppdrag.detaljer": amirs_oppdrag.id,
         "oppdrag.bilde": amirs_oppdrag.id,
         "oppdrag.bilde_liten": amirs_oppdrag.id,
@@ -168,7 +174,7 @@ def test_ar24_ingen_get_rute_viser_telefon_epost_eller_fodselsdato(
         for verdi in personopplysninger(kari, amir):
             assert verdi not in svar.text, (sti, verdi)
     assert "Du har meldt interesse" in svar.text
-    assert sider >= 6
+    assert sider >= 8
 
 
 @pytest.mark.parametrize("status", ["hjelper_valgt", "utfort"])
@@ -178,7 +184,8 @@ def test_fr16_telefonnummeret_bare_for_partene(
     """FR-16, AD-16, story 3.3: ved Hjelper valgt og Utført står motpartens nummer i HTML bare til
     oppdragsgiveren (Kari) og valgt hjelper (Amir), og bare i detaljene for det oppdraget. Ingen
     andre GET-ruter, verken for partene eller for Ola (interessert, ikke valgt), har et av numrene,
-    og ingen side har eget nummer, e-post eller fødselsdato."""
+    og ingen side har eget nummer, e-post eller fødselsdato. Bekreftelsessidene for å fjerne hjelper
+    og trekke seg (story 3.4) har heller ingen numre."""
     ola = lag_bruker(navn="Ola Hansen", telefon="45678901")
     oppdrag = lag_oppdrag(oppdragsgiver=kari, status=status, valgt_hjelper_id=amir.id)
     lag_interesse(oppdrag, bruker=amir)
@@ -201,10 +208,17 @@ def test_fr16_telefonnummeret_bare_for_partene(
         for verdi in alle:
             if verdi not in tillatt:
                 assert verdi not in svar.text, (seer.navn, detaljer, verdi)
+        if status == "hjelper_valgt" and motpart is not None:
+            # Bekreftelsessidene for å fjerne hjelper og trekke seg (story 3.4) viser ingen numre.
+            bekreft = f"{detaljer}/fjern-hjelper" if seer is kari else f"{detaljer}/trekk-meg"
+            side = klient.get(bekreft)
+            assert side.status_code == 200, bekreft
+            for verdi in alle:
+                assert verdi not in side.text, (seer.navn, bekreft, verdi)
         for rute in alle_ruter(app.routes):
             if "GET" not in (getattr(rute, "methods", None) or set()) or rute.name in (
                 "oppdrag.detaljer", "oppdrag.velg", "oppdrag.rediger", "oppdrag.avbryt",
-                "oppdrag.bilde", "oppdrag.bilde_liten",
+                "oppdrag.bilde", "oppdrag.bilde_liten", "oppdrag.fjern_hjelper", "oppdrag.trekk_meg",
             ):
                 continue
             verdi_ = amir.id if seer is not amir else kari.id

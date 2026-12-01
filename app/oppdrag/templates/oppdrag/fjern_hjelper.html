@@ -1,0 +1,22 @@
+{% extends "core/base.html" %}
+{% import "core/makroer.html" as m with context %}
+{# Bekreftelsessiden for «Fjern hjelper» uten JS (story 3.4, FR-17, NFR-8, AR-28, UX-DR18). Samme
+   innhold som dialogen fra `bekreft_dialog` i detaljene: spørsmålet «Fjerne {navn} som hjelper på
+   «…»?» (her `h1`, `tittel` fra ruta), forklaringen «Oppdraget blir åpent igjen, og telefonnumrene
+   skjules.», POST-knappen «Ja, fjern {navn}» (primær) og «Nei, behold {navn}» som lenke tilbake til
+   detaljene. Skjemaet har bare `csrf_token` (AD-7). Navnet er `visningsnavn` fra `OffentligBruker`
+   (AD-16) og vises som tekst (NFR-12). #}
+{% block innhold %}
+<div class="lesebredde">
+  <h1>{{ tittel }}</h1>
+  {{ m.meldinger() }}
+  <p>{{ forklaring }}</p>
+  <form method="post" action="{{ url_for('oppdrag.send_fjern_hjelper', id=oppdrag.id) }}">
+    {{ m.csrf_felt() }}
+    <div class="skjema__knapper">
+      <button class="knapp knapp--primar" type="submit">Ja, fjern {{ hjelper.visningsnavn }}</button>
+      <a class="tekstknapp" href="{{ tilbake }}">Nei, behold {{ hjelper.visningsnavn }}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

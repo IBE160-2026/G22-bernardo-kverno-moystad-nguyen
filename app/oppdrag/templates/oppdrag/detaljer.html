@@ -9,10 +9,19 @@
    `passert` (fra `utgatt`), merkene fra `merker_lagt_ut`, «Endre tidspunkt» (primær) og «Avbryt
    oppdrag». «Avbryt oppdrag» er en lenke til bekreftelsessiden, som dialog.js åpner som
    `<dialog>` fra `bekreft_dialog`. Ved Hjelper valgt (`kan_avbrytes`, story 3.3, FR-7) står
-   bare «Avbryt oppdrag»; «Fjern hjelper» og «Marker som utført» kommer i 3.4 og Epic 4.
+   «Fjern hjelper» (`kan_fjerne`, story 3.4, FR-17, sekundær) og så «Avbryt oppdrag». «Fjern
+   hjelper» er en lenke til bekreftelsessiden med dialogen `fjern-hjelper-dialog`: «Fjerne {navn}
+   som hjelper på «…»?», «Oppdraget blir åpent igjen, og telefonnumrene skjules.», «Ja, fjern
+   {navn}» og «Nei, behold {navn}», med fullt navn (`valgt_hjelper`, `OffentligBruker`). «Marker
+   som utført» kommer i Epic 4.
    Telefonboksen (story 3.3, FR-16, AD-16) står etter handlingene for oppdragsgiveren og etter
    «Lagt ut av …» for valgt hjelper, ved Hjelper valgt og Utført. Malen får bare `Telefonkort`
    fra `telefon_for_motpart` (`telefon`), så nummeret aldri står i HTML til andre.
+   «Trekk meg fra oppdraget» (`kan_trekke_seg`, story 3.4, FR-17) står etter telefonboksen for valgt
+   hjelper: ser ut som en lenke (`tekstknapp`) og er en lenke til bekreftelsessiden med dialogen
+   `trekk-meg-dialog`: «Trekke deg fra «…»?», forklaringen, «Ja, trekk meg» og «Nei, jeg blir».
+   Dialogene har ikke `gjelder`, fordi tittelen står i spørsmålet, og skjemaene har bare
+   `csrf_token` (AD-7).
    Bildet (story 2.7, FR-27) står etter `meldinger()`, så kvitteringen står rett under `h1`,
    med bildeteksten som `alt`, `width` og `height`, og uten lenke. Uten bilde: ingenting.
    Interesseblokken (story 3.1, FR-12, FR-13, UX-DR25) står etter «Lagt ut av …», etter
@@ -20,7 +29,8 @@
    (`data-maks` uten `maxlength`, skjema.js) og «Meld interesse» (primær). Skjemaet har bare
    `csrf_token` og `melding` (AD-7). «meldt» gir teksten (fokusmål `interesse` etter «Meld
    interesse») og «Trekk interessen» som `<button class="tekstknapp">` i et eget POST-skjema med
-   bare `csrf_token`, uten dialog. «passert» gir «Tidspunktet er passert.» uten skjema.
+   bare `csrf_token`, uten dialog. «passert» gir «Tidspunktet er passert.» uten skjema. «fjernet»
+   (story 3.4, FR-12) gir «Du er ikke lenger valgt til dette oppdraget» uten skjema og knapper.
    Ved «meldt» står handlingsmerket «Oppdraget er endret etter at du meldte interesse»
    (`interessen_endret`, story 3.2, FR-6) mellom teksten og «Trekk interessen».
    Lista over interesserte (story 3.2, FR-14, UX-DR7, UX-DR9, UX-DR21) står etter handlingene for
@@ -78,8 +88,17 @@
     {% elif kan_endres %}
     <a class="knapp knapp--sekundar" href="{{ url_for('oppdrag.rediger', id=oppdrag.id) }}">Rediger</a>
     {% endif %}
+    {% if kan_fjerne %}
+    <a class="knapp knapp--sekundar" href="{{ url_for('oppdrag.fjern_hjelper', id=oppdrag.id) }}" data-dialog="fjern-hjelper-dialog">Fjern hjelper</a>
+    {% endif %}
     <a class="knapp knapp--sekundar" href="{{ url_for('oppdrag.avbryt', id=oppdrag.id) }}" data-dialog="avbryt-dialog">Avbryt oppdrag</a>
   </div>
+  {% if kan_fjerne %}
+  {{ m.bekreft_dialog("fjern-hjelper-dialog",
+                      "Fjerne " ~ valgt_hjelper.visningsnavn ~ " som hjelper på «" ~ oppdrag.tittel ~ "»?",
+                      forklaring_hjelperen_gar, url_for('oppdrag.send_fjern_hjelper', id=oppdrag.id),
+                      "Ja, fjern " ~ valgt_hjelper.visningsnavn, "Nei, behold " ~ valgt_hjelper.visningsnavn) }}
+  {% endif %}
   {{ m.bekreft_dialog("avbryt-dialog", "Avbryte «" ~ oppdrag.tittel ~ "»?", "Det kan ikke angres.",
                       url_for('oppdrag.send_avbryt', id=oppdrag.id), "Ja, avbryt oppdraget", "Behold oppdraget") }}
   {% endif %}
@@ -147,6 +166,11 @@
   {% if telefon and not oppdrag.er_eier %}
   {{ m.telefonboks(telefon) }}
   {% endif %}
+  {% if kan_trekke_seg %}
+  <p class="trekk-meg"><a class="tekstknapp" href="{{ url_for('oppdrag.trekk_meg', id=oppdrag.id) }}" data-dialog="trekk-meg-dialog">Trekk meg fra oppdraget</a></p>
+  {{ m.bekreft_dialog("trekk-meg-dialog", "Trekke deg fra «" ~ oppdrag.tittel ~ "»?", forklaring_hjelperen_gar,
+                      url_for('oppdrag.send_trekk_meg', id=oppdrag.id), "Ja, trekk meg", "Nei, jeg blir") }}
+  {% endif %}
   {% if interessevalg == "meld" %}
   <form class="interesse" method="post" action="{{ url_for('oppdrag.meld_interesse', id=oppdrag.id) }}" novalidate>
     {{ m.csrf_felt() }}
@@ -176,6 +200,10 @@
   {% elif interessevalg == "passert" %}
   <div class="interesse">
     <p class="interesse__tekst">Tidspunktet er passert.</p>
+  </div>
+  {% elif interessevalg == "fjernet" %}
+  <div class="interesse">
+    <p class="interesse__tekst">Du er ikke lenger valgt til dette oppdraget</p>
   </div>
   {% endif %}
 </div>

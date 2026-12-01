@@ -1,0 +1,21 @@
+{% extends "core/base.html" %}
+{% import "core/makroer.html" as m with context %}
+{# Bekreftelsessiden for «Trekk meg fra oppdraget» uten JS (story 3.4, FR-17, NFR-8, AR-28,
+   UX-DR18). Samme innhold som dialogen fra `bekreft_dialog` i detaljene: spørsmålet «Trekke deg fra
+   «…»?» (her `h1`, `tittel` fra ruta), forklaringen «Oppdraget blir åpent igjen, og telefonnumrene
+   skjules.», POST-knappen «Ja, trekk meg» (primær) og «Nei, jeg blir» som lenke tilbake til
+   detaljene. Skjemaet har bare `csrf_token` (AD-7). Tittelen vises som tekst (NFR-12). #}
+{% block innhold %}
+<div class="lesebredde">
+  <h1>{{ tittel }}</h1>
+  {{ m.meldinger() }}
+  <p>{{ forklaring }}</p>
+  <form method="post" action="{{ url_for('oppdrag.send_trekk_meg', id=oppdrag.id) }}">
+    {{ m.csrf_felt() }}
+    <div class="skjema__knapper">
+      <button class="knapp knapp--primar" type="submit">Ja, trekk meg</button>
+      <a class="tekstknapp" href="{{ tilbake }}">Nei, jeg blir</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
