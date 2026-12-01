@@ -124,14 +124,17 @@ def personopplysninger(*brukere) -> list[str]:
 
 
 def test_ar24_ingen_get_rute_viser_telefon_epost_eller_fodselsdato(
-    app: FastAPI, klient: TestClient, kari, amir, logg_inn_som, lag_oppdrag, lag_bilde
+    app: FastAPI, klient: TestClient, kari, amir, logg_inn_som, lag_oppdrag, lag_bilde, lag_interesse
 ) -> None:
     """AR-24, AD-16: alle GET-ruter rendret for innlogget bruker, også `/profil/{annen id}`
     og detaljene for et oppdrag Amir har lagt ut (story 2.1). Redigering og bekreftelsessiden
     for avbrudd (story 2.5) rendres for et oppdrag Kari eier, fordi andre får 404. Amirs
-    oppdrag har bilde, så også bilderutene (story 2.7) gir 200."""
+    oppdrag har bilde, så også bilderutene (story 2.7) gir 200. Kari har meldt interesse for
+    Amirs oppdrag, så detaljene viser «Du har meldt interesse. …», og hjelper-fanen i «Mine
+    oppdrag» sjekkes også (story 3.1)."""
     amirs_oppdrag = lag_oppdrag(oppdragsgiver=amir)
     lag_bilde(amirs_oppdrag)
+    lag_interesse(amirs_oppdrag, bruker=kari, melding="Jeg kan hjelpe.")
     karis_oppdrag = lag_oppdrag(oppdragsgiver=kari)
     id_for_rute = {
         "oppdrag.detaljer": amirs_oppdrag.id,
@@ -152,4 +155,10 @@ def test_ar24_ingen_get_rute_viser_telefon_epost_eller_fodselsdato(
         for verdi in personopplysninger(kari, amir):
             assert verdi not in svar.text, (sti, verdi)
         sider += 1
+    for sti in ("/mine-oppdrag?fane=hjelper", f"/oppdrag/{amirs_oppdrag.id}?fokus=interesse"):
+        svar = klient.get(sti)
+        assert svar.status_code == 200, sti
+        for verdi in personopplysninger(kari, amir):
+            assert verdi not in svar.text, (sti, verdi)
+    assert "Du har meldt interesse" in svar.text
     assert sider >= 5

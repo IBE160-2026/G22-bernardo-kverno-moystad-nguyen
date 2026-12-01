@@ -224,7 +224,7 @@ def test_gyldig_innsending_gir_303_og_kvittering(kari_klient: TestClient, db, ka
 def test_detaljene_viser_feltene_formatert(kari_klient: TestClient) -> None:
     """FR-9, UX-DR14: statusmerke med skjult «Status: », kategori, tidspunkt, sted, beløp og beskrivelse."""
     html = kari_klient.get(send(kari_klient).headers["location"]).text
-    assert '<span class="skjult-tekst">Status: </span>Åpen</span>' in html
+    assert '<span class="skjult-tekst">Status: </span>Åpen<span class="skjult-tekst">.</span></span>' in html
     assert 'class="statusmerke statusmerke--apen"' in html
     assert '<span class="kategorimerke">' in html and "<span>Snømåking</span>" in html
     assert "<span>I morgen kl. 07:00</span>" in html
@@ -449,7 +449,7 @@ def test_eget_avbrutt_oppdrag_kan_ses(kari_klient: TestClient, kari, lag_oppdrag
     oppdrag = lag_oppdrag(oppdragsgiver=kari, status="avbrutt")
     svar = kari_klient.get(f"/oppdrag/{oppdrag.id}")
     assert svar.status_code == 200
-    assert '<span class="skjult-tekst">Status: </span>Avbrutt</span>' in svar.text
+    assert '<span class="skjult-tekst">Status: </span>Avbrutt<span class="skjult-tekst">.</span></span>' in svar.text
 
 
 def test_detaljene_har_ingen_personopplysninger(klient: TestClient, kari, lag_bruker, logg_inn_som) -> None:

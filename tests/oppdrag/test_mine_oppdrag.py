@@ -121,7 +121,7 @@ def rader(html: str) -> list[dict]:
                 "beskrevet_av": lenke.group(2),
                 "tittel": html_lib.unescape(lenke.group(3)),
                 "merkelinje_id": merkelinje.group(1),
-                "status": re.search(r'<span class="skjult-tekst">Status: </span>([^<]+)</span>',
+                "status": re.search(r'<span class="skjult-tekst">Status: </span>([^<]+)<span class="skjult-tekst">\.</span></span>',
                                     merkelinje.group(2)).group(1),
                 "merker": re.findall(
                     r'<span class="skjult-tekst">Må gjøres: </span>([^<]+)<span class="skjult-tekst">\.</span>',
@@ -155,7 +155,7 @@ def forklaring(html: str) -> str | None:
 
 
 def test_kari_ser_seks_lenkerader_etter_tidspunkt(som, db: Session) -> None:
-    """FR-8, FR-18, UX-DR9: title, h1, h2 og én lenkerad per eget oppdrag, etter tidspunkt.
+    """FR-8, FR-18, UX-DR9: title, h1, fanene og én lenkerad per eget oppdrag, etter tidspunkt.
 
     Det avbrutte og det utførte står med, og andres oppdrag vises ikke.
     """
@@ -164,7 +164,7 @@ def test_kari_ser_seks_lenkerader_etter_tidspunkt(som, db: Session) -> None:
     html = svar.text
     assert "<title>Mine oppdrag: Oppdrag jeg har lagt ut – Nabolagshelten</title>" in html
     assert "<h1>Mine oppdrag</h1>" in html
-    assert "<h2>Oppdrag jeg har lagt ut</h2>" in html
+    assert '<a class="faner__fane" href="/mine-oppdrag?fane=lagt-ut" aria-current="page">Oppdrag jeg har lagt ut (6)</a>' in html
     funnet = rader(html)
     assert [(r["tittel"], r["status"], r["merker"], r["tid"]) for r in funnet] == KARIS_SEKS
     for rad in funnet:
@@ -210,15 +210,18 @@ def test_raden_har_bare_tittelen_som_lenke(som) -> None:
     assert html.count("handlingsmerke") == 1  # bare én rad har merket
 
 
-def test_tom_viser_h2_og_tomtilstanden(som) -> None:
-    """FR-18, UX-DR21: Ola har ingen oppdrag: h2, tomtilstanden og lenken, uten liste og uten linje."""
+def test_tom_viser_fanene_og_tomtilstanden(som) -> None:
+    """FR-18, UX-DR21, UX-DR23: Ola har ingen egne oppdrag: fanene, tomtilstanden og lenken, uten
+    liste og uten linje. Fanen «Oppdrag jeg hjelper med» har likevel tallet 3 (story 3.1)."""
     html = som("ola").get("/mine-oppdrag").text
-    assert "<h2>Oppdrag jeg har lagt ut</h2>" in html
+    fane = '<a class="faner__fane" href="/mine-oppdrag?fane=lagt-ut" aria-current="page">Oppdrag jeg har lagt ut (0)</a>'
+    assert fane in html
+    assert '<a class="faner__fane" href="/mine-oppdrag?fane=hjelper">Oppdrag jeg hjelper med (3)</a>' in html
     assert "Du har ikke lagt ut noen oppdrag." in html
     assert '<a class="tekstknapp tomtilstand__lenke" href="/oppdrag/ny">Legg ut oppdrag</a>' in html
     assert "listerad" not in html
     assert forklaring(html) is None
-    assert html.index("<h2>Oppdrag jeg har lagt ut</h2>") < html.index("Du har ikke lagt ut noen oppdrag.")
+    assert html.index(fane) < html.index("Du har ikke lagt ut noen oppdrag.")
 
 
 def test_tittel_vises_som_tekst(som, db: Session, lag_oppdrag) -> None:
@@ -358,14 +361,16 @@ def test_eget_utgatt_oppdrag_fra_raden(som, db: Session) -> None:
 
 @pytest.mark.parametrize(("sti", "aktiv"), [("/", "/"), ("/mine-oppdrag", "/mine-oppdrag"), ("/profil", "/profil")])
 def test_menyen_og_siderammen_med_tallet(som, sti: str, aktiv: str) -> None:
-    """NFR-11, UX-DR2: fast rekkefølge, én aria-current="page" (på «Mine oppdrag» fortsatt
-    menyvalget, fordi fanene ikke finnes ennå), én h1, «Hopp til innholdet» først og høyst ett autofocus.
+    """NFR-11, UX-DR2, UX-DR23: fast rekkefølge og én aria-current="page" per side. På «Mine oppdrag»
+    har fanen "page" og menyvalget "true" (story 3.1). Én h1, «Hopp til innholdet» først og høyst
+    ett autofocus.
     """
     html = som("kari").get(sti).text
     for variant in ("topp", "bunn"):
         valg = menyvalg(html, variant)
         assert [(h, t) for h, _, t in valg] == [("/", "Oppdrag"), ("/mine-oppdrag", "Mine oppdrag"), ("/profil", "Profil")]
-        assert [h for h, c, _ in valg if c == "page"] == [aktiv]
+        assert [(h, c) for h, c, _ in valg if c] == [(aktiv, "true" if sti == "/mine-oppdrag" else "page")]
+    assert html.count('aria-current="page"') == (1 if sti == "/mine-oppdrag" else 2)
     side = les_side(html)
     assert [t for t, _ in side.tagger].count("h1") == 1
     tag, attrs, tekst = side.forste_fokuserbare

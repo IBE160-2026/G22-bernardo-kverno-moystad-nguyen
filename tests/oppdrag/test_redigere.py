@@ -356,7 +356,7 @@ def test_konflikt_viser_feilmeldingen_i_fokus_og_last_siden_pa_nytt(som, db: Ses
     assert lenke and lenke.group(1) == f"/oppdrag/{make.id}"
     igjen = klient.get(lenke.group(1)).text
     assert KONFLIKT not in igjen and "Last siden på nytt" not in igjen
-    assert '<span class="skjult-tekst">Status: </span>Avbrutt</span>' in igjen
+    assert '<span class="skjult-tekst">Status: </span>Avbrutt<span class="skjult-tekst">.</span></span>' in igjen
 
 
 # ---------- detaljene for eieren og andre (FR-6, FR-7, FR-8) ----------

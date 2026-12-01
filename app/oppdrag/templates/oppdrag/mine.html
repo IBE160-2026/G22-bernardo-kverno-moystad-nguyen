@@ -1,9 +1,18 @@
 {% extends "core/base.html" %}
 {% import "core/makroer.html" as m with context %}
-{# «Mine oppdrag» (FR-8, FR-18, UX-DR9, UX-DR10, UX-DR21, UX-DR26, AD-16). Malen får bare
-   `OppdragRad`. Linja «N oppdrag trenger at du gjør noe.» forklarer tallet i menyen og
-   bruker samme tall (`meny_antall`); ved 0 vises den ikke.
-   «Oppdrag jeg har lagt ut» står som h2 til fanene kommer i 3.1. Hver rad er en lenkerad
+{# «Mine oppdrag» (FR-8, FR-18, UX-DR9, UX-DR10, UX-DR21, UX-DR23, UX-DR26, AD-16). Malen får
+   bare `OppdragRad` og `HjelperRad`. Linja «N oppdrag trenger at du gjør noe.» forklarer tallet
+   i menyen og bruker samme tall (`meny_antall`); ved 0 vises den ikke.
+   Fanene (story 3.1, DESIGN.md § tabs, EXPERIENCE.md § tabs) står etter `meldinger()`: to lenker
+   med egen adresse (`?fane=lagt-ut`, `?fane=hjelper`), fullt navn og antall, i
+   `<nav aria-label="Mine oppdrag">`, ikke ARIA-`tablist`. Den aktive har `aria-current="page"`,
+   og menyvalget har da `"true"`. Fanene har ingen h2, fordi gruppene blir h2 i 3.5.
+   «Oppdrag jeg hjelper med»: én rad per oppdrag med statusmerket og situasjonen
+   (`situasjonsmerke`, skjult «Din situasjon: …»). «Venter på svar» og «Tidspunktet er passert»
+   er lenkerader med tidspunkt; «Ikke valgt» og «Avbrutt» er ikke-lenkerader med bare tittel og
+   status, uten pil og tidspunkt. Uten rader: «Du har ikke meldt interesse for noen oppdrag.»
+   med lenken «Se ledige oppdrag».
+   «Oppdrag jeg har lagt ut»: hver rad er en lenkerad
    (DESIGN.md § list-row): tittelen er eneste lenke, og navnet er bare tittelen. Lenken har
    aria-describedby til merkelinja og tidspunktet, så skjermleseren leser «Status: …»,
    «Må gjøres: …» og tidspunktet.
@@ -23,18 +32,22 @@
   </p>
   {% endif %}
   {{ m.meldinger() }}
-  <h2>Oppdrag jeg har lagt ut</h2>
-  {% if oppdrag %}
+  <nav class="faner" aria-label="Mine oppdrag">
+    {% for nokkel, navn, antall in faner %}
+    <a class="faner__fane" href="{{ url_for('oppdrag.mine') }}?fane={{ nokkel }}"{% if nokkel == fane %} aria-current="page"{% endif %}>{{ navn }} ({{ antall }})</a>
+    {% endfor %}
+  </nav>
+  {% if fane == "hjelper" %}
+  {% if hjelper_rader %}
   <ul class="listerader">
-    {% for rad in oppdrag %}
+    {% for rad in hjelper_rader %}
+    {% if rad.lenke %}
     <li class="listerad listerad--lenke">
       <div class="listerad__hoved">
         <p class="listerad__tittel" id="rad-{{ rad.id }}-tittel"><a class="listerad__lenke" href="{{ url_for('oppdrag.detaljer', id=rad.id) }}" aria-describedby="rad-{{ rad.id }}-merker rad-{{ rad.id }}-tid">{{ rad.tittel }}</a></p>
         <div class="merkelinje" id="rad-{{ rad.id }}-merker">
           {{ m.statusmerke(rad.status) }}
-          {% for merke in rad.merker %}
-          {{ m.handlingsmerke(merke) }}
-          {% endfor %}
+          {{ m.situasjonsmerke(rad.situasjon, rad.situasjon_synlig) }}
         </div>
         <p class="listerad__fakta">
           <svg class="ikon" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
@@ -42,24 +55,65 @@
         </p>
         <svg class="listerad__pil" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.5 15.5 12 9 18.5"/></svg>
       </div>
-      {% if passert_merke in rad.merker %}
-      <div class="listerad__handlinger">
-        <a class="knapp knapp--sekundar" href="{{ url_for('oppdrag.rediger', id=rad.id) }}?fokus=tidspunkt" aria-describedby="rad-{{ rad.id }}-tittel">Endre tidspunkt</a>
-        <a class="knapp knapp--sekundar" href="{{ url_for('oppdrag.avbryt', id=rad.id) }}?fra=mine" data-dialog="avbryt-dialog-{{ rad.id }}" aria-describedby="rad-{{ rad.id }}-tittel">Avbryt oppdrag</a>
-      </div>
-      {{ m.bekreft_dialog("avbryt-dialog-" ~ rad.id, "Avbryte «" ~ rad.tittel ~ "»?", "Det kan ikke angres.",
-                          url_for('oppdrag.send_avbryt', id=rad.id), "Ja, avbryt oppdraget", "Behold oppdraget",
-                          skjulte={"fra": "mine"}) }}
-      {% endif %}
     </li>
+    {% else %}
+    <li class="listerad">
+      <div class="listerad__hoved">
+        <p class="listerad__tittel" id="rad-{{ rad.id }}-tittel">{{ rad.tittel }}</p>
+        <div class="merkelinje" id="rad-{{ rad.id }}-merker">
+          {{ m.statusmerke(rad.status) }}
+          {{ m.situasjonsmerke(rad.situasjon, rad.situasjon_synlig) }}
+        </div>
+      </div>
+    </li>
+    {% endif %}
     {% endfor %}
   </ul>
   {% else %}
   <div class="tomtilstand">
     <svg class="tomtilstand__ikon" aria-hidden="true" focusable="false" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M9 10h6M9 14h6"/></svg>
-    <p>Du har ikke lagt ut noen oppdrag.</p>
-    <a class="tekstknapp tomtilstand__lenke" href="{{ url_for('oppdrag.ny') }}">Legg ut oppdrag</a>
+    <p>Du har ikke meldt interesse for noen oppdrag.</p>
+    <a class="tekstknapp tomtilstand__lenke" href="{{ url_for('oppdrag.oversikt') }}">Se ledige oppdrag</a>
   </div>
+  {% endif %}
+  {% else %}
+    {% if oppdrag %}
+    <ul class="listerader">
+      {% for rad in oppdrag %}
+      <li class="listerad listerad--lenke">
+        <div class="listerad__hoved">
+          <p class="listerad__tittel" id="rad-{{ rad.id }}-tittel"><a class="listerad__lenke" href="{{ url_for('oppdrag.detaljer', id=rad.id) }}" aria-describedby="rad-{{ rad.id }}-merker rad-{{ rad.id }}-tid">{{ rad.tittel }}</a></p>
+          <div class="merkelinje" id="rad-{{ rad.id }}-merker">
+            {{ m.statusmerke(rad.status) }}
+            {% for merke in rad.merker %}
+            {{ m.handlingsmerke(merke) }}
+            {% endfor %}
+          </div>
+          <p class="listerad__fakta">
+            <svg class="ikon" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <span class="listerad__tid" id="rad-{{ rad.id }}-tid">{{ rad.tidspunkt|tidspunkt }}</span>
+          </p>
+          <svg class="listerad__pil" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.5 15.5 12 9 18.5"/></svg>
+        </div>
+        {% if passert_merke in rad.merker %}
+        <div class="listerad__handlinger">
+          <a class="knapp knapp--sekundar" href="{{ url_for('oppdrag.rediger', id=rad.id) }}?fokus=tidspunkt" aria-describedby="rad-{{ rad.id }}-tittel">Endre tidspunkt</a>
+          <a class="knapp knapp--sekundar" href="{{ url_for('oppdrag.avbryt', id=rad.id) }}?fra=mine" data-dialog="avbryt-dialog-{{ rad.id }}" aria-describedby="rad-{{ rad.id }}-tittel">Avbryt oppdrag</a>
+        </div>
+        {{ m.bekreft_dialog("avbryt-dialog-" ~ rad.id, "Avbryte «" ~ rad.tittel ~ "»?", "Det kan ikke angres.",
+                            url_for('oppdrag.send_avbryt', id=rad.id), "Ja, avbryt oppdraget", "Behold oppdraget",
+                            skjulte={"fra": "mine"}) }}
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="tomtilstand">
+      <svg class="tomtilstand__ikon" aria-hidden="true" focusable="false" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M9 10h6M9 14h6"/></svg>
+      <p>Du har ikke lagt ut noen oppdrag.</p>
+      <a class="tekstknapp tomtilstand__lenke" href="{{ url_for('oppdrag.ny') }}">Legg ut oppdrag</a>
+    </div>
+    {% endif %}
   {% endif %}
 </div>
 {% endblock %}

@@ -1,5 +1,6 @@
 """Ruter for oppdrag: oversikten, «Mine oppdrag», «Nytt oppdrag», detaljene,
-redigering og avbrudd (FR-5–FR-9, FR-21 grunnsider, NFR-11, UX-DR7, UX-DR10–UX-DR18).
+redigering, avbrudd og interesse (FR-5–FR-9, FR-12, FR-13, FR-18, FR-21 grunnsider,
+NFR-11, UX-DR7, UX-DR10–UX-DR18, UX-DR23).
 
 - GET `/oppdrag/ny` viser skjemaet med postnummeret fra profilen og en ny
   `skjema_id`. POST på samme sti legger ut oppdraget i `with db.begin():`. Ved
@@ -15,18 +16,26 @@ redigering og avbrudd (FR-5–FR-9, FR-21 grunnsider, NFR-11, UX-DR7, UX-DR10–
 - GET `/oppdrag/{id}` viser detaljene etter tilgangsregelen i FR-9. Menyvalget
   er «Mine oppdrag» på eget oppdrag og «Oppdrag» på andres, med
   `aria-current="true"` (underside). Andre enn oppdragsgiveren ser
-  oppdragsgiverblokken med erfaringen (UX-DR25).
+  oppdragsgiverblokken med erfaringen (UX-DR25), og etter den interesseblokken fra
+  `interessevalg` (story 3.1): skjemaet «Melding til …», «Du har meldt interesse. …»
+  med «Trekk interessen», eller «Tidspunktet er passert.». `?fokus=interesse` er
+  eneste verdi som godtas, og gir fokus på teksten etter «Meld interesse».
+- POST `/oppdrag/{id}/interesse` melder interesse (FR-12) og gir 303 til
+  `?fokus=interesse`, eller 422 på detaljene med feilen ved meldingen. POST
+  `/oppdrag/{id}/trekk-interesse` trekker den (FR-13) og gir 303 til detaljene med
+  «Interessen din er trukket.». Ingen GET-side for noen av dem, og ingen dialog.
 - GET `/` er oversikten med filtrene som GET-parametre: `kategori` (kode eller
   `alle`), `postnummer` og `vist_postnummer`, som postnummerskjemaet sender
   (FR-10, FR-11, UX-DR24). Adressen bestemmer fokus, fordi serveren bare ser
   URL-en. Et ugyldig postnummer gir 200 med feilen ved feltet, og lista står
   uendret.
-- GET `/mine-oppdrag` viser «Oppdrag jeg har lagt ut» som lenkerader med
-  statusmerke, handlingsmerker og tidspunkt, sortert etter tidspunkt, og linja
-  «N oppdrag trenger at du gjør noe.» med tallet fra menyen (FR-8, FR-18,
-  UX-DR9, UX-DR26). Rader med merket «Tidspunktet er passert» har snarveiene
-  «Endre tidspunkt» og «Avbryt oppdrag» under en skillelinje (story 2.5). Fanene
-  kommer i 3.1.
+- GET `/mine-oppdrag` har fanene «Oppdrag jeg har lagt ut» og «Oppdrag jeg hjelper
+  med» med antall (`?fane=lagt-ut|hjelper`, alt annet gir «lagt ut», story 3.1,
+  UX-DR23). «Lagt ut» viser lenkerader med statusmerke, handlingsmerker og
+  tidspunkt, sortert etter tidspunkt, og linja «N oppdrag trenger at du gjør
+  noe.» med tallet fra menyen (FR-8, FR-18, UX-DR9, UX-DR26). Rader med merket
+  «Tidspunktet er passert» har snarveiene «Endre tidspunkt» og «Avbryt oppdrag»
+  under en skillelinje (story 2.5). «Hjelper med» viser én situasjon per oppdrag.
 - GET `/oppdrag/{id}/rediger` viser det samme skjemaet (`skjema.html`) med de
   lagrede verdiene, uten KI, `skjema_id` og steg, og med «Lagre endringer»
   (FR-6, FR-8). `?fokus=tidspunkt` («Endre tidspunkt») gir `autofocus` på
@@ -89,15 +98,20 @@ from app.oppdrag.service import (
     erfaring,
     hent_bilde,
     hent_eget_oppdrag,
+    har_interesse,
     hent_for_visning,
+    hjelper_med,
+    interessevalg,
     lagt_ut_av,
     ledige_oppdrag,
+    meld_interesse,
     merker_lagt_ut,
     ny_skjema_id,
     opprett_oppdrag,
     rediger_oppdrag,
     skjemaverdier_for,
     tolk_bildevalg,
+    trekk_interesse,
     utgatt,
 )
 
@@ -223,27 +237,48 @@ def oversikt(
     )
 
 
+# Fanene i «Mine oppdrag» (EXPERIENCE.md § tabs, UX-DR23). Nøkkelen er verdien av `?fane=`.
+FANE_LAGT_UT = "lagt-ut"
+FANE_HJELPER = "hjelper"
+FANENAVN = {FANE_LAGT_UT: "Oppdrag jeg har lagt ut", FANE_HJELPER: "Oppdrag jeg hjelper med"}
+
+
 @router.get("/mine-oppdrag", name="oppdrag.mine", response_class=HTMLResponse)
 def mine_oppdrag(
     request: Request,
     innlogget: Innlogget = Depends(innlogget_bruker),
     db: Session = Depends(hent_db),
 ) -> HTMLResponse:
-    """«Oppdrag jeg har lagt ut»: lenkerader etter tidspunkt, eller tomtilstanden (FR-18).
+    """«Mine oppdrag» med fanene «Oppdrag jeg har lagt ut» og «Oppdrag jeg hjelper med» (FR-18, UX-DR23).
 
-    Merkene kommer fra `lagt_ut_av` (AD-3). Linja «N oppdrag trenger at du gjør
-    noe.» bruker `meny_antall`, som `render` henter fra menykroken med rutas
-    sesjon, så linja og menyen viser samme tall med én telling per forespørsel.
-    Fanene kommer i 3.1, og til da har `<title>` allerede fanenavnet
-    (EXPERIENCE.md § Sidetitler). Gruppene og de andre merkene kommer i 3.5.
-    Rader med merket «Tidspunktet er passert» får snarveiene og en dialog hver (2.5).
+    `fane` er `lagt-ut` eller `hjelper`. Alt annet, også ingen verdi, gir «lagt ut»,
+    fordi hjelper-fanen ikke har merker før 3.2, og 3.5 kobler standardfanen til
+    merkene. Fanene er lenker med egen adresse, og begge viser antallet. Den aktive
+    fanen har `aria-current="page"`, så menyvalget har `"true"` (`underside=True`).
+    `<title>` følger fanen (EXPERIENCE.md § Sidetitler).
+
+    «Lagt ut»: merkene kommer fra `lagt_ut_av` (AD-3). Linja «N oppdrag trenger at du
+    gjør noe.» bruker `meny_antall`, så linja og menyen viser samme tall. Rader med
+    merket «Tidspunktet er passert» får snarveiene og en dialog hver (2.5).
+    «Hjelper med»: radene fra `hjelper_med`, med situasjonen fra `situasjon_hjelper`.
+    Gruppene og de andre merkene kommer i 3.5.
     """
+    fane = FANE_HJELPER if request.query_params.get("fane") == FANE_HJELPER else FANE_LAGT_UT
+    lagt_ut = lagt_ut_av(db, innlogget.bruker_id)
+    hjelper = hjelper_med(db, innlogget.bruker_id)
     return render(
         request,
         "oppdrag/mine.html",
-        tittel="Mine oppdrag: Oppdrag jeg har lagt ut",
+        tittel=f"Mine oppdrag: {FANENAVN[fane]}",
         aktiv_meny="mine_oppdrag",
-        oppdrag=lagt_ut_av(db, innlogget.bruker_id),
+        underside=True,
+        fane=fane,
+        faner=[
+            (FANE_LAGT_UT, FANENAVN[FANE_LAGT_UT], len(lagt_ut)),
+            (FANE_HJELPER, FANENAVN[FANE_HJELPER], len(hjelper)),
+        ],
+        oppdrag=lagt_ut,
+        hjelper_rader=hjelper,
         # Rader med dette merket får snarveiene «Endre tidspunkt» og «Avbryt oppdrag» (FR-8).
         passert_merke=TIDSPUNKTET_ER_PASSERT,
     )
@@ -471,18 +506,31 @@ def send_ny(
 # ---------- detaljer (FR-9) ----------
 
 # Skjemaene og bekreftelsene «Tilbake» i detaljene aldri skal gå til (spec 2.1 og 2.5).
-_SKJEMASTIER = re.compile(r"/oppdrag/(ny|[0-9]+/rediger|[0-9]+/avbryt)")
+_SKJEMASTIER = re.compile(
+    r"/oppdrag/(ny|[0-9]+/rediger|[0-9]+/avbryt|[0-9]+/interesse|[0-9]+/trekk-interesse)"
+)
 
 
-def _tilbake_fra_detaljer(request: Request, *, er_eier: bool = False) -> str:
-    """`tilbake_url`, men aldri tilbake til et skjema eller en bekreftelse som nettopp ble sendt.
+def _tilbake_fra_detaljer(request: Request, id: int, *, er_eier: bool = False) -> str:
+    """`tilbake_url`, men aldri tilbake til et skjema, en bekreftelse eller detaljene selv.
 
-    Etter «Nytt oppdrag», redigering og avbrudd går «Tilbake» til «Mine oppdrag». Det
-    gjør den også på eget oppdrag når `tilbake_url` faller tilbake til `/`, for eksempel
-    når forrige side var detaljene selv (avbrudd eller `Konflikt` fra dialogen).
+    Etter «Nytt oppdrag», redigering og avbrudd går «Tilbake» til «Mine oppdrag». En
+    adresse med samme sti som detaljene (for eksempel `/oppdrag/7` når siden er
+    `/oppdrag/7?fokus=interesse`, eller etter «Meld interesse» og «Trekk interessen»),
+    og POST-stiene `/oppdrag/7/interesse` og `/oppdrag/7/trekk-interesse` (nytt forsøk
+    etter 422, innlogging på 401-siden), regnes som siden selv, og da faller «Tilbake» tilbake til oversikten, eller til
+    «Mine oppdrag» på eget oppdrag. Det samme gjelder når `tilbake_url` faller
+    tilbake til `/` på eget oppdrag (avbrudd eller `Konflikt` fra dialogen).
     """
     url = tilbake_url(request)
-    if _SKJEMASTIER.fullmatch(urlsplit(url).path) or (er_eier and url == "/"):
+    sti = urlsplit(url).path
+    detaljer = detaljer_url(id)
+    # POST-stiene for interessen (nytt forsøk etter 422, innlogging på 401-siden) er siden selv.
+    if sti in (detaljer, f"{detaljer}/interesse", f"{detaljer}/trekk-interesse"):
+        url = "/"
+    elif _SKJEMASTIER.fullmatch(sti):
+        return str(request.app.url_path_for("oppdrag.mine"))
+    if er_eier and url == "/":
         return str(request.app.url_path_for("oppdrag.mine"))
     return url
 
@@ -490,6 +538,62 @@ def _tilbake_fra_detaljer(request: Request, *, er_eier: bool = False) -> str:
 def _sjekk_id(id: int) -> None:
     if not 1 <= id <= MAKS_ID:
         raise FinnesIkke  # før databasekallet, så store tall ikke gir OverflowError
+
+
+FOKUS_INTERESSE = "interesse"  # eneste godtatte verdi av `?fokus=` i detaljene
+
+
+def _vis_detaljer(
+    request: Request,
+    db: Session,
+    id: int,
+    innlogget: Innlogget,
+    *,
+    fokus: str | None = None,
+    melding: str = "",
+    feil: list[tuple[str, str]] | None = None,
+    status_code: int = 200,
+) -> HTMLResponse:
+    """Detaljene, også med 422 når meldingen er for lang (FR-9, FR-12, NFR-10).
+
+    Ved 422 står skjemaet med feiloppsummeringen, feilen ved meldingen og det
+    brukeren skrev, og `<title>` får «Feil: » foran.
+    """
+    oppdrag = hent_for_visning(db, id, innlogget.bruker_id)
+    oppdragsgiver = None
+    oppdragsgivers_erfaring = None
+    if not oppdrag.er_eier:
+        oppdragsgiver = hent_offentlig_bruker(db, oppdrag.oppdragsgiver_id)
+        if oppdragsgiver is not None and not oppdragsgiver.slettet:
+            oppdragsgivers_erfaring = erfaring(db, [oppdragsgiver.id])[oppdragsgiver.id]
+    na = klokke.na()
+    valg = None
+    if oppdragsgiver is not None:
+        valg = interessevalg(
+            oppdrag, har_interesse(db, oppdrag.id, innlogget.bruker_id), na=na
+        )
+    return render(
+        request,
+        "oppdrag/detaljer.html",
+        tittel=oppdrag.tittel,
+        aktiv_meny="mine_oppdrag" if oppdrag.er_eier else "oppdrag",
+        underside=True,
+        fokus=fokus if fokus == FOKUS_INTERESSE and valg == "meldt" else None,
+        status_code=status_code,
+        oppdrag=oppdrag,
+        oppdragsgiver=oppdragsgiver,
+        erfaring=oppdragsgivers_erfaring,
+        tilbake_url=_tilbake_fra_detaljer(request, id, er_eier=oppdrag.er_eier),
+        kan_endres=oppdrag.er_eier and oppdrag.status in REDIGERBAR,
+        passert=bool(utgatt(oppdrag.tidspunkt, na=na)),
+        merker=merker_lagt_ut(oppdrag.status, oppdrag.tidspunkt, na=na) if oppdrag.er_eier else (),
+        interessevalg=valg,
+        melding=melding,
+        melding_antall=domene.antall_tegn(melding),
+        melding_maks=domene.MELDING_MAKS,
+        feil=feil or [],
+        feltfeil=dict(feil or []),
+    )
 
 
 @router.get("/oppdrag/{id:int}", name="oppdrag.detaljer", response_class=HTMLResponse)
@@ -504,6 +608,9 @@ def detaljer(
     Andre enn oppdragsgiveren får `OffentligBruker` og `Erfaring` for
     oppdragsgiveren til blokken «Lagt ut av …» (UX-DR25). En slettet
     oppdragsgiver vises som «Slettet bruker», uten erfaring og lenke (AD-8).
+    Etter blokken står interesseblokken fra `interessevalg` (FR-12, FR-13).
+    `?fokus=interesse` gir fokus på «Du har meldt interesse. …», bare når brukeren
+    har interesse; ellers ignoreres den.
 
     Oppdragsgiveren ser handlingene etter beskrivelsen når status er Åpen
     (FR-6, FR-7, FR-8): «Rediger» og «Avbryt oppdrag», eller merkene fra
@@ -511,28 +618,56 @@ def detaljer(
     sier at tidspunktet er passert (AD-3).
     """
     _sjekk_id(id)
-    oppdrag = hent_for_visning(db, id, innlogget.bruker_id)
-    oppdragsgiver = None
-    oppdragsgivers_erfaring = None
-    if not oppdrag.er_eier:
-        oppdragsgiver = hent_offentlig_bruker(db, oppdrag.oppdragsgiver_id)
-        if oppdragsgiver is not None and not oppdragsgiver.slettet:
-            oppdragsgivers_erfaring = erfaring(db, [oppdragsgiver.id])[oppdragsgiver.id]
-    na = klokke.na()
-    return render(
-        request,
-        "oppdrag/detaljer.html",
-        tittel=oppdrag.tittel,
-        aktiv_meny="mine_oppdrag" if oppdrag.er_eier else "oppdrag",
-        underside=True,
-        oppdrag=oppdrag,
-        oppdragsgiver=oppdragsgiver,
-        erfaring=oppdragsgivers_erfaring,
-        tilbake_url=_tilbake_fra_detaljer(request, er_eier=oppdrag.er_eier),
-        kan_endres=oppdrag.er_eier and oppdrag.status in REDIGERBAR,
-        passert=bool(utgatt(oppdrag.tidspunkt, na=na)),
-        merker=merker_lagt_ut(oppdrag.status, oppdrag.tidspunkt, na=na) if oppdrag.er_eier else (),
-    )
+    return _vis_detaljer(request, db, id, innlogget, fokus=request.query_params.get("fokus"))
+
+
+@router.post("/oppdrag/{id:int}/interesse", name="oppdrag.meld_interesse", response_class=HTMLResponse)
+def send_meld_interesse(
+    request: Request,
+    id: int,
+    innlogget: Innlogget = Depends(innlogget_bruker),
+    db: Session = Depends(hent_db),
+) -> Response:
+    """Melder interesse og gir 303 til detaljene med fokus på teksten (FR-12, NFR-5, AR-28).
+
+    En for lang melding gir 422 på detaljene, med meldingen beholdt. Eget oppdrag,
+    en interesse som finnes fra før og et endret oppdrag gir `Konflikt`, et passert
+    tidspunkt «Tidspunktet er passert.», og et oppdrag brukeren ikke kan se 404.
+    """
+    _sjekk_id(id)
+    melding = request.state.skjema.get("melding", "")
+    try:
+        with db.begin():
+            meld_interesse(db, id, bruker_id=innlogget.bruker_id, melding=melding)
+    except RegelBrudd as brudd:
+        with laas_gir_konflikt(KONFLIKT, detaljer_url(id)):
+            return _vis_detaljer(
+                request, db, id, innlogget, melding=melding, feil=brudd.feil, status_code=422
+            )
+    til = request.app.url_path_for("oppdrag.detaljer", id=id)
+    return RedirectResponse(f"{til}?fokus={FOKUS_INTERESSE}", status_code=303)
+
+
+@router.post(
+    "/oppdrag/{id:int}/trekk-interesse", name="oppdrag.trekk_interesse", response_class=HTMLResponse
+)
+def send_trekk_interesse(
+    request: Request,
+    id: int,
+    innlogget: Innlogget = Depends(innlogget_bruker),
+    db: Session = Depends(hent_db),
+) -> Response:
+    """Trekker interessen og gir 303 til detaljene med «Interessen din er trukket.» (FR-13, NFR-5).
+
+    Uten interesse (to trykk) gir det `Konflikt`, og et passert tidspunkt «Tidspunktet
+    er passert.», og interessen beholdes.
+    """
+    _sjekk_id(id)
+    with db.begin():
+        trekk_interesse(db, id, bruker_id=innlogget.bruker_id)
+    svar = RedirectResponse(request.app.url_path_for("oppdrag.detaljer", id=id), status_code=303)
+    sett_kvittering(request, svar, "interesse_trukket")
+    return svar
 
 
 # ---------- bildet (FR-9, FR-27, AD-18) ----------

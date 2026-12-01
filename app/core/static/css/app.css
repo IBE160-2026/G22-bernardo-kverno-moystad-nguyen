@@ -1299,6 +1299,96 @@ input[type="file"]::file-selector-button {
   margin-left: 0;
 }
 
+/* Fanene i «Mine oppdrag» (DESIGN.md § tabs, story 3.1, UX-DR23): like brede, minst 48 px,
+ * teksten brytes over flere linjer i stedet for å klippes. Aktiv fane fet med 4 px strek i
+ * primærfargen under, inaktiv i `ink` med 1 px kant under. Lenker, ikke ARIA-tablist. */
+.faner {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0 0 var(--spacing-5);
+}
+
+.faner__fane {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--spacing-touch-target);
+  padding: var(--spacing-2);
+  color: var(--color-ink);
+  text-align: center;
+  text-decoration: none;
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-label);
+  border-bottom: 1px solid var(--color-border);
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.faner__fane[aria-current="page"] {
+  font-weight: var(--weight-bold);
+  border-bottom: 4px solid var(--color-primary);
+}
+
+/* Med tvungne farger får streken systemfargene, og aktiv fane får i tillegg understreket
+ * tekst, så valgt tilstand synes med mer enn tykkelsen. */
+@media (forced-colors: active) {
+  .faner__fane {
+    border-bottom-color: CanvasText;
+  }
+
+  .faner__fane[aria-current="page"] {
+    border-bottom-color: Highlight;
+    text-decoration: underline;
+  }
+}
+
+/* Hjelperens situasjon (DESIGN.md § situation-label): fet `ink`-tekst med strekikon, uten
+ * flate, så den ikke forveksles med statusmerket. */
+.situasjon {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: 100%;
+  color: var(--color-ink);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-label);
+}
+
+.situasjon .ikon {
+  flex: none;
+  margin-top: 0.1em;
+}
+
+/* Interesseblokken i detaljene (story 3.1, FR-12, FR-13): etter «Lagt ut av …», med samme
+ * skillelinje og avstand som den. */
+.interesse {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  margin-top: var(--spacing-6);
+  padding-top: var(--spacing-5);
+  border-top: 1px solid var(--color-border);
+}
+
+.interesse__tekst {
+  margin: 0;
+  font-weight: var(--weight-bold);
+}
+
+.interesse form {
+  margin: 0;
+}
+
+.interesse__knapper .knapp {
+  width: 100%;
+}
+
+@media (min-width: 48em) {
+  .interesse__knapper .knapp {
+    width: auto;
+  }
+}
+
 /* ---------- Oversikten (FR-10, FR-11, UX-DR5, UX-DR8, UX-DR24) ---------- */
 
 /* Antallslinja rett under h1. Ingen aria-live: fokus på valgt lenke eller felt gir opplesningen. */
