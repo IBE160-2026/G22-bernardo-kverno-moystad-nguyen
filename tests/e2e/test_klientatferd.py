@@ -751,8 +751,8 @@ def test_kortene_star_i_kolonner(page: Page, bredde: int, kolonner: int) -> None
 @pytest.mark.parametrize("bredde", [360, 1280], ids=["360px", "1280px"])
 def test_klikk_pa_radflaten_apner_detaljene(page: Page, bredde: int) -> None:
     """UX-DR9: hele lenkedelen av raden er lenken; et klikk på tidspunktet eller på pila ›,
-    utenfor tittelen, åpner detaljene. Lenken heter bare tittelen og beskrives av merkelinja
-    og tidspunktet."""
+    utenfor tittelen, åpner detaljene. Lenken heter bare tittelen og beskrives av merkelinja,
+    tidspunktet og antallet interesserte (story 3.2, FR-18)."""
     page.set_viewport_size({"width": bredde, "height": 800})
     _logg_inn(page, KARI)
     page.goto("/mine-oppdrag")
@@ -764,7 +764,8 @@ def test_klikk_pa_radflaten_apner_detaljene(page: Page, bredde: int) -> None:
         # Skjult tekst er absolutt plassert, så navneberegningen legger mellomrom rundt den
         # («passert .»). Det endrer ikke opplesningen. Statusmerket slutter med skjult «.»
         # (story 3.1), så skjermleseren leser «Status: Åpen. Må gjøres: …».
-        re.compile(r"^Status:\s*Åpen\s*\.\s*Må gjøres:\s*Tidspunktet er passert\s*\.\s*Søndag 22\. nov\. kl\. 10:00$")
+        re.compile(r"^Status:\s*Åpen\s*\.\s*Må gjøres:\s*Tidspunktet er passert\s*\.\s*Søndag 22\. nov\. kl\. 10:00"
+                   r"\s+1 har meldt interesse\s*$")
     )
     # Musa trykker midt på tidspunktet og midt på pila. Lenkens ::after ligger over tidspunktet,
     # og pila har pointer-events: none, så lenken får begge klikkene.
@@ -1347,7 +1348,11 @@ def test_fanene_med_tastatur_og_tilbakeknappen(page: Page) -> None:
     expect(page).to_have_title("Mine oppdrag: Oppdrag jeg hjelper med – Nabolagshelten")
     expect(page.get_by_role("link", name="Oppdrag jeg hjelper med (3)")).to_have_attribute("aria-current", "page")
     rad = page.get_by_role("link", name=RAKING, exact=True)
-    expect(rad).to_have_accessible_description(re.compile(r"^Status: Åpen\s*\.\s*Din situasjon: Venter på svar\s*\.\s*Lørdag 28\. nov\. kl\. 11:00$"))
+    # Story 3.2 (FR-6): merket står i merkelinja, så lenken beskrives også av det.
+    expect(rad).to_have_accessible_description(re.compile(
+        r"^Status: Åpen\s*\.\s*Din situasjon: Venter på svar\s*\.\s*"
+        r"Må gjøres: Oppdraget er endret etter at du meldte interesse\s*\.\s*Lørdag 28\. nov\. kl\. 11:00$"
+    ))
     page.go_back()
     expect(page).to_have_title("Mine oppdrag: Oppdrag jeg har lagt ut – Nabolagshelten")
     expect(page.get_by_role("link", name="Oppdrag jeg har lagt ut (0)")).to_have_attribute("aria-current", "page")
