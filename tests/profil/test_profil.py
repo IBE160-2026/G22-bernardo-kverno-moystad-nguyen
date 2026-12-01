@@ -131,18 +131,23 @@ def test_ar24_ingen_get_rute_viser_telefon_epost_eller_fodselsdato(
     for avbrudd (story 2.5) rendres for et oppdrag Kari eier, fordi andre får 404. Amirs
     oppdrag har bilde, så også bilderutene (story 2.7) gir 200. Kari har meldt interesse for
     Amirs oppdrag, så detaljene viser «Du har meldt interesse. …», og hjelper-fanen i «Mine
-    oppdrag» sjekkes også (story 3.1)."""
+    oppdrag» sjekkes også (story 3.1). Bekreftelsessiden «Velge …?» (story 3.3) rendres for et
+    oppdrag Kari eier der Amir har meldt interesse, med `?hjelper=`. Ingen av oppdragene har
+    valgt hjelper, så ingen side viser et telefonnummer (FR-16, se testen under)."""
     amirs_oppdrag = lag_oppdrag(oppdragsgiver=amir)
     lag_bilde(amirs_oppdrag)
     lag_interesse(amirs_oppdrag, bruker=kari, melding="Jeg kan hjelpe.")
     karis_oppdrag = lag_oppdrag(oppdragsgiver=kari)
+    lag_interesse(karis_oppdrag, bruker=amir, melding="Jeg kan også hjelpe.")
     id_for_rute = {
         "oppdrag.detaljer": amirs_oppdrag.id,
         "oppdrag.bilde": amirs_oppdrag.id,
         "oppdrag.bilde_liten": amirs_oppdrag.id,
         "oppdrag.rediger": karis_oppdrag.id,
         "oppdrag.avbryt": karis_oppdrag.id,
+        "oppdrag.velg": karis_oppdrag.id,
     }
+    sporring_for_rute = {"oppdrag.velg": f"?hjelper={amir.id}"}
     logg_inn_som(klient, kari)
     sider = 0
     for rute in alle_ruter(app.routes):
@@ -150,15 +155,62 @@ def test_ar24_ingen_get_rute_viser_telefon_epost_eller_fodselsdato(
             continue
         verdi_ = id_for_rute.get(rute.name, amir.id)
         sti = rute.path_format.format(**{navn: str(verdi_) for navn in rute.param_convertors})
+        sti += sporring_for_rute.get(rute.name, "")
         svar = klient.get(sti)
         assert svar.status_code == 200, (sti, svar.status_code)
         for verdi in personopplysninger(kari, amir):
             assert verdi not in svar.text, (sti, verdi)
         sider += 1
-    for sti in ("/mine-oppdrag?fane=hjelper", f"/oppdrag/{amirs_oppdrag.id}?fokus=interesse"):
+    for sti in ("/mine-oppdrag?fane=hjelper", f"/oppdrag/{karis_oppdrag.id}",
+                f"/oppdrag/{amirs_oppdrag.id}?fokus=interesse"):
         svar = klient.get(sti)
         assert svar.status_code == 200, sti
         for verdi in personopplysninger(kari, amir):
             assert verdi not in svar.text, (sti, verdi)
     assert "Du har meldt interesse" in svar.text
-    assert sider >= 5
+    assert sider >= 6
+
+
+@pytest.mark.parametrize("status", ["hjelper_valgt", "utfort"])
+def test_fr16_telefonnummeret_bare_for_partene(
+    app: FastAPI, klient: TestClient, kari, amir, lag_bruker, logg_inn_som, lag_oppdrag, lag_interesse, status
+) -> None:
+    """FR-16, AD-16, story 3.3: ved Hjelper valgt og Utført står motpartens nummer i HTML bare til
+    oppdragsgiveren (Kari) og valgt hjelper (Amir), og bare i detaljene for det oppdraget. Ingen
+    andre GET-ruter, verken for partene eller for Ola (interessert, ikke valgt), har et av numrene,
+    og ingen side har eget nummer, e-post eller fødselsdato."""
+    ola = lag_bruker(navn="Ola Hansen", telefon="45678901")
+    oppdrag = lag_oppdrag(oppdragsgiver=kari, status=status, valgt_hjelper_id=amir.id)
+    lag_interesse(oppdrag, bruker=amir)
+    lag_interesse(oppdrag, bruker=ola)
+    detaljer = f"/oppdrag/{oppdrag.id}"
+    alle = personopplysninger(kari, amir, ola)
+    for seer, motpart in ((kari, amir), (amir, kari), (ola, None)):
+        klient.cookies.clear()
+        logg_inn_som(klient, seer)
+        svar = klient.get(detaljer)
+        if motpart is None:
+            assert svar.status_code == 404  # FR-9: Ola er ikke part
+        else:
+            assert svar.status_code == 200
+            t = motpart.telefon
+            assert f'href="tel:+47{t}"' in svar.text
+            assert f">{t[:3]} {t[3:5]} {t[5:]}</a>" in svar.text
+        tillatt = {f"+47{motpart.telefon}", f"{motpart.telefon[:3]} {motpart.telefon[3:5]} {motpart.telefon[5:]}",
+                   motpart.telefon} if motpart else set()
+        for verdi in alle:
+            if verdi not in tillatt:
+                assert verdi not in svar.text, (seer.navn, detaljer, verdi)
+        for rute in alle_ruter(app.routes):
+            if "GET" not in (getattr(rute, "methods", None) or set()) or rute.name in (
+                "oppdrag.detaljer", "oppdrag.velg", "oppdrag.rediger", "oppdrag.avbryt",
+                "oppdrag.bilde", "oppdrag.bilde_liten",
+            ):
+                continue
+            verdi_ = amir.id if seer is not amir else kari.id
+            sti = rute.path_format.format(**{navn: str(verdi_) for navn in rute.param_convertors})
+            for ekstra in ("", "?fane=hjelper") if rute.name == "oppdrag.mine" else ("",):
+                side = klient.get(sti + ekstra)
+                assert side.status_code == 200, (sti, side.status_code)
+                for verdi in alle:
+                    assert verdi not in side.text, (seer.navn, sti + ekstra, verdi)

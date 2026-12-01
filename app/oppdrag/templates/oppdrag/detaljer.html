@@ -8,7 +8,11 @@
    når status er Åpen (`kan_endres`): «Rediger» og «Avbryt oppdrag» (sekundære), eller, når
    `passert` (fra `utgatt`), merkene fra `merker_lagt_ut`, «Endre tidspunkt» (primær) og «Avbryt
    oppdrag». «Avbryt oppdrag» er en lenke til bekreftelsessiden, som dialog.js åpner som
-   `<dialog>` fra `bekreft_dialog`. Knappene for Hjelper valgt kommer i Epic 3.
+   `<dialog>` fra `bekreft_dialog`. Ved Hjelper valgt (`kan_avbrytes`, story 3.3, FR-7) står
+   bare «Avbryt oppdrag»; «Fjern hjelper» og «Marker som utført» kommer i 3.4 og Epic 4.
+   Telefonboksen (story 3.3, FR-16, AD-16) står etter handlingene for oppdragsgiveren og etter
+   «Lagt ut av …» for valgt hjelper, ved Hjelper valgt og Utført. Malen får bare `Telefonkort`
+   fra `telefon_for_motpart` (`telefon`), så nummeret aldri står i HTML til andre.
    Bildet (story 2.7, FR-27) står etter `meldinger()`, så kvitteringen står rett under `h1`,
    med bildeteksten som `alt`, `width` og `height`, og uten lenke. Uten bilde: ingenting.
    Interesseblokken (story 3.1, FR-12, FR-13, UX-DR25) står etter «Lagt ut av …», etter
@@ -28,7 +32,14 @@
    til navnet (`brukerkort` med `beskrevet_av`). En slettet interessert har verken erfaring
    eller «Se profil» (AD-8). Uten interesserte: tomtilstanden uten `h2` og uten liste, men ikke
    når tidspunktet er passert, fordi oppdraget da ikke vises for andre (merket og snarveiene
-   forklarer det). #}
+   forklarer det).
+   «Velg {navn}» (story 3.3, FR-15, UX-DR18) står etter «Se profil» i hver rad når `kan_velge`
+   (eier, Åpen, ikke passert): en sekundærknapp som er lenke til bekreftelsessiden
+   `?hjelper={id}`, og en `bekreft_dialog` per rad med id `velg-dialog-{id}`, «Velge {navn}?»,
+   «Dere får se hverandres telefonnummer.», «Gjelder «…».», «Ja, velg {navn}» og «Ikke ennå».
+   Dialogens eneste skjulte felt er `hjelper` (AD-7). Navnet er fullt navn. Etter tidspunktet
+   står ingen «Velg», men «Velg et nytt tidspunkt for å kunne velge hjelper.» én gang under
+   overskriften. #}
 {% block innhold %}
 <div class="lesebredde">
   <a class="tekstknapp" href="{{ tilbake_url }}">Tilbake</a>
@@ -53,7 +64,7 @@
     <li class="pris">{{ oppdrag.belop|kr }}</li>
   </ul>
   <p class="beskrivelse">{{ oppdrag.beskrivelse }}</p>
-  {% if kan_endres %}
+  {% if kan_avbrytes %}
   {% if merker %}
   <p class="merkelinje handlinger__merker">
     {% for merke in merker %}
@@ -62,9 +73,9 @@
   </p>
   {% endif %}
   <div class="handlinger">
-    {% if passert %}
+    {% if kan_endres and passert %}
     <a class="knapp knapp--primar" href="{{ url_for('oppdrag.rediger', id=oppdrag.id) }}?fokus=tidspunkt">Endre tidspunkt</a>
-    {% else %}
+    {% elif kan_endres %}
     <a class="knapp knapp--sekundar" href="{{ url_for('oppdrag.rediger', id=oppdrag.id) }}">Rediger</a>
     {% endif %}
     <a class="knapp knapp--sekundar" href="{{ url_for('oppdrag.avbryt', id=oppdrag.id) }}" data-dialog="avbryt-dialog">Avbryt oppdrag</a>
@@ -72,10 +83,16 @@
   {{ m.bekreft_dialog("avbryt-dialog", "Avbryte «" ~ oppdrag.tittel ~ "»?", "Det kan ikke angres.",
                       url_for('oppdrag.send_avbryt', id=oppdrag.id), "Ja, avbryt oppdraget", "Behold oppdraget") }}
   {% endif %}
+  {% if telefon and oppdrag.er_eier %}
+  {{ m.telefonboks(telefon) }}
+  {% endif %}
   {% if interesserte is not none %}
   {% if interesserte %}
   <section class="interesserte" aria-labelledby="interesserte-overskrift">
     <h2 class="interesserte__overskrift" id="interesserte-overskrift">{{ interesserte|length }} har meldt interesse</h2>
+    {% if passert %}
+    <p class="interesserte__passert">Velg et nytt tidspunkt for å kunne velge hjelper.</p>
+    {% endif %}
     <ul class="listerader">
       {% for interessert in interesserte %}
       {% set navn_id = "interessert-" ~ interessert.bruker.id ~ "-navn" %}
@@ -98,7 +115,17 @@
         {% if not interessert.bruker.slettet %}
         <div class="listerad__handlinger">
           {{ m.brukerkort(interessert.bruker, none, beskrevet_av=navn_id) }}
+          {% if kan_velge %}
+          <a class="knapp knapp--sekundar" href="{{ url_for('oppdrag.velg', id=oppdrag.id) }}?hjelper={{ interessert.bruker.id }}" data-dialog="velg-dialog-{{ interessert.bruker.id }}">Velg {{ interessert.bruker.visningsnavn }}</a>
+          {% endif %}
         </div>
+        {% if kan_velge %}
+        {{ m.bekreft_dialog("velg-dialog-" ~ interessert.bruker.id, "Velge " ~ interessert.bruker.visningsnavn ~ "?",
+                            "Dere får se hverandres telefonnummer.", url_for('oppdrag.send_velg', id=oppdrag.id),
+                            "Ja, velg " ~ interessert.bruker.visningsnavn, "Ikke ennå",
+                            skjulte={"hjelper": interessert.bruker.id},
+                            gjelder="Gjelder «" ~ oppdrag.tittel ~ "».") }}
+        {% endif %}
         {% endif %}
       </li>
       {% endfor %}
@@ -116,6 +143,9 @@
     <h2 class="oppdragsgiver__overskrift" id="oppdragsgiver-overskrift">Lagt ut av {{ oppdragsgiver.visningsnavn }}</h2>
     {{ m.brukerkort(oppdragsgiver, erfaring) }}
   </section>
+  {% endif %}
+  {% if telefon and not oppdrag.er_eier %}
+  {{ m.telefonboks(telefon) }}
   {% endif %}
   {% if interessevalg == "meld" %}
   <form class="interesse" method="post" action="{{ url_for('oppdrag.meld_interesse', id=oppdrag.id) }}" novalidate>

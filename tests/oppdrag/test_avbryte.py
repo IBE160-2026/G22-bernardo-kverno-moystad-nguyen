@@ -218,7 +218,9 @@ def test_dialogen_i_detaljene(som, make) -> None:
     assert '<button class="knapp knapp--primar" type="submit">Ja, avbryt oppdraget</button>' in blokk
     assert '<button class="tekstknapp" type="button" data-lukk-dialog>Behold oppdraget</button>' in blokk
     assert " open" not in blokk.split(">", 1)[0]
-    assert html.count("<dialog") == 1
+    # Én avbryt-dialog. Story 3.3 la til én «Velge …?»-dialog per interessert (Nora og Jonas).
+    assert html.count('<dialog class="dialog" id="avbryt-dialog"') == 1
+    assert html.count("<dialog") == 3
     assert '<script src="/static/js/dialog.js" defer></script>' in html
 
 

@@ -173,7 +173,8 @@ def test_passert_viser_lista_og_snarveiene(som, db: Session) -> None:
     assert [r["navn"] for r in interesserte_rader(html)] == ["Ola Hansen"]
     assert "Må gjøres: </span>Tidspunktet er passert" in html
     assert "Endre tidspunkt</a>" in html and "Avbryt oppdrag</a>" in html
-    assert "Velg" not in seksjon(html)  # «Velg …» kommer i 3.3
+    # Story 3.3: ingen «Velg …»-knapp etter tidspunktet, men teksten én gang (test_velge.py).
+    assert "knapp--sekundar" not in seksjon(html) and "velg-dialog" not in html
 
 
 def test_ingen_tomtilstand_nar_passert_uten_interesserte(som, db: Session, lag_oppdrag) -> None:
@@ -270,6 +271,9 @@ def test_antallet_i_radene(som, db: Session) -> None:
             assert rad["beskrevet_av"] == f"rad-{oppdrag_id}-merker rad-{oppdrag_id}-tid rad-{oppdrag_id}-interesse"
             assert rad["blokk"].index(f'id="rad-{oppdrag_id}-tid"') < rad["blokk"].index(treff.group(0))
             assert '<p class="listerad__fakta listerad__fakta--interesse">' in rad["blokk"]
+        elif rad["tittel"] == LYSPAERE:
+            # Story 3.3: «Hjelper: Nora Berg» på det utførte (test_velge.py).
+            assert rad["beskrevet_av"] == f"rad-{oppdrag_id}-merker rad-{oppdrag_id}-tid rad-{oppdrag_id}-hjelper"
         else:
             assert rad["beskrevet_av"] == f"rad-{oppdrag_id}-merker rad-{oppdrag_id}-tid"
     assert linjer == {
