@@ -773,6 +773,9 @@ def test_klikk_pa_radflaten_apner_detaljene(page: Page, bredde: int) -> None:
     # og pila har pointer-events: none, så lenken får begge klikkene.
     for del_ in (".listerad__tid", ".listerad__pil"):
         page.goto("/mine-oppdrag")
+        # Raden kan ligge under den faste bunnmenyen ved 360 px (radene over har flere linjer
+        # etter story 3.3), og da treffer klikket menyen. Rull den til midten av vinduet først.
+        rad.locator(del_).evaluate("e => e.scrollIntoView({block: 'center'})")
         boks = rad.locator(del_).bounding_box()
         assert boks is not None, del_
         page.mouse.click(boks["x"] + boks["width"] / 2, boks["y"] + boks["height"] / 2)
