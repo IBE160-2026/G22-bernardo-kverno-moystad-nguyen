@@ -128,6 +128,54 @@ def test_interesse_unik_og_uten_cascade(db: Session, eier: Bruker) -> None:
             db.execute(text("DELETE FROM oppdrag WHERE id = :id"), {"id": oppdrag.id})
 
 
+def test_tabellen_tidligere_hjelper(tilkobling: Connection) -> None:
+    """AD-2, AR-12, FR-12, FR-17 (story 3.4): kolonnene i `tidligere_hjelper`, CHECK på `arsak`, indeksene
+    på `oppdrag_id` og `bruker_id`, fremmednøklene til `oppdrag` og `bruker`, ingen unik-constraint og ingen ON DELETE
+    CASCADE."""
+    inspektor = inspect(tilkobling)
+    kolonner = {k["name"]: k for k in inspektor.get_columns("tidligere_hjelper")}
+    assert set(kolonner) == {"id", "oppdrag_id", "bruker_id", "arsak", "tidspunkt"}
+    assert not any(k["nullable"] for k in kolonner.values())
+    assert inspektor.get_unique_constraints("tidligere_hjelper") == []
+    indekser = {i["name"]: i["column_names"] for i in inspektor.get_indexes("tidligere_hjelper")}
+    assert indekser == {
+        "ix_tidligere_hjelper_oppdrag_id": ["oppdrag_id"],
+        "ix_tidligere_hjelper_bruker_id": ["bruker_id"],
+    }
+    assert not any(i["unique"] for i in inspektor.get_indexes("tidligere_hjelper"))
+    assert "ck_tidligere_hjelper_arsak" in {c["name"] for c in inspektor.get_check_constraints("tidligere_hjelper")}
+    fremmede = {f["name"]: f for f in inspektor.get_foreign_keys("tidligere_hjelper")}
+    assert set(fremmede) == {"fk_tidligere_hjelper_oppdrag_id_oppdrag", "fk_tidligere_hjelper_bruker_id_bruker"}
+    assert fremmede["fk_tidligere_hjelper_oppdrag_id_oppdrag"]["referred_table"] == "oppdrag"
+    assert fremmede["fk_tidligere_hjelper_bruker_id_bruker"]["referred_table"] == "bruker"
+    for fremmednokkel in fremmede.values():
+        assert (fremmednokkel.get("options") or {}).get("ondelete") is None, fremmednokkel
+
+
+def test_tidligere_hjelper_check_flere_rader_og_uten_cascade(db: Session, eier: Bruker) -> None:
+    """AD-2, AD-13 (story 3.4): alle tre årsakene godtas, også flere rader for samme bruker og oppdrag (ingen
+    unik-constraint), en ukjent årsak avvises av CHECK, og et oppdrag med rader kan ikke slettes før dem, i
+    begge databasene (`test-postgres` i CI)."""
+    from app.oppdrag.models import ARSAKER, TidligereHjelper
+
+    na = datetime(2026, 11, 24, tzinfo=timezone.utc)
+    oppdrag = _oppdrag(eier.id, skjema_id="tidligere-skjema-id-1")
+    db.add(oppdrag)
+    db.flush()
+    for arsak in ARSAKER + ARSAKER:
+        db.add(TidligereHjelper(oppdrag_id=oppdrag.id, bruker_id=eier.id, arsak=arsak, tidspunkt=na))
+    db.flush()
+    assert ARSAKER == ("fjernet", "trakk_seg", "slettet")
+    for ugyldig in ("fjerna", "trakk-seg", ""):
+        with pytest.raises(IntegrityError):
+            with db.begin_nested():
+                db.add(TidligereHjelper(oppdrag_id=oppdrag.id, bruker_id=eier.id, arsak=ugyldig, tidspunkt=na))
+                db.flush()
+    with pytest.raises(IntegrityError):
+        with db.begin_nested():
+            db.execute(text("DELETE FROM oppdrag WHERE id = :id"), {"id": oppdrag.id})
+
+
 def test_largebinary_lagres_og_hentes_likt(db: Session, eier: Bruker) -> None:
     """AD-13, FR-27: binærdata (alle 256 byteverdier, også NUL) kommer tilbake byte for byte, i
     både SQLite og Postgres (`test-postgres` i CI)."""

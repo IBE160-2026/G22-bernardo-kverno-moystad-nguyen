@@ -1,4 +1,5 @@
-"""Tabellene `oppdrag`, `oppdragsbilde` og `interesse`, eid av oppdrag (AD-1, AD-2, AD-13, AD-18, AR-12, NFR-9).
+"""Tabellene `oppdrag`, `oppdragsbilde`, `interesse` og `tidligere_hjelper`, eid av oppdrag (AD-1, AD-2,
+AD-13, AD-18, AR-12, NFR-9).
 
 - Kategori og status lagres som koder fra `core/domene.py`. CHECK-constraints
   avviser andre verdier i begge databasene (AD-10).
@@ -17,6 +18,11 @@
   `opprettet` er når interessen ble meldt, og en ny melding etter trekking gir ny rad
   (FR-13). Indeksen på `bruker_id` gir «Oppdrag jeg hjelper med» (FR-18). Ingen
   `ON DELETE CASCADE`: radene slettes eksplisitt før oppdraget (AD-2).
+- `tidligere_hjelper` (story 3.4, FR-12, FR-17, FR-18): én rad hver gang valgt hjelper går,
+  skrevet bare av overgangen `hjelper_valgt → apen` (`hjelperen_gar`, AD-2). `arsak` er en av
+  `ARSAKER`, sikret med CHECK `ck_tidligere_hjelper_arsak`. Ingen unik-constraint: den nyeste
+  raden (`tidspunkt`, så `id`) gjelder (AD-3). Indeksen på `bruker_id` gir «Oppdrag jeg hjelper
+  med», og indeksen på `oppdrag_id` gir `er_fjernet`, nyeste rad per oppdrag og fremmednøkkelsjekken. Ingen `ON DELETE CASCADE`: radene slettes eksplisitt før oppdraget (AD-2).
 """
 
 from __future__ import annotations
@@ -41,6 +47,11 @@ def _i_lista(kolonne: str, par: tuple[tuple[str, str], ...]) -> str:
 SJEKK_STATUS = _i_lista("status", STATUSER)
 SJEKK_KATEGORI = _i_lista("kategori", KATEGORIER)
 SJEKK_BELOP = f"belop IS NULL OR (belop >= {BELOP_MIN} AND belop <= {BELOP_MAKS})"
+
+# Hvorfor valgt hjelper gikk (story 3.4, AD-2): fjernet av oppdragsgiveren, trakk seg selv, eller
+# slettet konto (FR-4, skrives først i Epic 4).
+ARSAKER: tuple[str, ...] = ("fjernet", "trakk_seg", "slettet")
+SJEKK_ARSAK = "arsak IN (" + ", ".join(f"'{arsak}'" for arsak in ARSAKER) + ")"
 
 
 class Oppdrag(Base):
@@ -93,3 +104,14 @@ class Interesse(Base):
     bruker_id: Mapped[int] = mapped_column(ForeignKey("bruker.id"), nullable=False, index=True)
     melding: Mapped[str | None] = mapped_column(String(MELDING_MAKS))
     opprettet: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+
+
+class TidligereHjelper(Base):
+    __tablename__ = "tidligere_hjelper"
+    __table_args__ = (CheckConstraint(SJEKK_ARSAK, name="arsak"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    oppdrag_id: Mapped[int] = mapped_column(ForeignKey("oppdrag.id"), nullable=False, index=True)
+    bruker_id: Mapped[int] = mapped_column(ForeignKey("bruker.id"), nullable=False, index=True)
+    arsak: Mapped[str] = mapped_column(String(20), nullable=False)
+    tidspunkt: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
