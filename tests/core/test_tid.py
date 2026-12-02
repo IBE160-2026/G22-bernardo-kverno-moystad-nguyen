@@ -408,3 +408,68 @@ def test_manedene_forkortes(maned: int, forkortet: str) -> None:
     na = datetime(2030, 6, 1, tzinfo=UTC)
     tekst = vis_tidspunkt(datetime(2030, maned, 15, 10, 0, tzinfo=UTC), na=na)
     assert f" 15. {forkortet} kl. " in tekst
+
+
+# ---------- vis_dato, midnatt og neste_midnatt (FR-19, AD-9, story 4.1) ----------
+
+
+@pytest.mark.parametrize(
+    ("utc", "forventet"),
+    [
+        (datetime(2026, 11, 6, 14, 0, tzinfo=UTC), "fredag 6. nov."),
+        (datetime(2026, 11, 24, 14, 0, tzinfo=UTC), "tirsdag 24. nov."),  # i dag, aldri «i dag»
+        (datetime(2026, 11, 25, 6, 0, tzinfo=UTC), "onsdag 25. nov."),  # i morgen, aldri «i morgen»
+        (datetime(2026, 11, 24, 23, 30, tzinfo=UTC), "onsdag 25. nov."),  # norsk dato, ikke UTC
+        (datetime(2026, 12, 6, 17, 30, tzinfo=UTC), "søndag 6. des."),
+        (datetime(2027, 3, 1, 8, 0, tzinfo=UTC), "mandag 1. mars 2027"),
+        (datetime(2027, 2, 1, 8, 0, tzinfo=UTC), "mandag 1. feb. 2027"),
+    ],
+)
+def test_vis_dato(utc: datetime, forventet: str) -> None:
+    """FR-19, story 4.1: ukedag med liten forbokstav, dag og måned som i `vis_tidspunkt`, år bare når det
+    ikke er i år, og aldri «i dag» eller «i morgen»."""
+    assert tid.vis_dato(utc, na=NA) == forventet
+
+
+def test_vis_dato_bruker_klokka(sett_na) -> None:
+    sett_na(NA)
+    assert tid.vis_dato(datetime(2026, 11, 25, 6, 0, tzinfo=UTC)) == "onsdag 25. nov."
+
+
+@pytest.mark.parametrize(
+    ("na", "forventet"),
+    [
+        # Vintertid: midnatt norsk tid er 23:00 UTC dagen før.
+        (datetime(2026, 11, 24, 12, 0, tzinfo=UTC), datetime(2026, 11, 24, 23, 0, tzinfo=UTC)),
+        (datetime(2026, 11, 24, 22, 59, tzinfo=UTC), datetime(2026, 11, 24, 23, 0, tzinfo=UTC)),
+        (datetime(2026, 11, 24, 23, 0, tzinfo=UTC), datetime(2026, 11, 25, 23, 0, tzinfo=UTC)),
+        # Sommertid: midnatt norsk tid er 22:00 UTC dagen før.
+        (datetime(2026, 7, 1, 12, 0, tzinfo=UTC), datetime(2026, 7, 1, 22, 0, tzinfo=UTC)),
+        # Lørdag 27.03.2027 (vintertid); natt til søndag stilles klokka fram, men midnatt er før skiftet.
+        (datetime(2027, 3, 27, 22, 59, tzinfo=UTC), datetime(2027, 3, 27, 23, 0, tzinfo=UTC)),
+        # Søndag 28.03.2027 (sommertid fra 02:00): neste midnatt er mandag 00:00 CEST.
+        (datetime(2027, 3, 27, 23, 0, tzinfo=UTC), datetime(2027, 3, 28, 22, 0, tzinfo=UTC)),
+        # Lørdag 24.10.2026 (sommertid); natt til søndag stilles klokka tilbake, etter midnatt.
+        (datetime(2026, 10, 24, 21, 59, tzinfo=UTC), datetime(2026, 10, 24, 22, 0, tzinfo=UTC)),
+        # Søndag 25.10.2026 (vintertid fra 03:00): neste midnatt er mandag 00:00 CET.
+        (datetime(2026, 10, 24, 22, 0, tzinfo=UTC), datetime(2026, 10, 25, 23, 0, tzinfo=UTC)),
+    ],
+)
+def test_neste_midnatt(na: datetime, forventet: datetime) -> None:
+    """AD-9: starten på neste dato i Europe/Oslo, som aware UTC, også rundt sommertidsskiftene."""
+    assert tid.neste_midnatt(na) == forventet
+    assert tid.neste_midnatt(na).tzinfo is not None
+
+
+@pytest.mark.parametrize(
+    ("tidspunkt", "forventet"),
+    [
+        (datetime(2026, 11, 6, 14, 0, tzinfo=UTC), datetime(2026, 11, 5, 23, 0, tzinfo=UTC)),
+        (datetime(2026, 11, 5, 23, 0, tzinfo=UTC), datetime(2026, 11, 5, 23, 0, tzinfo=UTC)),
+        (datetime(2027, 3, 28, 10, 0, tzinfo=UTC), datetime(2027, 3, 27, 23, 0, tzinfo=UTC)),
+        (datetime(2026, 10, 25, 11, 0, tzinfo=UTC), datetime(2026, 10, 24, 22, 0, tzinfo=UTC)),
+    ],
+)
+def test_midnatt(tidspunkt: datetime, forventet: datetime) -> None:
+    """AD-9: kl. 00:00 norsk tid på datoen for tidspunktet, også på dagene med sommertidsskifte."""
+    assert tid.midnatt(tidspunkt) == forventet

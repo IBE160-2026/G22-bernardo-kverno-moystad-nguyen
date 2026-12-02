@@ -13,6 +13,9 @@
   klokka stilles fram, avvises. Et som finnes to ganger, tolkes som det første.
 - `vis_tidspunkt` er eneste visning av tidspunkt: «I dag kl. 07:00», «I morgen
   kl. 07:00» eller «Lørdag 14. nov. kl. 12:00», med år når det ikke er i år.
+- `vis_dato` er datoen alene inne i en setning: «fredag 6. nov.» (story 4.1).
+- `midnatt` og `neste_midnatt` gir grensen kl. 00:00 i Europe/Oslo, som aware UTC, for
+  når valgt hjelper kan markere et oppdrag som utført (FR-19).
 - `skjemaverdier` gjør et lagret tidspunkt om til feltene i redigeringsskjemaet
   («25.11.2026», «09:00»), så `tolk_tidspunkt` gir det samme tilbake (FR-6).
 
@@ -229,3 +232,37 @@ def vis_tidspunkt(tidspunkt: datetime, *, na: datetime | None = None) -> str:
     if lokal.year != i_dag_.year:
         dato += f" {lokal.year}"
     return f"{dato} {kl}"
+
+
+def vis_dato(tidspunkt: datetime, *, na: datetime | None = None) -> str:
+    """Datoen i norsk tid som «fredag 6. nov.», uten klokkeslett (FR-19, story 4.1).
+
+    Ukedagen med liten forbokstav, fordi datoen står inne i en setning («Du kan markere
+    oppdraget som utført fra fredag 6. nov.»). Dag og måned som i `vis_tidspunkt`, og året
+    bare når det ikke er inneværende år: «mandag 1. feb. 2027». Sier aldri «i dag» eller
+    «i morgen». Uten `na` brukes `klokke.na()`.
+    """
+    lokal = tidspunkt.astimezone(OSLO)
+    i_ar = (na or klokke.na()).astimezone(OSLO).year
+    dato = f"{_UKEDAGER[lokal.weekday()].lower()} {lokal.day}. {_MANEDER[lokal.month - 1]}"
+    if lokal.year != i_ar:
+        dato += f" {lokal.year}"
+    return dato
+
+
+def midnatt(tidspunkt: datetime) -> datetime:
+    """Kl. 00:00 norsk tid på datoen for `tidspunkt` i Oslo, som aware UTC (AD-9).
+
+    Midnatt finnes alltid i Europe/Oslo, fordi klokka stilles kl. 02:00 og 03:00.
+    """
+    return til_utc(datetime.combine(tidspunkt.astimezone(OSLO).date(), time()))
+
+
+def neste_midnatt(na: datetime) -> datetime:
+    """Starten på neste dato i Oslo etter `na`, som aware UTC (FR-19, AD-9).
+
+    `tidspunkt < neste_midnatt(na)` betyr at datoen for tidspunktet i Oslo er i dag eller
+    tidligere. Det er én sammenligning med en konstant, så SQLite og Postgres gir samme svar,
+    og et skifte til eller fra sommertid flytter ikke grensen bort fra midnatt.
+    """
+    return til_utc(datetime.combine(na.astimezone(OSLO).date() + timedelta(days=1), time()))
