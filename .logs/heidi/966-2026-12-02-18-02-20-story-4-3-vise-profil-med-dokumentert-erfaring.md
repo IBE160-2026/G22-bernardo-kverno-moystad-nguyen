@@ -40,3 +40,23 @@ Opprett PR for 4.3 mot `main`. Flett og sett sprintstatus til `done` etter grøn
 ### Åpne punkter
 
 Ingen nye produktpunkter.
+
+## 2026-12-02 kl. 18:21 — Heidi
+
+### Oppgave
+
+Start CI på PR #22. Flett etter grønn CI og fullfør statusføringen for story 4.2 og 4.3.
+
+### Plan
+
+- Gjenåpne PR-en, og push en tom commit dersom GitHub fortsatt mangler sjekker.
+- Før 4.2 som ferdig fordi den allerede er flettet. Før 4.3 som ferdig etter fletting.
+
+### Resultat
+
+- PR #22 ble lukket og gjenåpnet. Tom commit `fd1b73c` ble pushet. GitHub viste fortsatt ingen CI-sjekker ved første kontroll.
+- Commit `379f255` satte 4.2 til `done` i sprintstatus og i spesifikasjonen. 4.3 står i `review` mens PR-en er åpen.
+
+### Åpne punkter
+
+Ingen nye produktpunkter.
