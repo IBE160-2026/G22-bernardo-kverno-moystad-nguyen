@@ -145,6 +145,8 @@ def test_ingen_lenker_til_funksjoner_som_ikke_finnes(
     tillatt = {"/", "/mine-oppdrag", "/profil", "/static/css/app.css", "/static/favicon.svg"}
     if sti == "/mine-oppdrag":  # fanene (story 3.1)
         tillatt |= {"/mine-oppdrag?fane=lagt-ut", "/mine-oppdrag?fane=hjelper"}
+    if sti == "/profil":  # «Rediger profil» (story 4.4, FR-22)
+        tillatt.add("/profil/rediger")
     if legg_ut:
         tillatt.add("/oppdrag/ny")
     if har_filter:

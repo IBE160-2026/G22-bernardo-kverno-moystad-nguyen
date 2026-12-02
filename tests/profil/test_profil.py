@@ -38,7 +38,7 @@ def amir(lag_bruker):
 
 
 def test_min_profil(klient: TestClient, kari, logg_inn_som) -> None:
-    """FR-21: navn som h1, postnummer med poststed og knappen «Logg ut»."""
+    """FR-21: navn som h1, postnummer med poststed, knappen «Logg ut» og lenken «Rediger profil» (FR-22)."""
     logg_inn_som(klient, kari)
     svar = klient.get("/profil")
     assert svar.status_code == 200
@@ -48,7 +48,8 @@ def test_min_profil(klient: TestClient, kari, logg_inn_som) -> None:
     skjema = re.search(r'<form[^>]*action="/logg-ut"[^>]*>(.*?)</form>', svar.text, re.S)
     assert skjema and 'method="post"' in skjema.group(0)
     assert 'name="csrf_token"' in skjema.group(1)
-    assert '<button class="knapp knapp--sekundar" type="button" disabled>Rediger profil</button>' in skjema.group(1)
+    assert '<a class="knapp knapp--sekundar" href="/profil/rediger">Rediger profil</a>' in skjema.group(1)
+    assert "disabled" not in skjema.group(1)
     assert '<button class="knapp knapp--sekundar" type="submit">Logg ut</button>' in skjema.group(1)
 
 
@@ -230,7 +231,9 @@ def test_ar24_ingen_get_rute_viser_telefon_epost_eller_fodselsdato(
     med Amir valgt, og for et oppdrag Amir eier med Kari valgt. Bekreftelsessiden «Marker som utført?»
     (story 4.1, FR-19) rendres for et oppdrag Kari eier med Amir valgt og tidspunktet passert. Ingen
     side viser et telefonnummer:
-    detaljene for oppdragene med valgt hjelper rendres ikke her (FR-16, se testen under)."""
+    detaljene for oppdragene med valgt hjelper rendres ikke her (FR-16, se testen under).
+    «Rediger profil» (story 4.4, FR-22) er den eneste siden som viser egne opplysninger: den har
+    Karis e-post, telefon og fødselsdato, men ingenting av Amirs."""
     amirs_oppdrag = lag_oppdrag(oppdragsgiver=amir)
     lag_bilde(amirs_oppdrag)
     lag_interesse(amirs_oppdrag, bruker=kari, melding="Jeg kan hjelpe.")
@@ -268,8 +271,16 @@ def test_ar24_ingen_get_rute_viser_telefon_epost_eller_fodselsdato(
         if rute.name == "profil.vis":
             assert "Takk for hjelpen." in svar.text
             assert f'<a href="/profil/{kari.id}">Kari Nordmann</a>' in svar.text
-        for verdi in personopplysninger(kari, amir):
-            assert verdi not in svar.text, (sti, verdi)
+        if rute.name == "profil.rediger":
+            # Eneste unntak (FR-16, FR-22, AR-24): egne opplysninger, aldri andres.
+            assert "<dd>kari@eksempel.no</dd>" in svar.text
+            assert 'value="41234567"' in svar.text
+            assert "<dd>03.05.1954</dd>" in svar.text
+            for verdi in personopplysninger(amir):
+                assert verdi not in svar.text, (sti, verdi)
+        else:
+            for verdi in personopplysninger(kari, amir):
+                assert verdi not in svar.text, (sti, verdi)
         sider += 1
     for sti in ("/mine-oppdrag?fane=hjelper", f"/oppdrag/{karis_oppdrag.id}",
                 f"/oppdrag/{amirs_oppdrag.id}?fokus=interesse"):
@@ -290,6 +301,7 @@ def test_fr16_telefonnummeret_bare_for_partene(
     andre GET-ruter, verken for partene eller for Ola (interessert, ikke valgt), har et av numrene,
     og ingen side har eget nummer, e-post eller fødselsdato. Bekreftelsessidene for å fjerne hjelper
     og trekke seg (story 3.4) og for å markere som utført (story 4.1) har heller ingen numre.
+    «Rediger profil» (story 4.4) har bare seerens egne opplysninger.
     Tidspunktet er passert, så begge parter kan markere."""
     ola = lag_bruker(navn="Ola Hansen", telefon="45678901")
     oppdrag = lag_oppdrag(oppdragsgiver=kari, status=status, valgt_hjelper_id=amir.id,
@@ -331,8 +343,11 @@ def test_fr16_telefonnummeret_bare_for_partene(
                 continue
             verdi_ = amir.id if seer is not amir else kari.id
             sti = rute.path_format.format(**{navn: str(verdi_) for navn in rute.param_convertors})
+            # «Rediger profil» (story 4.4) viser egne opplysninger, men aldri de andres numre.
+            sjekk = (personopplysninger(*(b for b in (kari, amir, ola) if b is not seer))
+                     if rute.name == "profil.rediger" else alle)
             for ekstra in ("", "?fane=hjelper") if rute.name == "oppdrag.mine" else ("",):
                 side = klient.get(sti + ekstra)
                 assert side.status_code == 200, (sti, side.status_code)
-                for verdi in alle:
+                for verdi in sjekk:
                     assert verdi not in side.text, (seer.navn, sti + ekstra, verdi)

@@ -127,6 +127,8 @@ Et oppdrag med «Hjelper valgt» avsluttes med «Marker som utført» (FR-19). O
 
 **Vise dokumentert erfaring (FR-21, FR-9, FR-14).** Logg inn som Kari og åpne «Min profil» for å se vurderingen hun fikk av Nora etter «Bytte lyspære i taket». Følg Noras navn til profilen hennes for å se Karis kommentar, «5,0 av 5, 1 vurdering» og ett fullført oppdrag i kategorien «Annet». På «Måke snø i innkjørselen» viser interessentlisten det samme snittet for Nora. Ola og Amir har verken mottatte vurderinger eller fullførte oppdrag. Jonas har fullført «Sette opp skriver» som hjelper og har ingen vurderinger fra start. Send en tilbakemelding til Sofie på dette oppdraget og åpne profilen hennes for å se kommentaren og snittet.
 
+**Redigere egen profil (FR-22).** Logg inn som Jonas, åpne «Profil» og trykk «Rediger profil». Navn, e-post og fødselsdato står som tekst og kan ikke endres. Skriv litt under «Om meg», bytt postnummer fra 5006 til 0571 og trykk «Lagre endringer». Profilen viser «Profilen er oppdatert.», teksten og «0571 Oslo», og oversikten og «Nytt oppdrag» bruker det nye postnummeret med en gang, så oversikten viser oppdragene i Oslo. Bytt også telefonnummeret, logg inn som Sofie og åpne «Bære ut gammelt kjøleskap»: telefonboksen viser Jonas sitt nye nummer straks. «Rediger profil» er den eneste siden som viser egen e-post, telefon og fødselsdato. Seed endrer ikke brukere som finnes fra før, så profilendringene blir stående. Sett Jonas tilbake for hånd til postnummer 5006 og telefon 41000006 (og tøm «Om meg») før du går gjennom de andre flytene.
+
 Kjør seed på nytt for å få «Bære ut gammelt kjøleskap» tilbake med «Hjelper valgt».
 
 ### Nytt passord for en bruker

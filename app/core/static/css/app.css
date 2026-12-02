@@ -760,6 +760,28 @@ button.tekstknapp {
   margin: 0 0 var(--spacing-5);
 }
 
+/* «Rediger profil»: navn, e-post og fødselsdato som tekst (FR-22). En lang e-post brytes,
+   så det ikke blir vannrett rulling ved 320 px. */
+.egne-opplysninger {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  margin: 0 0 var(--spacing-2);
+}
+
+.egne-opplysninger dt {
+  font-weight: var(--weight-bold);
+}
+
+.egne-opplysninger dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.egne-opplysninger + .hjelpetekst {
+  margin-bottom: var(--spacing-5);
+}
+
 /* ---------- Skjult tekst for skjermleser ---------- */
 .skjult-tekst {
   position: absolute;

@@ -6,6 +6,7 @@
 - `STATUSER`: statusene fra AD-2 som `(kode, tekst)`.
 - Grensene for tittel og beskrivelse (FR-5), og for meldinger, kommentarer og «om meg»
   (`MELDING_MAKS`, FR-12, FR-20, FR-22). Andre grenser ligger i eier-slicen.
+  `fritekst_for_lang` gir feilteksten for disse feltene, så `oppdrag` og `identity` bruker samme tekst.
 - `normaliser_tekst`: tekst fra brukere trimmes og NFC-normaliseres før `len()`.
 - `kr`: beløp som «1 000 kr» eller «Uten betaling» (EXPERIENCE.md § Formater).
 - `Erfaring`: fullførte oppdrag som hjelper og vurderinger, som oppdragsgiverblokken,
@@ -94,6 +95,12 @@ def normaliser_tekst(verdi: str | None) -> str:
     """
     tekst = (verdi or "").replace("\x00", "").replace("\r\n", "\n").replace("\r", "\n")
     return unicodedata.normalize("NFC", tekst).strip()
+
+
+def fritekst_for_lang(antall: int) -> str:
+    """«Teksten kan ha høyst 500 tegn. Nå har den N.» for melding, kommentar og «om meg»
+    (FR-12, FR-20, FR-22, EXPERIENCE.md § Feiltekster ved felt)."""
+    return f"Teksten kan ha høyst {MELDING_MAKS} tegn. Nå har den {antall}."
 
 
 def antall_tegn(verdi: str | None) -> int:
