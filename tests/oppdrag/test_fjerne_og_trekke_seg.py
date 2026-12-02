@@ -316,7 +316,7 @@ def test_jonas_trekker_seg(som, db: Session) -> None:
 
 def test_jonas_trekker_seg_fra_bekreftelsessiden_uten_js(som, db: Session) -> None:
     """AR-28: skjemaet på bekreftelsessiden sender bare `csrf_token`, og «Tilbake» i detaljene går ikke
-    tilbake til bekreftelsessiden (`_SKJEMASTIER`), men til «Mine oppdrag»."""
+    tilbake til bekreftelsessiden (`_SKJEMASTIER`), men til fanen «Oppdrag jeg hjelper med» (story 4.1)."""
     bokhylle = oppdrag_med_tittel(db, BOKHYLLE)
     klient = som("jonas")
     side = klient.get(f"/oppdrag/{bokhylle.id}/trekk-meg")
@@ -330,7 +330,7 @@ def test_jonas_trekker_seg_fra_bekreftelsessiden_uten_js(som, db: Session) -> No
     assert kvittering(html) == TRUKKET
     tilbake = re.search(r'<a class="tekstknapp" href="([^"]+)">Tilbake</a>', html).group(1)
     assert "/trekk-meg" not in tilbake
-    assert tilbake == "/mine-oppdrag"
+    assert tilbake == "/mine-oppdrag?fane=hjelper"
 
 
 def test_jonas_trekker_seg_og_melder_interesse_pa_nytt(som, db: Session) -> None:

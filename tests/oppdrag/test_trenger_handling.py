@@ -9,7 +9,8 @@ Klokka står fast på tirsdag 24.11.2026 kl. 13:00 norsk tid.
 Seed (story 3.1–3.4): Kari har «Velg hjelper» på «Måke snø i innkjørselen» og «Raking av løv i
 hagen» og «Tidspunktet er passert» på «Bære ved opp til tredje etasje» (3). Ola har «Oppdraget er
 endret …» på «Raking av løv i hagen» (1). Nora har «Hjelperen trakk seg» på «Måke trappa før
-helgen» (1). Amir, Jonas og Sofie har ingen merker.
+helgen» (1). Sofie og Jonas har «Er jobben gjort?» på «Bære ut gammelt kjøleskap» (1 hver, story 4.1).
+Amir har ingen merker.
 """
 
 from __future__ import annotations
@@ -79,6 +80,7 @@ LUFTE = "Lufte hunden mens jeg er bortreist"
 LYSPAERE = "Bytte lyspære i taket"
 TRAPPA = "Måke trappa før helgen"
 GARDINER = "Henge opp gardiner"
+KJOLESKAP = "Bære ut gammelt kjøleskap"
 
 
 # ======================= de rene funksjonene (FR-18, AD-3) =======================
@@ -130,7 +132,8 @@ def test_situasjoner_er_ikke_merker() -> None:
     """FR-18: «Tidspunktet er passert» er en situasjon i hjelper-fanen og gir «Ferdige», selv om
     oppdragsgiveren har et merke med samme tekst."""
     assert gruppe_hjelper(SITUASJON_PASSERT, ()) == FERDIGE
-    assert merker_hjelper(SITUASJON_PASSERT, T0 - timedelta(days=2), T0) == ()
+    assert merker_hjelper(SITUASJON_PASSERT, T0 - timedelta(days=2), T0, tidspunkt=T0 - timedelta(days=1),
+                          na=T0) == ()
     assert gruppe_lagt_ut("apen", (TIDSPUNKTET_ER_PASSERT,)) == TRENGER_HANDLING
 
 
@@ -153,8 +156,10 @@ def test_merket_tidspunktet_er_passert() -> None:
     assert merker_lagt_ut("apen", TIDSPUNKT, na=FOR) == ()
     assert merker_lagt_ut("apen", TIDSPUNKT, na=PA) == (TIDSPUNKTET_ER_PASSERT,)
     assert merker_lagt_ut("apen", TIDSPUNKT, na=PA, antall_interesserte=3) == (TIDSPUNKTET_ER_PASSERT,)
-    for status in ("hjelper_valgt", "utfort", "avbrutt"):
+    for status in ("utfort", "avbrutt"):
         assert merker_lagt_ut(status, TIDSPUNKT, na=PA) == (), status
+    # Ved Hjelper valgt står «Er jobben gjort?» i stedet (story 4.1, test_utfort_regler.py).
+    assert TIDSPUNKTET_ER_PASSERT not in merker_lagt_ut("hjelper_valgt", TIDSPUNKT, na=PA)
 
 
 @pytest.mark.parametrize("na", [FOR, PA], ids=["for", "passert"])
@@ -428,11 +433,11 @@ def test_ola_uten_fane_far_hjelper_fanen(som) -> None:
     assert grupper(html)[0] == (TRENGER_HANDLING, [RAKING])
 
 
-@pytest.mark.parametrize(("navn", "fane"), [("kari", "lagt-ut"), ("amir", "lagt-ut"), ("jonas", "lagt-ut"),
-                                            ("nora", "lagt-ut")])
+@pytest.mark.parametrize(("navn", "fane"), [("kari", "lagt-ut"), ("amir", "lagt-ut"), ("jonas", "hjelper"),
+                                            ("nora", "lagt-ut"), ("sofie", "lagt-ut")])
 def test_standardfanen_for_de_andre(som, navn: str, fane: str) -> None:
-    """UX-DR23: Kari (merker bare i «lagt ut»), Nora (merke i «lagt ut»), og Amir og Jonas uten merker
-    åpner «lagt ut»."""
+    """UX-DR23: Kari (merker bare i «lagt ut»), Nora og Sofie (merke i «lagt ut»), og Amir uten merker
+    åpner «lagt ut». Jonas har «Er jobben gjort?» bare i hjelper-fanen (story 4.1) og åpner den."""
     assert aktiv_fane(som(navn).get("/mine-oppdrag").text) == f"/mine-oppdrag?fane={fane}"
 
 
@@ -639,9 +644,11 @@ def test_tom_fane_viser_tomtilstanden_uten_grupper(som) -> None:
 
 def test_situasjonene_i_gruppene_over_http(som, db: Session) -> None:
     """FR-18: Jonas («Venter på svar» uten merke, «Du er valgt», «Du trakk deg») og Sofie («Ikke valgt»,
-    «Du er ikke lenger valgt») får gruppene etter sin egen situasjon, og ingen «Trenger handling»."""
+    «Du er ikke lenger valgt») får gruppene etter sin egen situasjon. Jonas har «Trenger handling» bare
+    for «Bære ut gammelt kjøleskap» («Du er valgt» med «Er jobben gjort?», story 4.1)."""
     html = som("jonas").get("/mine-oppdrag?fane=hjelper").text
     assert grupper(html) == [
+        (TRENGER_HANDLING, [KJOLESKAP]),
         (PAGAR, [MAKE, "Sette sammen bokhylle", RAKING]),
         (FERDIGE, [TRAPPA]),
     ]
