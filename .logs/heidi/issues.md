@@ -103,3 +103,5 @@
 - [ ] 2026-12-02 [story-4-1-markere-oppdraget-som-utfort](969-2026-12-02-14-54-20-story-4-1-markere-oppdraget-som-utfort.md) — tastatursjekk (cirka fem minutter) av «Marker som utført», dialogen, bekreftelsessiden og datoteksten, utsatt til 6.1
 - [x] 2026-12-02 [story-4-1-markere-oppdraget-som-utfort](969-2026-12-02-14-54-20-story-4-1-markere-oppdraget-som-utfort.md) — story 4.2: gjenbruk et eksisterende oppdrag i seed til «Utført uten tilbakemelding» (15 oppdrag er taket i NFR-2) (løst 2026-12-02)
 - [ ] 2026-12-02 [story-4-2-gi-tilbakemelding](967-2026-12-02-17-24-43-story-4-2-gi-tilbakemelding.md) — manuell tastatursjekk av stjernene, fokusringen, kommentarfeltet og «Send», utsatt til 6.1
+- [ ] 2026-12-02 [story-4-4-redigere-egen-profil](965-2026-12-02-20-04-43-story-4-4-redigere-egen-profil.md) — merge PR #23, følg deploy og sett story 4.4 til `done` i sprintstatus (merge ble avslått av tillatelsessystemet)
+- [ ] 2026-12-02 [story-4-4-redigere-egen-profil](965-2026-12-02-20-04-43-story-4-4-redigere-egen-profil.md) — manuell tastatursjekk av «Rediger profil» (felt, teller, poststed, feiloppsummering), utsatt til 6.1
