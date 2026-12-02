@@ -2,7 +2,7 @@
 title: 'Story 3.5: «Trenger handling», grupper og tall i menyen'
 type: 'feature'
 created: '2026-12-01'
-status: 'in-progress'
+status: 'done'
 baseline_commit: 'e8a988cf86057ec51962c9e396c97ab29439d988'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -122,7 +122,7 @@ Klokka står fast på `FAST_KLOKKE`, og seed er lastet med forløpene fra 3.1–
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `app/oppdrag/service.py`:
+- [x] `app/oppdrag/service.py`:
   - konstantene `VELG_HJELPER`, `HJELPEREN_TRAKK_SEG` og gruppenavnene
   - `merker_lagt_ut` med alle tre merkene i fast rekkefølge
   - `hjelperen_trakk_seg` beregnet i `lagt_ut_av`
@@ -132,23 +132,23 @@ Klokka står fast på `FAST_KLOKKE`, og seed er lastet med forløpene fra 3.1–
   - Docstringen oppdateres
 
   -- FR-18, NFR-11, AR-13, AD-3
-- [ ] `app/oppdrag/routes.py` -- `mine_oppdrag` med standardfanen og gruppene. `_vis_detaljer` gir «Velg hjelper» separat -- FR-18, UX-DR23
-- [ ] `app/oppdrag/templates/oppdrag/mine.html`, `detaljer.html`, `app/core/static/css/app.css` -- gruppene som `h2` med lister i begge faner, og «Velg hjelper» under «N har meldt interesse». Kommentarene oppdateres -- FR-18, UX-DR9, UX-DR26
-- [ ] `README.md` -- statusseksjonen sier at Epic 2 og 3 er ferdige. Delen om hva testbrukerne kan prøve, nevner gruppene, menytallet (Kari 3, Ola 1) og standardfanen -- README virker på en ren maskin
-- [ ] `EXPERIENCE.md`:
+- [x] `app/oppdrag/routes.py` -- `mine_oppdrag` med standardfanen og gruppene. `_vis_detaljer` gir «Velg hjelper» separat -- FR-18, UX-DR23
+- [x] `app/oppdrag/templates/oppdrag/mine.html`, `detaljer.html`, `app/core/static/css/app.css` -- gruppene som `h2` med lister i begge faner, og «Velg hjelper» under «N har meldt interesse». Kommentarene oppdateres -- FR-18, UX-DR9, UX-DR26
+- [x] `README.md` -- statusseksjonen sier at Epic 2 og 3 er ferdige. Delen om hva testbrukerne kan prøve, nevner gruppene, menytallet (Kari 3, Ola 1) og standardfanen -- README virker på en ren maskin
+- [x] `EXPERIENCE.md`:
   - fjern [ASSUMPTION] fra plasseringen av snarveiene hvis den er bekreftet
   - skriv at «Hjelperen trakk seg» også står etter at tidspunktet er passert
   - `epic-3-context.md` får «Fra 3.5 (i koden)»
 
   -- planleggingsdokumentene holdes oppdatert
-- [ ] `tests/oppdrag/test_trenger_handling.py` (ny), `tests/oppdrag/test_mine_oppdrag_regler.py`, og testene som har låst det gamle tallet eller den gamle rekkefølgen:
+- [x] `tests/oppdrag/test_trenger_handling.py` (ny), `tests/oppdrag/test_mine_oppdrag_regler.py`, og testene som har låst det gamle tallet eller den gamle rekkefølgen:
   - en test per rad i situasjonstabellen i FR-18 (gruppe og lenke)
   - en test per merke så langt («Velg hjelper», «Tidspunktet er passert», «Hjelperen trakk seg», «Oppdraget er endret …»), med `sett_na` på begge sider av tidspunktet
   - en test av gruppene for lagt ut, sorteringen med like tidspunkt, standardfanen, og menytallet med flere merker på samme oppdrag og i begge fanene
   - HTTP-tester for hver rad i matrisen
 
   -- FR-18, NFR-11, UX-DR23
-- [ ] `tests/e2e/test_t1.py`, `tests/e2e/test_klientatferd.py`:
+- [x] `tests/e2e/test_t1.py`, `tests/e2e/test_klientatferd.py`:
   - `SIDER`: `mine-oppdrag` (Kari med tre grupper), `mine-oppdrag-hjelper` (Ola med «Trenger handling» og «Ferdige»), `mine-oppdrag-trakk-seg` (Nora med «Hjelperen trakk seg») og den tomme fanen
   - klienttesten for radflaten og navigering mellom overskrifter (`h2` for gruppene) fungerer
 
@@ -164,6 +164,29 @@ Klokka står fast på `FAST_KLOKKE`, og seed er lastet med forløpene fra 3.1–
 ## Spec Change Log
 
 ## Review Triage Log
+
+Review-runde 1 (2026-12-02): Blind Hunter, Edge Case Hunter og Verification Gap. Ingen intent_gap eller bad_spec, så ingen tilbakeløkke.
+
+| # | Lag | Funn | Verdikt | Begrunnelse | Rute |
+|---|---|---|---|---|---|
+| 1 | VG, BH, EC | `send_avbryt` og «Behold oppdraget» med `fra=mine`, og «Tilbake» på eget oppdrag, går til `/mine-oppdrag` uten fane, så `standardfane` kan gi hjelper-fanen | medium | Bekreftet i `routes.py`: Ola med eget utgått oppdrag og merke i hjelper-fanen havnet i hjelper-fanen etter avbrudd, uten raden. Kari-testene fanget det ikke | patch: `_mine_lagt_ut` gir `?fane=lagt-ut` i de tre eier-målene, med testen `test_eier_kommer_tilbake_til_lagt_ut_etter_siste_merke`. Sju tester med den gamle adressen er oppdatert |
+| 2 | BH | Menykroken kjører `lagt_ut_av` og `hjelper_med` på nytt på «Mine oppdrag» | low | Er riktig, men specen har valgt dette (Beslutninger: «noen flere spørringer per side, men én definisjon»). Å gjenbruke radene krever ny tilstand per forespørsel | avvist |
+| 3 | BH | Parameteren `hjelperen_trakk_seg` i `merker_lagt_ut` skygger for funksjonen med samme navn | false | Ingen kode i `merker_lagt_ut` trenger funksjonen, så ingenting går galt | avvist |
+| 4 | BH | Statussjekken i `_vis_detaljer` står to ganger | low | Sjekken skal bare spare spørringen, men kunne leses som en egen regel som kan gli fra `hjelperen_trakk_seg` | patch: kommentaren forklarer det |
+| 5 | BH | README sier at Epic 3 er ferdig før merge | false | README følger med i PR-en som gjør Epic 3 ferdig (oppgaven i specen). Sprint-status settes til `done` ved merge | avvist |
+| 6 | BH | Specen er ikke med i diffen, så dekningen av matrisen kan ikke sjekkes | false | Specen finnes. Matrisen er gått gjennom i steg 3 mot testene som kjørte | avvist |
+| 7 | BH | T1 dekker ikke detaljene med «Hjelperen trakk seg» og «Velg hjelper» | low | `SIDER` manglet Noras detaljer med merket, og DoD krever nye tilstander i T1 | patch: `oppdrag-detaljer-trakk-seg` og en sjekk av «Velg hjelper» i `oppdrag-detaljer-interesserte` |
+| 8 | BH | Docstringen og koden i `sorter_i_grupper` sier forskjellige ting | false | En stabil sortering på tidspunkt av input sortert etter FR-10 beholder rekkefølgen ved like tidspunkt, slik docstringen sier. Testen for like tidspunkt dekker det | avvist |
+| 9 | BH | `Any` i typene, og AD-16 sitert i docstringen til `Gruppe` | low | Bare kosmetisk | avvist |
+| 10 | BH | `"hjelper"` står hardkodet i `mine.html`, og ikonet i tomtilstanden er duplisert | low | Begge fantes før (3.1) og er bare kosmetiske | avvist |
+| 11 | BH | `interesserte__merke` har ingen CSS-regel | false | `.merkelinje` gir avstanden. Klassen er en krok, og T1 er grønn | avvist |
+| 12 | BH | To docstringer teller situasjonene ulikt («sju» og «seks») | low | Den ene teller rader i tabellen, den andre situasjoner. Bare kosmetisk | avvist |
+| 13 | BH | `test_standardfanen_for_de_andre` parametriserer en fane som er lik for alle | low | Testen sjekker likevel hver bruker. Bare kosmetisk | avvist |
+| 14 | BH | `?fane=HJELPER` og gjentatt `fane` er ikke testet | false | En ukjent verdi gir `standardfane`, og `?fane=x` er testet | avvist |
+| 15 | EC | Kroken og ruta leser `klokke.na()` hver for seg, så tallet kan sprike ved et tidspunkt | low | Skjer bare hvis tidspunktet passeres mellom to lesinger i samme forespørsel (millisekunder). Løsningen krever nye parametre gjennom kroken | avvist |
+| 16 | EC | `merker_lagt_ut(hjelperen_trakk_seg=True)` ved en annen status enn Åpen | false | Begge kallene regner verdien med `hjelperen_trakk_seg`, som krever `apen` | avvist |
+| 17 | EC | `hjelper_med` filtrerer ikke bort egne oppdrag, så et oppdrag kan telles to ganger | false | `meld_interesse` avviser eget oppdrag (FR-12), og valg krever interesse. Specen nevner dette | avvist |
+| 18 | EC | Påstanden «lista og tallet spriker aldri» holder ikke ved et tidspunkt | low | Samme rotårsak og vurdering som #15 | avvist |
 
 ## Design Notes
 

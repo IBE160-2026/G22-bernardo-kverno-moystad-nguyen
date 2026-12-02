@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-24-2026 00:00
-last_updated: 12-01-2026 22:03
+last_updated: 12-02-2026 12:56
 project: G22-bernardo-kverno-moystad-nguyen
 project_key: NOKEY
 tracking_system: file-system
@@ -59,7 +59,7 @@ development_status:
   3-2-se-de-interesserte: done
   3-3-velge-hjelper-og-dele-telefonnummer: done
   3-4-fjerne-hjelper-eller-trekke-seg: done
-  3-5-trenger-handling-grupper-og-tall-i-menyen: in-progress
+  3-5-trenger-handling-grupper-og-tall-i-menyen: review
   epic-3-retrospective: optional
 
   epic-4: backlog
