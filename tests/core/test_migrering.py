@@ -12,7 +12,7 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from sqlalchemy import Connection, event, inspect, select, text
+from sqlalchemy import Connection, bindparam, event, inspect, select, text
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import NullPool
@@ -30,6 +30,24 @@ from ..conftest import alembic_config
 def test_ett_alembic_hode() -> None:
     """AD-13: nøyaktig ett hode."""
     assert len(ScriptDirectory.from_config(alembic_config()).get_heads()) == 1
+
+
+def test_om_meg_migreres_med_eksisterende_bruker(tilkobling: Connection) -> None:
+    """FR-21: en eksisterende konto beholdes og får NULL i det nye feltet."""
+    config = alembic_config(tilkobling)
+    command.downgrade(config, "0007")
+    tilkobling.execute(
+        text("INSERT INTO bruker (navn, opprettet) VALUES (:navn, :opprettet)").bindparams(
+            bindparam("opprettet", type_=UtcDateTime())
+        ),
+        {"navn": "Eksisterende bruker", "opprettet": datetime(2026, 11, 24, tzinfo=timezone.utc)},
+    )
+    command.upgrade(config, "0008")
+    rad = tilkobling.execute(select(Bruker.navn, Bruker.om_meg)).one()
+    assert tuple(rad) == ("Eksisterende bruker", None)
+    command.downgrade(config, "0007")
+    assert tilkobling.scalar(select(Bruker.navn)) == "Eksisterende bruker"
+    assert "om_meg" not in {k["name"] for k in inspect(tilkobling).get_columns("bruker")}
 
 
 def test_tilbakemelding_migreres_opp_og_ned(tilkobling: Connection) -> None:
@@ -65,9 +83,10 @@ def test_tabellene_bruker_og_sesjon_finnes(tilkobling: Connection) -> None:
     kolonner = {k["name"]: k for k in inspektor.get_columns("bruker")}
     assert set(kolonner) == {
         "id", "navn", "epost", "passord_hash", "telefon", "postnummer",
-        "fodselsdato", "opprettet", "slettet_tidspunkt",
+        "fodselsdato", "om_meg", "opprettet", "slettet_tidspunkt",
     }  # NFR-9: ingen adresse
-    for personfelt in ("navn", "epost", "passord_hash", "telefon", "postnummer", "fodselsdato"):
+    assert kolonner["om_meg"]["type"].length == 500
+    for personfelt in ("navn", "epost", "passord_hash", "telefon", "postnummer", "fodselsdato", "om_meg"):
         assert kolonner[personfelt]["nullable"], personfelt  # AD-8: gravstein
     assert {k["name"] for k in inspektor.get_columns("sesjon")} == {
         "nokkel", "bruker_id", "opprettet", "utloper",

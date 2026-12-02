@@ -95,7 +95,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import ColumnElement, Exists, and_, case, delete, func, literal, not_, or_, select, update
+from sqlalchemy import ColumnElement, Exists, and_, case, delete, func, literal, not_, null, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -2230,34 +2230,79 @@ def ledige_oppdrag(
     ]
 
 
-# ---------- erfaring (FR-9, FR-21, AR-13) ----------
+# ---------- erfaring (FR-9, FR-14, FR-21, AR-13) ----------
+
+
+@dataclass(frozen=True)
+class MottattTilbakemelding:
+    """Tilbakemeldingen med giverens offentlige navn og eventuell profillenke (FR-21)."""
+
+    vurdering: int
+    kommentar: str | None
+    giver: str
+    giver_id: int | None
+    mottaker_rolle: str
+    opprettet: datetime
+
+
+def mottatte_tilbakemeldinger(db: Session, mottaker_id: int) -> tuple[MottattTilbakemelding, ...]:
+    """Leser mottatte tilbakemeldinger nyeste først, med ett batchet giveroppslag."""
+    rader = db.execute(
+        select(
+            Tilbakemelding.vurdering, Tilbakemelding.kommentar, Tilbakemelding.giver_id,
+            Tilbakemelding.opprettet, Oppdrag.valgt_hjelper_id,
+        )
+        .join(Oppdrag, Oppdrag.id == Tilbakemelding.oppdrag_id)
+        .where(Tilbakemelding.mottaker_id == mottaker_id)
+        .order_by(Tilbakemelding.opprettet.desc(), Tilbakemelding.id.desc())
+    ).all()
+    givere = hent_offentlige_brukere(db, (rad.giver_id for rad in rader))
+    tilbakemeldinger: list[MottattTilbakemelding] = []
+    for rad in rader:
+        giver = givere.get(rad.giver_id)
+        tilbakemeldinger.append(MottattTilbakemelding(
+            vurdering=rad.vurdering,
+            kommentar=rad.kommentar,
+            giver=giver.visningsnavn if giver is not None else SLETTET_BRUKER,
+            giver_id=giver.id if giver is not None and not giver.slettet else None,
+            mottaker_rolle="hjelper" if mottaker_id == rad.valgt_hjelper_id else "oppdragsgiver",
+            opprettet=rad.opprettet,
+        ))
+    return tuple(tilbakemeldinger)
 
 
 def erfaring(db: Session, bruker_ids: Iterable[int]) -> dict[int, domene.Erfaring]:
-    """`Erfaring` for hver id: utførte oppdrag der brukeren var valgt hjelper, per kategori.
-
-    Alle id-ene får en verdi, også de uten fullførte oppdrag. Snittet er `None`
-    og antallet vurderinger 0 til tilbakemeldingene kommer i Epic 4. Én spørring
-    for alle id-ene, så interessertlista (Epic 3) ikke gir én spørring per person.
-    """
+    """Teller utførte oppdrag som valgt hjelper og alle mottatte vurderinger i én spørring."""
     ider = sorted(set(bruker_ids))
+    if not ider:
+        return {}
     tall: dict[int, dict[str, int]] = {bruker_id: {} for bruker_id in ider}
-    if ider:
-        rader = db.execute(
-            select(Oppdrag.valgt_hjelper_id, Oppdrag.kategori, func.count())
-            .where(Oppdrag.status == "utfort", Oppdrag.valgt_hjelper_id.in_(ider))
-            .group_by(Oppdrag.valgt_hjelper_id, Oppdrag.kategori)
-        ).all()
-        for hjelper_id, kategori, antall in rader:
-            tall[hjelper_id][kategori] = antall
-    return {
-        bruker_id: domene.Erfaring(
+    vurderinger: dict[int, tuple[float | None, int]] = {}
+    # Aggreger hver tabell separat. NULL-kategori markerer raden med vurderinger.
+    kategori_telling = (
+        select(Oppdrag.valgt_hjelper_id, Oppdrag.kategori, func.count(), null())
+        .where(Oppdrag.status == "utfort", Oppdrag.valgt_hjelper_id.in_(ider))
+        .group_by(Oppdrag.valgt_hjelper_id, Oppdrag.kategori)
+    )
+    vurdering_telling = (
+        select(Tilbakemelding.mottaker_id, null(), func.count(), func.avg(Tilbakemelding.vurdering))
+        .where(Tilbakemelding.mottaker_id.in_(ider))
+        .group_by(Tilbakemelding.mottaker_id)
+    )
+    for bruker_id, kategori, antall, snitt in db.execute(kategori_telling.union_all(vurdering_telling)):
+        if kategori is None:
+            vurderinger[bruker_id] = (float(snitt), antall)
+        else:
+            tall[bruker_id][kategori] = antall
+    resultat: dict[int, domene.Erfaring] = {}
+    for bruker_id, per in tall.items():
+        snitt, antall = vurderinger.get(bruker_id, (None, 0))
+        resultat[bruker_id] = domene.Erfaring(
             fullforte=sum(per.values()),
             per_kategori=tuple(
                 (kode, per[kode]) for kode, _ in domene.KATEGORIER if per.get(kode)
             ),
-            snitt=None,
-            antall_vurderinger=0,
+            snitt=snitt,
+            antall_vurderinger=antall,
         )
-        for bruker_id, per in tall.items()
-    }
+    return resultat

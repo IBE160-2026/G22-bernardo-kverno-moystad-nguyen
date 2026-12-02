@@ -297,7 +297,7 @@ def test_registrering_logger_ikke_personopplysninger(klient: TestClient, caplog)
 
 
 def test_bruker_har_bare_tillatte_kolonner(db: Session) -> None:
-    """NFR-9: `bruker` har bare navn, e-post, passord-hash, telefon, postnummer, fødselsdato og tidspunkter."""
+    """NFR-9, FR-21: lagringen har bare tillatte konto- og profilfelt."""
     kolonner = {k["name"] for k in inspect(db.connection()).get_columns("bruker")}
     assert kolonner == {
         "id",
@@ -307,6 +307,7 @@ def test_bruker_har_bare_tillatte_kolonner(db: Session) -> None:
         "telefon",
         "postnummer",
         "fodselsdato",
+        "om_meg",
         "opprettet",
         "slettet_tidspunkt",
     }

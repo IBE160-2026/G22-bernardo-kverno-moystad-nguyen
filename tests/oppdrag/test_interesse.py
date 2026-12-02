@@ -558,7 +558,7 @@ def test_oversikten_og_oppdragsgiverblokken_er_uendret(som, db: Session) -> None
     html = klient.get("/").text
     assert "4 ledige oppdrag i 0571 Oslo" in html and RAKING in html
     html = klient.get(f"/oppdrag/{oppdrag_med_tittel(db, KATTEN).id}").text
-    assert "Lagt ut av Nora Berg" in html and "1 fullført oppdrag · Ingen vurderinger ennå" in html
+    assert "Lagt ut av Nora Berg" in html and "1 fullført oppdrag · 5,0 av 5, 1 vurdering" in html
 
 
 def test_bildet_far_ny_versjon_etter_melding_og_trekking(som, db: Session) -> None:

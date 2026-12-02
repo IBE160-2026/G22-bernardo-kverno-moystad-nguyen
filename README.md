@@ -125,6 +125,8 @@ Et oppdrag med «Hjelper valgt» avsluttes med «Marker som utført» (FR-19). O
 
 **Gi tilbakemelding (FR-18, FR-20).** Logg inn som Jonas og åpne «Sette opp skriver». Velg stjerner, legg eventuelt til en kommentar og trykk «Send». Kvitteringen vises, og skjemaet erstattes av «Din tilbakemelding til Sofie Lie». Oppdraget flyttes til «Ferdige» for Jonas. Sofie har fortsatt skjemaet og merket til hun sender sin egen tilbakemelding. Kari og Nora kan åpne «Bytte lyspære i taket» for å se sin egen gitte tilbakemelding.
 
+**Vise dokumentert erfaring (FR-21, FR-9, FR-14).** Logg inn som Kari og åpne «Min profil» for å se vurderingen hun fikk av Nora etter «Bytte lyspære i taket». Følg Noras navn til profilen hennes for å se Karis kommentar, «5,0 av 5, 1 vurdering» og ett fullført oppdrag i kategorien «Annet». På «Måke snø i innkjørselen» viser interessentlisten det samme snittet for Nora. Ola og Amir har verken mottatte vurderinger eller fullførte oppdrag. Jonas har fullført «Sette opp skriver» som hjelper og har ingen vurderinger fra start. Send en tilbakemelding til Sofie på dette oppdraget og åpne profilen hennes for å se kommentaren og snittet.
+
 Kjør seed på nytt for å få «Bære ut gammelt kjøleskap» tilbake med «Hjelper valgt».
 
 ### Nytt passord for en bruker

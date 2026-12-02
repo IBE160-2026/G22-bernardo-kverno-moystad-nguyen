@@ -109,7 +109,7 @@ def test_lista_pa_make_sno(som, db: Session) -> None:
     nora, jonas = hent_testbruker(db, "nora"), hent_testbruker(db, "jonas")
     rader = interesserte_rader(html)
     assert [(r["navn"], r["erfaring"], r["melding"], r["meldt_for"]) for r in rader] == [
-        ("Nora Berg", "1 fullført oppdrag · Ingen vurderinger ennå", f"«{NORAS_MELDING}»", False),
+        ("Nora Berg", "1 fullført oppdrag · 5,0 av 5, 1 vurdering", f"«{NORAS_MELDING}»", False),
         ("Jonas Dahl", "1 fullført oppdrag · Ingen vurderinger ennå", None, False),
     ]
     for rad, bruker in zip(rader, (nora, jonas)):

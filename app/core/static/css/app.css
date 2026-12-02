@@ -610,6 +610,7 @@ textarea[aria-invalid="true"] {
   background: var(--color-surface-card);
 }
 
+.knapp:disabled,
 .knapp[aria-disabled="true"] {
   background: var(--color-disabled-bg);
   color: var(--color-disabled-fg);
@@ -709,6 +710,27 @@ button.tekstknapp {
 }
 
 /* ---------- Tomtilstand og profil ---------- */
+.profiltekst {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.profilstjerner {
+  display: inline-flex;
+  gap: var(--spacing-1);
+  vertical-align: middle;
+  color: var(--color-border);
+}
+
+.profilsnitt {
+  font-weight: var(--weight-bold);
+}
+
+.stjerne.stjerne--fylt {
+  color: var(--color-primary);
+  fill: currentColor;
+}
+
 .tomtilstand {
   padding: var(--spacing-6) var(--spacing-4);
   text-align: center;

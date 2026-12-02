@@ -492,6 +492,30 @@ def hent_offentlige_brukere(db: Session, ider: Iterable[int]) -> dict[int, Offen
     return {bruker.id: _offentlig(bruker) for bruker in brukere}
 
 
+@dataclass(frozen=True)
+class Profilopplysninger:
+    """Offentlige personopplysninger på en profil (FR-21, AD-16)."""
+
+    bruker: OffentligBruker
+    om_meg: str | None
+
+
+def hent_profilopplysninger(db: Session, bruker_id: int) -> Profilopplysninger | None:
+    """Leser bare profilfeltene for en aktiv bruker (FR-21, AR-24)."""
+    rad = db.execute(
+        select(Bruker.id, Bruker.navn, Bruker.postnummer, Bruker.om_meg).where(
+            Bruker.id == bruker_id, Bruker.slettet_tidspunkt.is_(None)
+        )
+    ).one_or_none()
+    if rad is None:
+        return None
+    bruker = OffentligBruker(
+        id=rad.id, visningsnavn=rad.navn or "", postnummer=rad.postnummer,
+        poststed=poststed(rad.postnummer), slettet=False,
+    )
+    return Profilopplysninger(bruker, (rad.om_meg or "").strip() or None)
+
+
 def hent_telefon(db: Session, bruker_id: int) -> str | None:
     """Telefonnummeret til brukeren, eller `None` når brukeren mangler eller er slettet (FR-16, AD-16).
 

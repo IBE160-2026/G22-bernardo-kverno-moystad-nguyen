@@ -118,8 +118,8 @@ class Erfaring:
 
     `fullforte` er antall utførte oppdrag der brukeren var valgt hjelper, og
     `per_kategori` det samme per kategorikode, i rekkefølgen i `KATEGORIER` og
-    uten kategorier med 0. `snitt` er `None` og `antall_vurderinger` 0 til
-    tilbakemeldingene kommer i Epic 4.
+    uten kategorier med 0. `snitt` og `antall_vurderinger` gjelder alle mottatte
+    tilbakemeldinger, uavhengig av rolle.
     """
 
     fullforte: int

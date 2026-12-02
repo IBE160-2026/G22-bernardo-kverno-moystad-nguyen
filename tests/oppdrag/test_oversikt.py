@@ -360,7 +360,7 @@ def test_detaljer_for_annen_bruker_har_oppdragsgiverblokken(som, db: Session) ->
                       html, re.S)
     assert blokk
     assert '<h2 class="oppdragsgiver__overskrift" id="oppdragsgiver-overskrift">Lagt ut av Nora Berg</h2>' in blokk.group(1)
-    assert "1 fullført oppdrag · Ingen vurderinger ennå" in blokk.group(1)
+    assert "1 fullført oppdrag · 5,0 av 5, 1 vurdering" in blokk.group(1)
     assert f'<a class="tekstknapp" href="/profil/{nora.id}">Se profil</a>' in blokk.group(1)
     assert html.index("beskrivelse") < html.index("oppdragsgiver-overskrift")
     assert 'href="/" aria-current="true"' in html
@@ -372,7 +372,7 @@ def test_detaljer_uten_fullforte(som, db: Session) -> None:
     oppdrag = oppdrag_med_tittel(db, "Måke snø i innkjørselen")
     html = som("ola").get(f"/oppdrag/{oppdrag.id}").text
     assert "Lagt ut av Kari Nordmann" in html
-    assert "Ingen fullførte oppdrag ennå · Ingen vurderinger ennå" in html
+    assert "Ingen fullførte oppdrag ennå · 4,0 av 5, 1 vurdering" in html
 
 
 def test_detaljer_for_eier_har_ingen_oppdragsgiverblokk(som, db: Session) -> None:
