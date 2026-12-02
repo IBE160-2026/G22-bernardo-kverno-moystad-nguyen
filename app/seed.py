@@ -1,7 +1,7 @@
 """Gjør databasen klar lokalt: `uv run python -m app.seed` (NFR-1, NFR-2, AD-14).
 
 Kjører `alembic upgrade head`, som også laster postnumrene, og legger inn seks
-oppdiktede testbrukere i tre postnumre og 14 eksempeloppdrag. Passordene
+oppdiktede testbrukere i tre postnumre og 15 eksempeloppdrag. Passordene
 lagres bare som hash, med `hash_passord` fra identity (NFR-4, AD-6). Seed kan
 kjøres flere ganger: en bruker som allerede finnes, røres ikke, og
 testbrukernes oppdrag byttes ut, så tidspunktene alltid er relative til
@@ -35,6 +35,12 @@ ser «Du er ikke lenger valgt» og ikke kan melde interesse igjen. Jonas melder 
 «Måke trappa før helgen», blir valgt og trekker seg, så han ser «Du trakk deg» og kan melde
 interesse på nytt. Begge oppdragene er Åpne uten interesserte etterpå. Radene i
 `tidligere_hjelper` slettes før oppdragene, som interessene. Kari, Ola og Amir røres ikke.
+
+Story 4.1 (FR-18, FR-19): Sofie har lagt ut «Bære ut gammelt kjøleskap» for 1 dag siden kl. 15, med
+Jonas som valgt hjelper (`Eksempeloppdrag.valgt_etter_tidspunktet`). Han settes med `endre_status`, som for
+`utfort_av`, fordi `velg_hjelper` krever at tidspunktet ikke er passert. Tidspunktet er passert, så
+både Sofie og Jonas ser merket «Er jobben gjort?» og «Marker som utført», og har 1 i menyen. Jonas
+åpner da hjelper-fanen. Med 15 oppdrag er taket i NFR-2 nådd, så 4.2 må gjenbruke et oppdrag.
 
 Fire av eksempeloppdragene har bilde (FR-27, story 2.7). Bildene tegnes her med
 Pillow (`tegn_bilde`), uten personer og tekst, og går gjennom
@@ -132,6 +138,9 @@ class Eksempeloppdrag:
     # E-posten til hjelperen som velges gjennom `velg_hjelper` etter at interessene er lagt
     # inn (FR-15, story 3.3). Hjelperen må ha interesse, og tidspunktet må være fram i tid.
     valgt: str | None = None
+    # E-posten til hjelperen som settes som valgt hjelper med `endre_status` (apen → hjelper_valgt),
+    # uten interesse, når tidspunktet er passert og `velg_hjelper` ikke kan brukes (story 4.1).
+    valgt_etter_tidspunktet: str | None = None
 
 
 # Bare for lokal testing. Oppdiktede oppdrag (NFR-2). Bare Kari, Nora og Sofie eier
@@ -187,6 +196,9 @@ EKSEMPELOPPDRAG: tuple[Eksempeloppdrag, ...] = (
     Eksempeloppdrag("nora@eksempel.no", "Sette sammen bokhylle",
                     "Jeg har kjøpt en bokhylle i flatpakke og trenger hjelp til å sette den sammen.",
                     "annet", "0572", 2, 14, 300, 3, valgt="jonas@eksempel.no"),
+    Eksempeloppdrag("sofie@eksempel.no", "Bære ut gammelt kjøleskap",
+                    "Det gamle kjøleskapet skal bæres ned to etasjer og ut til gjenvinningsbilen.",
+                    "baerehjelp-flytting", "5006", -1, 15, 300, 4, valgt_etter_tidspunktet="jonas@eksempel.no"),
 )
 
 
@@ -349,9 +361,9 @@ def legg_inn_eksempeloppdrag(db: Session) -> int:
     Oppdrag med `bilde` får et tegnet bilde i `oppdragsbilde` (FR-27). Oppdrag med
     `endret_timer_siden` får `vesentlig_endret` (FR-6, story 3.2). Så legges
     `EKSEMPELINTERESSER` inn (story 3.1), og til slutt velges hjelperen på oppdragene med
-    `valgt` gjennom `velg_hjelper`, som i appen (story 3.3). Det utførte oppdraget får
-    `valgt_hjelper_id` i `endre_status` uten `ikke_passert`, fordi tidspunktet er passert og
-    `velg_hjelper` krever at det ikke er det. Til sist kjøres `EKSEMPELFORLOP` gjennom
+    `valgt` gjennom `velg_hjelper`, som i appen (story 3.3). Det utførte oppdraget og oppdraget med
+    `valgt_etter_tidspunktet` (story 4.1) får `valgt_hjelper_id` i `endre_status` uten `ikke_passert`, fordi
+    tidspunktet er passert og `velg_hjelper` krever at det ikke er det. Til sist kjøres `EKSEMPELFORLOP` gjennom
     `meld_interesse`, `velg_hjelper` og `fjern_hjelper` eller `trekk_seg` (story 3.4).
     """
     na = klokke.na()
@@ -397,17 +409,20 @@ def legg_inn_eksempeloppdrag(db: Session) -> int:
             db.flush()
         if eksempel.avbrutt:
             endre_status(db, oppdrag.id, fra="apen", til="avbrutt", oppdragsgiver_id=eier_id)
-        if eksempel.utfort_av:
+        hjelper = eksempel.utfort_av or eksempel.valgt_etter_tidspunktet
+        if hjelper:
             # `velg_hjelper` (story 3.3) krever at tidspunktet ikke er passert og at hjelperen har
-            # interesse, så det utførte oppdraget får hjelperen direkte i `endre_status`.
+            # interesse, så det utførte oppdraget og det med Hjelper valgt etter tidspunktet
+            # (story 4.1) får hjelperen direkte i `endre_status`.
             endre_status(
                 db,
                 oppdrag.id,
                 fra="apen",
                 til="hjelper_valgt",
                 oppdragsgiver_id=eier_id,
-                valgt_hjelper_id=ider[normaliser_epost(eksempel.utfort_av)],
+                valgt_hjelper_id=ider[normaliser_epost(hjelper)],
             )
+        if eksempel.utfort_av:
             endre_status(db, oppdrag.id, fra="hjelper_valgt", til="utfort", oppdragsgiver_id=eier_id)
     for interesse in EKSEMPELINTERESSER:
         db.add(
