@@ -1,12 +1,17 @@
 {% extends "core/base.html" %}
 {% import "core/makroer.html" as m with context %}
 {# «Mine oppdrag» (FR-8, FR-18, UX-DR9, UX-DR10, UX-DR21, UX-DR23, UX-DR26, AD-16). Malen får
-   bare `OppdragRad` og `HjelperRad`. Linja «N oppdrag trenger at du gjør noe.» forklarer tallet
-   i menyen og bruker samme tall (`meny_antall`); ved 0 vises den ikke.
+   bare `Gruppe`, `OppdragRad` og `HjelperRad`. Linja «N oppdrag trenger at du gjør noe.» forklarer
+   tallet i menyen og bruker samme tall (`meny_antall`); ved 0 vises den ikke.
    Fanene (story 3.1, DESIGN.md § tabs, EXPERIENCE.md § tabs) står etter `meldinger()`: to lenker
    med egen adresse (`?fane=lagt-ut`, `?fane=hjelper`), fullt navn og antall, i
    `<nav aria-label="Mine oppdrag">`, ikke ARIA-`tablist`. Den aktive har `aria-current="page"`,
-   og menyvalget har da `"true"`. Fanene har ingen h2, fordi gruppene blir h2 i 3.5.
+   og menyvalget har da `"true"`. Fanene har ingen h2, fordi gruppenavnene er h2.
+   Gruppene (story 3.5, FR-18, DESIGN.md § Gruppe): `grupper` fra `sorter_i_grupper`, i
+   rekkefølgen «Trenger handling», «Pågår», «Ferdige», uten tomme grupper. Hver gruppe er en
+   `<section aria-labelledby>` med navnet som h2 (utseende `heading-3`) og en liste med radene,
+   så den som hopper mellom overskrifter, finner gruppene. Radene har samme markup og id-er som
+   før gruppene (makroene `rad_hjelper` og `rad_lagt_ut`).
    «Oppdrag jeg hjelper med»: én rad per oppdrag med statusmerket og situasjonen
    (`situasjonsmerke`, skjult «Din situasjon: …»). «Venter på svar» og «Tidspunktet er passert»
    er lenkerader med tidspunkt, og det samme er «Du er valgt», «Utført» og «Avbrutt» for valgt
@@ -14,44 +19,28 @@
    statusen, så bare statusmerket synes. «Ikke valgt» og «Avbrutt» uten valgt hjelper er
    ikke-lenkerader med bare tittel og status, uten pil og tidspunkt. «Du er ikke lenger valgt» og
    «Du trakk deg» (story 3.4, FR-17, FR-18) er lenkerader når status er Åpen, og ellers
-   ikke-lenkerader, som for andre innloggede (FR-9). Uten rader: «Du har ikke meldt interesse for noen oppdrag.»
-   med lenken «Se ledige oppdrag». Merkene i `rad.merker` («Oppdraget er endret etter at du
-   meldte interesse», story 3.2, FR-6) står som `handlingsmerke` etter situasjonen i merkelinja,
-   så lenkens aria-describedby også leser dem.
+   ikke-lenkerader, som for andre innloggede (FR-9). Uten rader: «Du har ikke meldt interesse for
+   noen oppdrag.» med lenken «Se ledige oppdrag», uten grupper. Merkene i `rad.merker` («Oppdraget
+   er endret etter at du meldte interesse», story 3.2, FR-6) står som `handlingsmerke` etter
+   situasjonen i merkelinja, så lenkens aria-describedby også leser dem.
    «Oppdrag jeg har lagt ut»: hver rad er en lenkerad
    (DESIGN.md § list-row): tittelen er eneste lenke, og navnet er bare tittelen. Lenken har
    aria-describedby til merkelinja og tidspunktet, så skjermleseren leser «Status: …»,
-   «Må gjøres: …» og tidspunktet. Åpne oppdrag har linja «N har meldt interesse» eller «Ingen har
-   meldt interesse ennå» med personikon etter tidspunktet (`antall_interesserte`, story 3.2,
-   FR-18), og lenken viser til den også. Andre statuser har ingen linje, og et utgått oppdrag uten
-   interesserte heller ikke, fordi ingen kan melde interesse da. Ved Hjelper valgt og Utført står
-   i stedet «Hjelper: {navn}» med fullt navn (`rad.hjelper`, story 3.3, FR-18), og lenken viser
-   til den; ved Avbrutt står ingenting.
+   «Må gjøres: …» og tidspunktet. Merkene er «Hjelperen trakk seg», «Velg hjelper» og
+   «Tidspunktet er passert», i den rekkefølgen (story 3.5). Åpne oppdrag har linja «N har meldt
+   interesse» eller «Ingen har meldt interesse ennå» med personikon etter tidspunktet
+   (`antall_interesserte`, story 3.2, FR-18), og lenken viser til den også. Andre statuser har
+   ingen linje, og et utgått oppdrag uten interesserte heller ikke, fordi ingen kan melde
+   interesse da. Ved Hjelper valgt og Utført står i stedet «Hjelper: {navn}» med fullt navn
+   (`rad.hjelper`, story 3.3, FR-18), og lenken viser til den; ved Avbrutt står ingenting.
    Lenkens ::after dekker `listerad__hoved`, og pila › er aria-hidden. Rader med merket
    «Tidspunktet er passert» (`passert_merke`) har `listerad__handlinger` etter `listerad__hoved`,
    utenfor lenken og under en skillelinje (story 2.5, FR-8, UX-DR26): «Endre tidspunkt» og
    «Avbryt oppdrag» (sekundære) med `aria-describedby` til tittelen, så navnet leses før
    tittelen, og en dialog per rad. `fra=mine` sender Kari tilbake hit etter avbruddet.
-   Uten oppdrag: tomtilstanden med lenken «Legg ut oppdrag». #}
+   Uten oppdrag: tomtilstanden med lenken «Legg ut oppdrag», uten grupper. #}
 {% block innhold %}
-<div class="lesebredde">
-  <h1>Mine oppdrag</h1>
-  {% if meny_antall > 0 %}
-  <p class="handlingslinje">
-    <svg class="ikon" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h10M9 4.5 12.5 8 9 11.5"/></svg>
-    <span>{{ meny_antall }} oppdrag trenger at du gjør noe.</span>
-  </p>
-  {% endif %}
-  {{ m.meldinger() }}
-  <nav class="faner" aria-label="Mine oppdrag">
-    {% for nokkel, navn, antall in faner %}
-    <a class="faner__fane" href="{{ url_for('oppdrag.mine') }}?fane={{ nokkel }}"{% if nokkel == fane %} aria-current="page"{% endif %}>{{ navn }} ({{ antall }})</a>
-    {% endfor %}
-  </nav>
-  {% if fane == "hjelper" %}
-  {% if hjelper_rader %}
-  <ul class="listerader">
-    {% for rad in hjelper_rader %}
+{% macro rad_hjelper(rad) %}
     {% if rad.lenke %}
     <li class="listerad listerad--lenke">
       <div class="listerad__hoved">
@@ -81,19 +70,8 @@
       </div>
     </li>
     {% endif %}
-    {% endfor %}
-  </ul>
-  {% else %}
-  <div class="tomtilstand">
-    <svg class="tomtilstand__ikon" aria-hidden="true" focusable="false" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M9 10h6M9 14h6"/></svg>
-    <p>Du har ikke meldt interesse for noen oppdrag.</p>
-    <a class="tekstknapp tomtilstand__lenke" href="{{ url_for('oppdrag.oversikt') }}">Se ledige oppdrag</a>
-  </div>
-  {% endif %}
-  {% else %}
-    {% if oppdrag %}
-    <ul class="listerader">
-      {% for rad in oppdrag %}
+{% endmacro %}
+{% macro rad_lagt_ut(rad) %}
       {% set vis_interesse = rad.antall_interesserte is not none and (rad.antall_interesserte or passert_merke not in rad.merker) %}
       <li class="listerad listerad--lenke">
         <div class="listerad__hoved">
@@ -131,15 +109,44 @@
                             skjulte={"fra": "mine"}) }}
         {% endif %}
       </li>
+{% endmacro %}
+<div class="lesebredde">
+  <h1>Mine oppdrag</h1>
+  {% if meny_antall > 0 %}
+  <p class="handlingslinje">
+    <svg class="ikon" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h10M9 4.5 12.5 8 9 11.5"/></svg>
+    <span>{{ meny_antall }} oppdrag trenger at du gjør noe.</span>
+  </p>
+  {% endif %}
+  {{ m.meldinger() }}
+  <nav class="faner" aria-label="Mine oppdrag">
+    {% for nokkel, navn, antall in faner %}
+    <a class="faner__fane" href="{{ url_for('oppdrag.mine') }}?fane={{ nokkel }}"{% if nokkel == fane %} aria-current="page"{% endif %}>{{ navn }} ({{ antall }})</a>
+    {% endfor %}
+  </nav>
+  {% for gruppe in grupper %}
+  <section class="gruppe" aria-labelledby="gruppe-{{ gruppe.nokkel }}">
+    <h2 class="gruppe__overskrift" id="gruppe-{{ gruppe.nokkel }}">{{ gruppe.navn }}</h2>
+    <ul class="listerader">
+      {% for rad in gruppe.rader %}
+      {% if fane == "hjelper" %}{{ rad_hjelper(rad) }}{% else %}{{ rad_lagt_ut(rad) }}{% endif %}
       {% endfor %}
     </ul>
-    {% else %}
-    <div class="tomtilstand">
-      <svg class="tomtilstand__ikon" aria-hidden="true" focusable="false" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M9 10h6M9 14h6"/></svg>
-      <p>Du har ikke lagt ut noen oppdrag.</p>
-      <a class="tekstknapp tomtilstand__lenke" href="{{ url_for('oppdrag.ny') }}">Legg ut oppdrag</a>
-    </div>
-    {% endif %}
+  </section>
+  {% else %}
+  {% if fane == "hjelper" %}
+  <div class="tomtilstand">
+    <svg class="tomtilstand__ikon" aria-hidden="true" focusable="false" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M9 10h6M9 14h6"/></svg>
+    <p>Du har ikke meldt interesse for noen oppdrag.</p>
+    <a class="tekstknapp tomtilstand__lenke" href="{{ url_for('oppdrag.oversikt') }}">Se ledige oppdrag</a>
+  </div>
+  {% else %}
+  <div class="tomtilstand">
+    <svg class="tomtilstand__ikon" aria-hidden="true" focusable="false" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M9 10h6M9 14h6"/></svg>
+    <p>Du har ikke lagt ut noen oppdrag.</p>
+    <a class="tekstknapp tomtilstand__lenke" href="{{ url_for('oppdrag.ny') }}">Legg ut oppdrag</a>
+  </div>
   {% endif %}
+  {% endfor %}
 </div>
 {% endblock %}

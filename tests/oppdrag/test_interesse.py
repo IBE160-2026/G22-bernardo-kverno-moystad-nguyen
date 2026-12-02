@@ -448,18 +448,20 @@ def hjelper_rader(html: str) -> list[dict]:
 
 
 def test_situasjonene_i_hjelper_fanen(som, db: Session) -> None:
-    """FR-18, UX-DR10: én rad per oppdrag etter tidspunktet. «Bære ved» og «Raking» er lenkerader med
-    situasjon, ikon og tidspunkt; «Lufte hunden» er en ikke-lenkerad med bare tittel og «Avbrutt», uten
-    pil og tidspunkt. Alle har skjult «Din situasjon: …». Lenken har aria-describedby til merkelinja og
-    tidspunktet."""
+    """FR-18, UX-DR10: én rad per oppdrag. «Bære ved» og «Raking» er lenkerader med situasjon, ikon og
+    tidspunkt; «Lufte hunden» er en ikke-lenkerad med bare tittel og «Avbrutt», uten pil og tidspunkt.
+    Alle har skjult «Din situasjon: …». Lenken har aria-describedby til merkelinja og tidspunktet.
+    Fra story 3.5 står «Raking» (med merket) under «Trenger handling», og «Lufte hunden» og «Bære ved»
+    under «Ferdige», nyeste tidspunkt først."""
     html = som("ola").get("/mine-oppdrag?fane=hjelper").text
     rader = hjelper_rader(html)
     assert [(r["tittel"], r["status"], r["skjult"], r["synlig"], r["lenke"], r["tid"], r["pil"]) for r in rader] == [
-        (BAERE, "Åpen", "Tidspunktet er passert", True, True, True, True),
         (RAKING, "Åpen", "Venter på svar", True, True, True, True),
         (LUFTE, "Avbrutt", "Avbrutt", False, False, False, False),
+        (BAERE, "Åpen", "Tidspunktet er passert", True, True, True, True),
     ]
-    for rad in rader[:2]:
+    raking, lufte, baere = rader
+    for rad in (raking, baere):
         oppdrag_id = rad["href"].rsplit("/", 1)[1]
         assert rad["href"] == f"/oppdrag/{oppdrag_med_tittel(db, rad['tittel']).id}"
         assert rad["beskrevet_av"] == f"rad-{oppdrag_id}-merker rad-{oppdrag_id}-tid"
@@ -468,12 +470,12 @@ def test_situasjonene_i_hjelper_fanen(som, db: Session) -> None:
             '<span class="skjult-tekst">.</span></span>'
         ) in rad["blokk"]
         assert rad["blokk"].index("statusmerke") < rad["blokk"].index('class="situasjon"')
-    assert '<span class="skjult-tekst">Din situasjon: Avbrutt.</span>' in rader[2]["blokk"]
-    assert "<a " not in rader[2]["blokk"]
+    assert '<span class="skjult-tekst">Din situasjon: Avbrutt.</span>' in lufte["blokk"]
+    assert "<a " not in lufte["blokk"]
     # Timeglass for «Venter på svar», klokke for «Tidspunktet er passert».
-    assert '<path d="M7 3h10M7 21h10"/>' in rader[1]["blokk"]
+    assert '<path d="M7 3h10M7 21h10"/>' in raking["blokk"]
     # Bare «Raking» har et merke (story 3.2, FR-6): interessen er eldre enn endringen.
-    assert ["handlingsmerke" in r["blokk"] for r in rader] == [False, True, False]
+    assert ["handlingsmerke" in r["blokk"] for r in rader] == [True, False, False]
     assert "listerad__handlinger" not in html
 
 

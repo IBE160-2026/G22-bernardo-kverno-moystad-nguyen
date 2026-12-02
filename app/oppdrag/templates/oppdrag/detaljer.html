@@ -6,8 +6,10 @@
    enn oppdragsgiveren.
    Handlingene (story 2.5, FR-6, FR-7, FR-8, UX-DR18) står etter beskrivelsen for oppdragsgiveren
    når status er Åpen (`kan_endres`): «Rediger» og «Avbryt oppdrag» (sekundære), eller, når
-   `passert` (fra `utgatt`), merkene fra `merker_lagt_ut`, «Endre tidspunkt» (primær) og «Avbryt
-   oppdrag». «Avbryt oppdrag» er en lenke til bekreftelsessiden, som dialog.js åpner som
+   `passert` (fra `utgatt`), «Endre tidspunkt» (primær) og «Avbryt oppdrag». Merkene fra
+   `merker_lagt_ut` («Hjelperen trakk seg», «Tidspunktet er passert», story 3.5) står foran
+   handlingene, men uten «Velg hjelper», som står under «N har meldt interesse» (`merker` og
+   `velg_hjelper_merke` fra ruta). «Avbryt oppdrag» er en lenke til bekreftelsessiden, som dialog.js åpner som
    `<dialog>` fra `bekreft_dialog`. Ved Hjelper valgt (`kan_avbrytes`, story 3.3, FR-7) står
    «Fjern hjelper» (`kan_fjerne`, story 3.4, FR-17, sekundær) og så «Avbryt oppdrag». «Fjern
    hjelper» er en lenke til bekreftelsessiden med dialogen `fjern-hjelper-dialog`: «Fjerne {navn}
@@ -35,7 +37,10 @@
    (`interessen_endret`, story 3.2, FR-6) mellom teksten og «Trekk interessen».
    Lista over interesserte (story 3.2, FR-14, UX-DR7, UX-DR9, UX-DR21) står etter handlingene for
    oppdragsgiveren, der andre ser «Lagt ut av …», når status er Åpen (`interesserte` er en liste,
-   også etter tidspunktet). `<section aria-labelledby>` med `h2` «N har meldt interesse», og én
+   også etter tidspunktet). `<section aria-labelledby>` med `h2` «N har meldt interesse», rett
+   under den merket «Velg hjelper» (`velg_hjelper_merke`, story 3.5, FR-18, EXPERIENCE.md
+   § Rader i lister) i samme rekkefølge i koden, så den som hopper mellom overskrifter, hører
+   merket, og én
    ikke-lenkerad per `Interessert`, eldste først, uten pil: navnet som `h3` med unik id, den
    nøytrale merkelappen «Meldt før endring» (fet `ink` med ikon, uten flate), erfaringen og
    meldingen i «…» som tekst (NFR-12), og «Se profil» under skillelinja med `aria-describedby`
@@ -109,6 +114,9 @@
   {% if interesserte %}
   <section class="interesserte" aria-labelledby="interesserte-overskrift">
     <h2 class="interesserte__overskrift" id="interesserte-overskrift">{{ interesserte|length }} har meldt interesse</h2>
+    {% if velg_hjelper_merke %}
+    <p class="merkelinje interesserte__merke">{{ m.handlingsmerke(velg_hjelper_merke) }}</p>
+    {% endif %}
     {% if passert %}
     <p class="interesserte__passert">Velg et nytt tidspunkt for å kunne velge hjelper.</p>
     {% endif %}

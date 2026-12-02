@@ -278,7 +278,13 @@ def test_fortsatt_passert_gir_feil_under_nar(som, db: Session, baere) -> None:
 
 
 def test_nytt_tidspunkt_gir_oppdraget_tilbake_i_oversikten(som, db: Session, baere) -> None:
-    """FR-8: «Bære ved» får dato i morgen. Merket, snarveiene, menytallet og linja er borte, og Ola ser det."""
+    """FR-8: «Bære ved» får dato i morgen. Merket «Tidspunktet er passert» og snarveiene er borte, og
+    Ola ser det. Fra story 3.5 (FR-18, matriseraden «Endret tidspunkt»): Ola er interessert, så
+    merket blir «Velg hjelper», og menytallet er fortsatt 3. Ola ser «Venter på svar» med merket
+    «Oppdraget er endret …» under «Trenger handling»."""
+    from .test_interesse import hjelper_rader
+    from .test_mine_oppdrag import forklaring, menytall, rader
+
     klient = som("kari")
     assert "Tidspunktet er passert" in klient.get(f"/oppdrag/{baere.id}").text
     svar = lagre(klient, baere.id, dato="25.11.2026")
@@ -287,10 +293,20 @@ def test_nytt_tidspunkt_gir_oppdraget_tilbake_i_oversikten(som, db: Session, bae
     assert "<span>Endringene er lagret.</span>" in html
     assert "Tidspunktet er passert" not in html and "Endre tidspunkt" not in html
     assert ">Rediger</a>" in html
+    assert "Må gjøres: </span>Velg hjelper" in html
     mine = klient.get("/mine-oppdrag").text
-    assert "handlingsmerke" not in mine and "listerad__handlinger" not in mine
-    assert 'class="menytall"' not in mine and "trenger at du gjør noe" not in mine
+    rad = next(r for r in rader(mine) if r["tittel"] == BAERE)
+    assert rad["merker"] == ["Velg hjelper"]
+    assert "listerad__handlinger" not in mine
+    assert menytall(mine, "topp") == ("3", ", 3 trenger handling")
+    assert forklaring(mine) == "3 oppdrag trenger at du gjør noe."
     assert BAERE in som("ola").get("/").text
+    ola = som("ola").get("/mine-oppdrag?fane=hjelper").text
+    rad = next(r for r in hjelper_rader(ola) if r["tittel"] == BAERE)
+    assert rad["skjult"] == "Venter på svar"
+    assert "Må gjøres: </span>Oppdraget er endret etter at du meldte interesse" in rad["blokk"]
+    assert ola.index(">Trenger handling</h2>") < ola.index(BAERE)
+    assert ">Pågår</h2>" not in ola
 
 
 # ---------- tilgang og status ----------
@@ -371,14 +387,17 @@ def handlinger(html: str) -> list[tuple[str, str, str]]:
 
 
 def test_detaljer_for_eier_av_apent(som, make) -> None:
-    """FR-6, FR-7: «Rediger» og «Avbryt oppdrag» (sekundære) etter beskrivelsen, uten merke."""
+    """FR-6, FR-7: «Rediger» og «Avbryt oppdrag» (sekundære) etter beskrivelsen, uten merke foran
+    handlingene. Fra story 3.5 står «Velg hjelper» under «2 har meldt interesse» (FR-18)."""
     html = som("kari").get(f"/oppdrag/{make.id}").text
     assert handlinger(html) == [
         ("knapp knapp--sekundar", f"/oppdrag/{make.id}/rediger", "Rediger"),
         ("knapp knapp--sekundar", f"/oppdrag/{make.id}/avbryt", "Avbryt oppdrag"),
     ]
     assert html.index('class="beskrivelse"') < html.index('class="handlinger"')
-    assert "handlingsmerke" not in html and "knapp--primar" not in html.split("<dialog")[0]
+    assert "handlinger__merker" not in html and "knapp--primar" not in html.split("<dialog")[0]
+    assert html.count('class="handlingsmerke"') == 1
+    assert html.index("har meldt interesse</h2>") < html.index('class="handlingsmerke"')
 
 
 def test_detaljer_for_eier_av_utgatt(som, baere) -> None:
@@ -415,7 +434,7 @@ def test_tilbake_i_detaljene_gaar_aldri_til_skjemaet_eller_bekreftelsen(som, mak
     for forrige in (f"/oppdrag/{make.id}/rediger", f"/oppdrag/{make.id}/rediger?fokus=tidspunkt",
                     f"/oppdrag/{make.id}/avbryt", f"/oppdrag/{make.id}/avbryt?fra=mine"):
         html = klient.get(f"/oppdrag/{make.id}", headers={"referer": f"http://testserver{forrige}"}).text
-        assert '<a class="tekstknapp" href="/mine-oppdrag">Tilbake</a>' in html, forrige
+        assert '<a class="tekstknapp" href="/mine-oppdrag?fane=lagt-ut">Tilbake</a>' in html, forrige
 
 
 # ---------- XSS (NFR-12) ----------

@@ -263,7 +263,7 @@ def test_nora_fjerner_fra_bekreftelsessiden_uten_js(som, db: Session) -> None:
     referer = f"http://testserver/oppdrag/{bokhylle.id}/fjern-hjelper"
     html = klient.get(svar.headers["location"], headers={"referer": referer}).text
     assert kvittering(html) == FJERNET
-    assert '<a class="tekstknapp" href="/mine-oppdrag">Tilbake</a>' in html
+    assert '<a class="tekstknapp" href="/mine-oppdrag?fane=lagt-ut">Tilbake</a>' in html
 
 
 def test_raden_viser_antallet_etter_fjerning(som, db: Session) -> None:

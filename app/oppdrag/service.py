@@ -1,4 +1,4 @@
-"""Regler for oppdrag (FR-5–FR-9, FR-12–FR-18, AD-2, AD-3, AD-16).
+"""Regler for oppdrag (FR-5–FR-9, FR-12–FR-18, NFR-11, AD-2, AD-3, AD-16).
 
 - `valider_oppdrag`: feltreglene for både utlegging og redigering. Alle
   feltfeil samles i én `RegelBrudd`, i feltrekkefølgen beskrivelse, bilde,
@@ -49,6 +49,7 @@
 - `hjelper_med` (FR-18): radene i «Oppdrag jeg hjelper med», der brukeren har interesse,
   er valgt hjelper eller har en rad i `tidligere_hjelper` (story 3.4), med én situasjon per
   oppdrag fra `situasjon_hjelper` (den nyeste raden gjelder) og merket fra `merker_hjelper`.
+  Situasjonene er ikke merker.
 - `hent_for_visning`: det malene får vite om et oppdrag, etter tilgangsregelen
   i FR-9, med `BildeInfo` når oppdraget har bilde. Aldri telefon, e-post eller
   fødselsdato (AD-16), og aldri binærdata.
@@ -56,9 +57,15 @@
   av `endre_status`, `meld_interesse`, `trekk_interesse`, `interessevalg`,
   `situasjon_hjelper`, `ledige_oppdrag` og `merker_lagt_ut`.
 - `lagt_ut_av`: radene i «Mine oppdrag» med merkene fra `merker_lagt_ut`, antallet
-  interesserte på åpne oppdrag og navnet på hjelperen ved Hjelper valgt og Utført (FR-18), og
-  `antall_trenger_handling`: menykroken, som teller radene med minst ett merke
-  (FR-8, FR-18, NFR-11, AD-3). Ingenting av dette lagres.
+  interesserte på åpne oppdrag og navnet på hjelperen ved Hjelper valgt og Utført (FR-18).
+  `merker_lagt_ut` gir «Hjelperen trakk seg» (regelen `hjelperen_trakk_seg`, nyeste rad i
+  `tidligere_hjelper`), «Velg hjelper» og «Tidspunktet er passert», i den rekkefølgen
+  (story 3.5).
+- Gruppene (FR-18, story 3.5): `gruppe_lagt_ut` og `gruppe_hjelper` gir «Trenger handling»,
+  «Pågår» eller «Ferdige» (radenes `gruppe`), `sorter_i_grupper` gir `Gruppe`-ene i den
+  rekkefølgen uten tomme grupper, og `standardfane` velger fanen uten `?fane=`.
+  `antall_trenger_handling` er menykroken, som teller radene med minst ett merke i begge
+  fanene (FR-8, FR-18, NFR-11, AR-13, AD-3). Ingenting av dette lagres.
 - `ledige_oppdrag`: kortene i oversikten (FR-10, FR-11), med `bildeversjon` når
   oppdraget har bilde, uten å lese binærkolonnene. `erfaring`: fullførte
   oppdrag som hjelper, til oppdragsgiverblokken, interessertlista og profilen
@@ -1135,6 +1142,11 @@ class OppdragRad:
     antall_interesserte: int | None = None
     hjelper: str | None = None
 
+    @property
+    def gruppe(self) -> str:
+        """«Trenger handling», «Pågår» eller «Ferdige» fra `gruppe_lagt_ut` (FR-18, story 3.5)."""
+        return gruppe_lagt_ut(self.status, self.merker)
+
 
 def hent_for_visning(db: Session, oppdrag_id: int, bruker_id: int) -> OppdragVisning:
     """Oppdraget slik brukeren får se det (FR-9).
@@ -1358,17 +1370,151 @@ def avbryt_oppdrag(db: Session, oppdrag_id: int, *, oppdragsgiver_id: int) -> No
 
 # ---------- «Mine oppdrag» (FR-8, FR-18, NFR-11, AD-3) ----------
 
+# Handlingsmerkene hos oppdragsgiveren, ordrett fra FR-18 (EXPERIENCE.md § Merker, story 3.5).
+VELG_HJELPER = "Velg hjelper"
+HJELPEREN_TRAKK_SEG = "Hjelperen trakk seg"
+# Årsakene i den nyeste raden i `tidligere_hjelper` som gir «Hjelperen trakk seg» (FR-17, FR-4).
+ARSAKER_TRAKK_SEG = frozenset({"trakk_seg", "slettet"})
 
-def merker_lagt_ut(status: str, tidspunkt: datetime, *, na: datetime) -> tuple[str, ...]:
+# Gruppene i begge fanene, ordrett og i visningsrekkefølge (FR-18, EXPERIENCE.md § Grupper).
+TRENGER_HANDLING = "Trenger handling"
+PAGAR = "Pågår"
+FERDIGE = "Ferdige"
+GRUPPER = (TRENGER_HANDLING, PAGAR, FERDIGE)
+# Id-en til gruppens `h2` (`aria-labelledby`), uten æøå.
+GRUPPENOKKEL = {TRENGER_HANDLING: "trenger-handling", PAGAR: "pagar", FERDIGE: "ferdige"}
+
+# Fanene i «Mine oppdrag» (UX-DR23). Verdien av `?fane=`.
+FANE_LAGT_UT = "lagt-ut"
+FANE_HJELPER = "hjelper"
+
+
+def hjelperen_trakk_seg(status: str, nyeste_arsak: str | None) -> bool:
+    """Om oppdragsgiveren skal se «Hjelperen trakk seg» (FR-17, FR-18, FR-4, AD-3).
+
+    Status `apen` og årsaken i den nyeste raden i `tidligere_hjelper` for oppdraget er
+    `trakk_seg` eller `slettet`. Velges en ny hjelper, er status ikke lenger Åpen, og det
+    samme gjelder ved avbrudd. Fjernes den nye hjelperen, er den nyeste raden `fjernet`, så
+    merket kommer ikke tilbake. Tidspunktet spiller ingen rolle (story 3.5).
+    """
+    return status == "apen" and nyeste_arsak in ARSAKER_TRAKK_SEG
+
+
+def merker_lagt_ut(
+    status: str,
+    tidspunkt: datetime,
+    *,
+    na: datetime,
+    antall_interesserte: int = 0,
+    hjelperen_trakk_seg: bool = False,
+) -> tuple[str, ...]:
     """Handlingsmerkene på et eget oppdrag, beregnet ved lesing (FR-8, FR-18, AD-3).
 
-    Foreløpig bare «Tidspunktet er passert»: status `apen` og `utgatt(tidspunkt)`.
-    Story 3.5 legger de andre merkene til her, så lista og tallet i menyen alltid
-    bruker samme definisjon.
+    I fast visningsrekkefølge (story 3.5):
+    1. «Hjelperen trakk seg»: `hjelperen_trakk_seg` (fra regelen med samme navn).
+    2. «Velg hjelper»: status `apen`, tidspunktet ikke passert, og minst én interessert.
+    3. «Tidspunktet er passert»: status `apen` og `utgatt(tidspunkt)`. Står i stedet for
+       «Velg hjelper» når tidspunktet er passert.
+
+    «Er jobben gjort?» og «Gi tilbakemelding» kommer i Epic 4. Lista, gruppene og tallet i
+    menyen bruker alle denne funksjonen, så de aldri spriker.
     """
-    if status == "apen" and utgatt(tidspunkt, na=na):
-        return (TIDSPUNKTET_ER_PASSERT,)
-    return ()
+    merker: list[str] = []
+    if hjelperen_trakk_seg:
+        merker.append(HJELPEREN_TRAKK_SEG)
+    if status == "apen":
+        if utgatt(tidspunkt, na=na):
+            merker.append(TIDSPUNKTET_ER_PASSERT)
+        elif antall_interesserte > 0:
+            merker.append(VELG_HJELPER)
+    return tuple(merker)
+
+
+def gruppe_lagt_ut(status: str, merker: tuple[str, ...]) -> str:
+    """Gruppen til en rad i «Oppdrag jeg har lagt ut» (FR-18).
+
+    Med minst ett merke «Trenger handling». Uten merke gir Åpen og Hjelper valgt «Pågår», og
+    Utført og Avbrutt «Ferdige».
+    """
+    if merker:
+        return TRENGER_HANDLING
+    return PAGAR if status in ("apen", "hjelper_valgt") else FERDIGE
+
+
+def gruppe_hjelper(situasjon: str, merker: tuple[str, ...]) -> str:
+    """Gruppen til en rad i «Oppdrag jeg hjelper med», etter brukerens situasjon (FR-18).
+
+    Med minst ett merke «Trenger handling». Uten merke gir «Venter på svar» og «Du er valgt»
+    «Pågår», og de seks andre situasjonene «Ferdige», også når oppdraget fortsatt er Åpent.
+    """
+    if merker:
+        return TRENGER_HANDLING
+    return PAGAR if situasjon in (VENTER_PA_SVAR, DU_ER_VALGT) else FERDIGE
+
+
+@dataclass(frozen=True)
+class Gruppe:
+    """En gruppe i «Mine oppdrag»: navnet (`h2`), id-nøkkelen og radene (FR-18, AD-16)."""
+
+    navn: str
+    nokkel: str
+    rader: tuple[Any, ...]
+
+
+def sorter_i_grupper(rader: Iterable[OppdragRad | HjelperRad]) -> list[Gruppe]:
+    """Radene i gruppene «Trenger handling», «Pågår» og «Ferdige», i den rekkefølgen (FR-18).
+
+    Hver rad står i nøyaktig én gruppe (`rad.gruppe`), og en gruppe uten rader er ikke med.
+    Radene må komme sortert som i FR-10: tidspunkt, så når oppdraget ble lagt ut, så id
+    (`lagt_ut_av` og `hjelper_med` gir det). «Trenger handling» og «Pågår» beholder den
+    rekkefølgen, tidligste først. «Ferdige» sorteres stabilt på tidspunkt med nyeste først,
+    så like tidspunkt fortsatt står med eldste utlagte først, og så id.
+    """
+    delt: dict[str, list[Any]] = {navn: [] for navn in GRUPPER}
+    for rad in rader:
+        delt[rad.gruppe].append(rad)
+    delt[TRENGER_HANDLING].sort(key=lambda rad: rad.tidspunkt)
+    delt[PAGAR].sort(key=lambda rad: rad.tidspunkt)
+    delt[FERDIGE].sort(key=lambda rad: rad.tidspunkt, reverse=True)
+    return [Gruppe(navn, GRUPPENOKKEL[navn], tuple(delt[navn])) for navn in GRUPPER if delt[navn]]
+
+
+def standardfane(lagt_ut: Iterable[OppdragRad], hjelper: Iterable[HjelperRad]) -> str:
+    """Fanen «Mine oppdrag» åpner uten `?fane=` (UX-DR23, EXPERIENCE.md § tabs).
+
+    «Lagt ut» når den har en rad med merker, ellers «hjelper med» når den har det, ellers
+    «lagt ut».
+    """
+    if any(rad.merker for rad in lagt_ut):
+        return FANE_LAGT_UT
+    if any(rad.merker for rad in hjelper):
+        return FANE_HJELPER
+    return FANE_LAGT_UT
+
+
+def _nyeste_arsak(bruker_id: int | None = None) -> Any:
+    """Korrelert subquery: årsaken i den nyeste raden i `tidligere_hjelper` for `Oppdrag.id`.
+
+    Nyeste er høyeste `tidspunkt`, så høyeste `id`, med `LIMIT 1`. Med `bruker_id` bare den
+    brukerens rader («Oppdrag jeg hjelper med»), og ellers alle radene for oppdraget
+    («Hjelperen trakk seg» hos oppdragsgiveren).
+    """
+    vilkar = [TidligereHjelper.oppdrag_id == Oppdrag.id]
+    if bruker_id is not None:
+        vilkar.append(TidligereHjelper.bruker_id == bruker_id)
+    return (
+        select(TidligereHjelper.arsak)
+        .where(*vilkar)
+        .order_by(TidligereHjelper.tidspunkt.desc(), TidligereHjelper.id.desc())
+        .limit(1)
+        .correlate(Oppdrag)
+        .scalar_subquery()
+    )
+
+
+def nyeste_arsak(db: Session, oppdrag_id: int) -> str | None:
+    """Årsaken i den nyeste raden i `tidligere_hjelper` for oppdraget, eller `None` (detaljene)."""
+    return db.scalar(select(_nyeste_arsak()).where(Oppdrag.id == oppdrag_id))
 
 
 # Statusene der raden for oppdragsgiveren viser «Hjelper: {navn}» (story 3.3, FR-18).
@@ -1384,11 +1530,18 @@ def lagt_ut_av(db: Session, bruker_id: int) -> list[OppdragRad]:
     interesserte kommer fra én gruppert spørring for alle brukerens oppdrag, og står bare
     på åpne oppdrag. Navnet på valgt hjelper står ved Hjelper valgt og Utført, hentet med
     `hent_offentlige_brukere` for alle radene samtidig (story 3.3). Ved Avbrutt står det ikke.
+    Årsaken i den nyeste raden i `tidligere_hjelper` kommer fra en korrelert subquery i samme
+    spørring, og gir «Hjelperen trakk seg» gjennom `hjelperen_trakk_seg` (story 3.5).
     """
     na = klokke.na()
     rader = db.execute(
         select(
-            Oppdrag.id, Oppdrag.tittel, Oppdrag.status, Oppdrag.tidspunkt, Oppdrag.valgt_hjelper_id
+            Oppdrag.id,
+            Oppdrag.tittel,
+            Oppdrag.status,
+            Oppdrag.tidspunkt,
+            Oppdrag.valgt_hjelper_id,
+            _nyeste_arsak().label("tidligere"),
         )
         .where(Oppdrag.oppdragsgiver_id == bruker_id)
         .order_by(Oppdrag.tidspunkt, Oppdrag.opprettet, Oppdrag.id)
@@ -1412,7 +1565,13 @@ def lagt_ut_av(db: Session, bruker_id: int) -> list[OppdragRad]:
             tittel=rad.tittel,
             status=rad.status,
             tidspunkt=rad.tidspunkt,
-            merker=merker_lagt_ut(rad.status, rad.tidspunkt, na=na),
+            merker=merker_lagt_ut(
+                rad.status,
+                rad.tidspunkt,
+                na=na,
+                antall_interesserte=antall.get(rad.id, 0),
+                hjelperen_trakk_seg=hjelperen_trakk_seg(rad.status, rad.tidligere),
+            ),
             antall_interesserte=antall.get(rad.id, 0) if rad.status == "apen" else None,
             hjelper=hjelpere[rad.valgt_hjelper_id].visningsnavn
             if rad.status in HJELPER_SYNLIG and rad.valgt_hjelper_id in hjelpere
@@ -1461,8 +1620,8 @@ class HjelperRad:
     """En rad i «Oppdrag jeg hjelper med» (FR-18). Ingen personfelt (AD-16).
 
     `situasjon` er fra `situasjon_hjelper`, og `lenke` sier om raden kan åpnes. `merker`
-    er handlingsmerkene fra `merker_hjelper` (story 3.2). Story 3.5 samler merkene i begge
-    fanene i én funksjon.
+    er handlingsmerkene fra `merker_hjelper` (story 3.2), og `gruppe` kommer fra
+    `gruppe_hjelper` (story 3.5).
     """
 
     id: int
@@ -1472,6 +1631,11 @@ class HjelperRad:
     situasjon: str
     lenke: bool
     merker: tuple[str, ...] = ()
+
+    @property
+    def gruppe(self) -> str:
+        """«Trenger handling», «Pågår» eller «Ferdige» fra `gruppe_hjelper` (FR-18, story 3.5)."""
+        return gruppe_hjelper(self.situasjon, self.merker)
 
     @property
     def situasjon_synlig(self) -> bool:
@@ -1538,8 +1702,9 @@ def merker_hjelper(
 
     Foreløpig bare «Oppdraget er endret etter at du meldte interesse»: situasjonen er
     «Venter på svar» og `meldt_for_endring`. «Tidspunktet er passert», «Ikke valgt» og
-    «Avbrutt» får aldri merket (FR-18). Teller ikke i menyen før story 3.5. `opprettet` er
-    `None` for valgt hjelper uten interesse, og da er situasjonen aldri «Venter på svar».
+    «Avbrutt» får aldri merket (FR-18). Teller i menyen fra story 3.5. «Er jobben gjort?» og
+    «Gi tilbakemelding» kommer i Epic 4. `opprettet` er `None` for valgt hjelper uten
+    interesse, og da er situasjonen aldri «Venter på svar».
     """
     if (
         situasjon == VENTER_PA_SVAR
@@ -1560,20 +1725,13 @@ def hjelper_med(db: Session, bruker_id: int) -> list[HjelperRad]:
     Årsaken i brukerens nyeste rad i `tidligere_hjelper` (`tidspunkt`, så `id`, høyeste først)
     kommer fra en korrelert subquery med `LIMIT 1`, så flere rader gir én rad per oppdrag. Unik
     interesse per bruker og oppdrag gir høyst én rad per oppdrag. Sortert som `lagt_ut_av`:
-    tidspunkt, så når oppdraget ble lagt ut, så id. Gruppene kommer i story 3.5. `klokke.na()`
-    leses én gang. `lenke` kommer fra `kan_apnes`, og `merker` fra `merker_hjelper`, med
-    `interesse.opprettet` (`NULL` uten interesse) og `oppdrag.vesentlig_endret` fra samme
-    spørring (FR-6).
+    tidspunkt, så når oppdraget ble lagt ut, så id, så `sorter_i_grupper` kan dele dem i
+    grupper (story 3.5). `klokke.na()` leses én gang. `lenke` kommer fra `kan_apnes`, og
+    `merker` fra `merker_hjelper`, med `interesse.opprettet` (`NULL` uten interesse) og
+    `oppdrag.vesentlig_endret` fra samme spørring (FR-6).
     """
     na = klokke.na()
-    nyeste = (
-        select(TidligereHjelper.arsak)
-        .where(TidligereHjelper.oppdrag_id == Oppdrag.id, TidligereHjelper.bruker_id == bruker_id)
-        .order_by(TidligereHjelper.tidspunkt.desc(), TidligereHjelper.id.desc())
-        .limit(1)
-        .correlate(Oppdrag)
-        .scalar_subquery()
-    )
+    nyeste = _nyeste_arsak(bruker_id)
     rader = db.execute(
         select(
             Oppdrag.id,
@@ -1627,12 +1785,16 @@ def hjelper_med(db: Session, bruker_id: int) -> list[HjelperRad]:
 
 
 def antall_trenger_handling(db: Session, bruker_id: int) -> int:
-    """Menykroken `(db, bruker_id) -> int`: antall egne oppdrag med minst ett merke (NFR-11, AD-3).
+    """Menykroken `(db, bruker_id) -> int`: antall oppdrag under «Trenger handling» i begge
+    fanene (FR-18, NFR-11, AR-13, AD-3).
 
-    Regnes fra `lagt_ut_av`, ikke med en egen `COUNT`, så lista og tallet aldri
-    kan vise forskjellig. Et oppdrag med flere merker telles én gang.
+    Regnes fra `lagt_ut_av` og `hjelper_med`, ikke med en egen `COUNT`, så lista og tallet
+    aldri kan vise forskjellig. Et oppdrag med flere merker telles én gang. Oppdragsgiveren
+    kan ikke ha interesse i eget oppdrag eller være valgt hjelper på det, så ingen oppdrag
+    står i begge fanene. Ingenting lagres om hva brukeren har sett.
     """
-    return sum(1 for rad in lagt_ut_av(db, bruker_id) if rad.merker)
+    lagt_ut = sum(1 for rad in lagt_ut_av(db, bruker_id) if rad.merker)
+    return lagt_ut + sum(1 for rad in hjelper_med(db, bruker_id) if rad.merker)
 
 
 # ---------- oversikten (FR-10, FR-11) ----------

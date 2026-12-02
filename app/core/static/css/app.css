@@ -1299,6 +1299,18 @@ input[type="file"]::file-selector-button {
   margin-left: 0;
 }
 
+/* Gruppene i «Mine oppdrag» (DESIGN.md § Gruppe, story 3.5, FR-18): navnet er h2 med
+ * utseendet `heading-3`, 12 px over lista og 32 px mellom gruppene, som i mockupen. */
+.gruppe + .gruppe {
+  margin-top: var(--spacing-6);
+}
+
+.gruppe__overskrift {
+  margin: 0 0 var(--spacing-3);
+  font-size: var(--text-heading-3);
+  line-height: var(--leading-heading-3);
+}
+
 /* Fanene i «Mine oppdrag» (DESIGN.md § tabs, story 3.1, UX-DR23): like brede, minst 48 px,
  * teksten brytes over flere linjer i stedet for å klippes. Aktiv fane fet med 4 px strek i
  * primærfargen under, inaktiv i `ink` med 1 px kant under. Lenker, ikke ARIA-tablist. */

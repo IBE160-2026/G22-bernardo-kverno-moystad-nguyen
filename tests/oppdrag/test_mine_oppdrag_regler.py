@@ -18,6 +18,7 @@ from app import seed
 from app.oppdrag.models import Oppdrag
 from app.oppdrag.service import (
     TIDSPUNKTET_ER_PASSERT,
+    VELG_HJELPER,
     OppdragRad,
     antall_trenger_handling,
     lagt_ut_av,
@@ -143,8 +144,9 @@ def test_antallet_er_lik_antall_rader_med_merker(db: Session, kari, lag_oppdrag)
     assert antall_trenger_handling(db, kari.id) == sum(1 for r in rader if r.merker) == 3
 
 
-def test_seed_gir_kari_seks_rader_og_ett_merke(db: Session) -> None:
-    """NFR-2: eksempeldataene gir Kari seks oppdrag, der bare «Bære ved …» er utgått."""
+def test_seed_gir_kari_seks_rader_og_tre_merker(db: Session) -> None:
+    """NFR-2: eksempeldataene gir Kari seks oppdrag, der bare «Bære ved …» er utgått. Fra story 3.5
+    har «Måke snø» og «Raking» «Velg hjelper», så tallet er 3 (FR-18)."""
     seed.last_eksempeldata(db)
     db.commit()
     kari_id = db.scalar(select(Oppdrag.oppdragsgiver_id).where(Oppdrag.tittel == "Bære ved opp til tredje etasje"))
@@ -152,9 +154,9 @@ def test_seed_gir_kari_seks_rader_og_ett_merke(db: Session) -> None:
     assert [(r.tittel, r.status, r.merker) for r in rader] == [
         ("Bytte lyspære i taket", "utfort", ()),
         ("Bære ved opp til tredje etasje", "apen", (TIDSPUNKTET_ER_PASSERT,)),
-        ("Måke snø i innkjørselen", "apen", ()),
-        ("Raking av løv i hagen", "apen", ()),
+        ("Måke snø i innkjørselen", "apen", (VELG_HJELPER,)),
+        ("Raking av løv i hagen", "apen", (VELG_HJELPER,)),
         ("Hjelp med nytt nettbrett", "apen", ()),
         ("Lufte hunden mens jeg er bortreist", "avbrutt", ()),
     ]
-    assert antall_trenger_handling(db, kari_id) == 1
+    assert antall_trenger_handling(db, kari_id) == 3

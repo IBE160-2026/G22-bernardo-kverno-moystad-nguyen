@@ -259,7 +259,7 @@ def test_ingen_personopplysninger(som, db: Session) -> None:
 
 def test_antallet_i_radene(som, db: Session) -> None:
     """FR-18, UX-DR9: åpne oppdrag har linja etter tidspunktet, og lenken viser til den. Avbrutt og
-    Utført har ingen linje. Rekkefølgen og merkene fra 2.4 er uendret."""
+    Utført har ingen linje."""
     html = som("kari").get("/mine-oppdrag").text
     funnet = lagt_ut_rader(html)
     linjer = {}
@@ -284,7 +284,15 @@ def test_antallet_i_radene(som, db: Session) -> None:
         NETTBRETT: "Ingen har meldt interesse ennå",
         LUFTE: None,
     }
-    assert [r["merker"] for r in funnet] == [[], ["Tidspunktet er passert"], [], [], [], []]
+    # Fra story 3.5: gruppene i rekkefølge, og «Velg hjelper» på de to åpne med interesserte (FR-18).
+    assert [(r["tittel"], r["merker"]) for r in funnet] == [
+        (BAERE, ["Tidspunktet er passert"]),
+        (MAKE, ["Velg hjelper"]),
+        (RAKING, ["Velg hjelper"]),
+        (NETTBRETT, []),
+        (LUFTE, []),
+        (LYSPAERE, []),
+    ]
 
 
 def test_ingen_linje_pa_utgatt_rad_uten_interesserte(som, db: Session, lag_oppdrag) -> None:

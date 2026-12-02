@@ -70,17 +70,21 @@ def test_avbryte_fra_detaljene(som, db: Session, make) -> None:
 
 def test_avbryte_fra_mine_oppdrag(som, db: Session, baere) -> None:
     """Spec 2.5, beslutning 1: med `fra=mine` havner Kari i «Mine oppdrag» med kvitteringen i fokus,
-    og raden viser «Avbrutt»."""
+    og raden viser «Avbrutt». Fra story 3.5 står den under «Ferdige», og menytallet er 2 for de to
+    med «Velg hjelper» (FR-18)."""
+    from .test_mine_oppdrag import menytall
+
     klient = som("kari")
     svar = avbryt(klient, baere.id, fra="mine")
     assert svar.status_code == 303
-    assert svar.headers["location"] == "/mine-oppdrag"
+    assert svar.headers["location"] == "/mine-oppdrag?fane=lagt-ut"
     html = klient.get("/mine-oppdrag").text
     assert "autofocus" in attrs(html, "div", id="kvittering")
     assert "<span>Oppdraget er avbrutt.</span>" in html
     rad = re.search(rf'<li class="listerad listerad--lenke">(?:(?!</li>).)*{BAERE}.*?</li>', html, re.S).group(0)
     assert "Status: </span>Avbrutt" in rad
-    assert "listerad__handlinger" not in html and 'class="menytall"' not in html
+    assert html.index(">Ferdige</h2>") < html.index(BAERE)
+    assert "listerad__handlinger" not in html and menytall(html, "topp") == ("2", ", 2 trenger handling")
 
 
 @pytest.mark.parametrize("fra", ["", "detaljer", "https://angriper.example", "//angriper.example", "MINE"])
@@ -180,7 +184,7 @@ def test_bekreftelsessiden(som, make) -> None:
 def test_bekreftelsessiden_fra_mine_oppdrag(som, make) -> None:
     html = som("kari").get(f"/oppdrag/{make.id}/avbryt?fra=mine").text
     assert attrs(html, "input", name="fra")["value"] == "mine"
-    assert '<a class="tekstknapp" href="/mine-oppdrag">Behold oppdraget</a>' in html
+    assert '<a class="tekstknapp" href="/mine-oppdrag?fane=lagt-ut">Behold oppdraget</a>' in html
     html = som("kari").get(f"/oppdrag/{make.id}/avbryt?fra=https://angriper.example").text
     assert 'name="fra"' not in html and "angriper" not in html
 
@@ -297,7 +301,7 @@ def test_dobbel_innsending_gir_feilmeldingen_pa_den_andre(som, db: Session, make
     forste = avbryt(klient, make.id, **data)
     andre = avbryt(klient, make.id, **data)
     assert forste.status_code == andre.status_code == 303
-    assert forste.headers["location"] == ("/mine-oppdrag" if fra else f"/oppdrag/{make.id}")
+    assert forste.headers["location"] == ("/mine-oppdrag?fane=lagt-ut" if fra else f"/oppdrag/{make.id}")
     assert andre.headers["location"] == f"/oppdrag/{make.id}"
     assert "feilmelding=" in andre.headers["set-cookie"]
     lagret = les(db, make.id)
@@ -325,4 +329,4 @@ def test_tilbake_etter_avbrudd_fra_dialogen_gaar_til_mine_oppdrag(som, make) -> 
     klient = som("kari")
     avbryt(klient, make.id)
     html = klient.get(f"/oppdrag/{make.id}", headers={"referer": f"http://testserver/oppdrag/{make.id}"}).text
-    assert '<a class="tekstknapp" href="/mine-oppdrag">Tilbake</a>' in html
+    assert '<a class="tekstknapp" href="/mine-oppdrag?fane=lagt-ut">Tilbake</a>' in html
