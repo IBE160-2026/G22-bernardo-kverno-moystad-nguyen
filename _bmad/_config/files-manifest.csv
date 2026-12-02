@@ -1,5 +1,5 @@
 type,name,module,path,hash
-"yaml","manifest","_config","_config/manifest.yaml","4f3fbb942eb4e47d6d4a859c2363c841f1a4f6c42d2e3258228fe0ad0c0f38e9"
+"yaml","manifest","_config","_config/manifest.yaml","f0fda9aac7b505c34253e6315da002367a3ac023844a5a1932ed3625e61e8767"
 "csv","module-help","bmm","bmm/module-help.csv","c3c1033c8fffef924bb71342e22a0a2a8243911a0b856e2aa7804d8bb49feb5a"
 "html","validation-report-template","bmm","bmm/plan/bmad-prd/assets/validation-report-template.html","a80becdd8205d2d7c18738855830b096172a496b96b5ca8a0820ec55c9bb8bf9"
 "html","validation-report-template","bmm","bmm/plan/bmad-ux/assets/validation-report-template.html","8656945636fabe96624f8ef8fce931b073b5aecbe42d490584c1d5c7f31e1353"
