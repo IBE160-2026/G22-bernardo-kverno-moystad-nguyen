@@ -2,7 +2,7 @@
 title: 'Story 4.1: Markere oppdraget som utført'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'done'
 baseline_commit: 'feaeaac1278edfbb49bef069bea4a7f10813ad92'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -101,19 +101,19 @@ Tidspunktet for oppdraget er fredag kl. 15 norsk tid, med mindre noe annet står
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `app/core/tid.py` -- `vis_dato(tidspunkt, *, na)` og `neste_midnatt(na) -> datetime` (start på neste dato i Oslo, aware UTC) -- AD-9
-- [ ] `app/oppdrag/service.py`:
+- [x] `app/core/tid.py` -- `vis_dato(tidspunkt, *, na)` og `neste_midnatt(na) -> datetime` (start på neste dato i Oslo, aware UTC) -- AD-9
+- [x] `app/oppdrag/service.py`:
   - `ER_JOBBEN_GJORT`
   - `ekstra_vilkar` i `endre_status`
   - `kan_markere_utfort(status, tidspunkt, *, er_eier, er_valgt_hjelper, na)`, `utfort_fra(tidspunkt) -> datetime`, `marker_utfort(db, id, *, bruker_id)` og `kan_markere(db, id, *, bruker_id) -> OppdragVisning` (404-reglene for bekreftelsessiden)
   - merket i begge merkefunksjonene, og docstringen
 
   -- FR-18, FR-19, AD-2, AD-3
-- [ ] `app/core/kvittering.py`, `app/oppdrag/routes.py`, `detaljer.html`, `utfort.html` -- knappene, datoteksten, merket, dialogen, bekreftelsessiden og POST -- FR-19, UX-DR18, UX-DR25, AR-28
-- [ ] `app/seed.py`, `README.md` -- det nye oppdraget og hva Sofie og Jonas ser -- NFR-2
-- [ ] `EXPERIENCE.md`, `epic-4-context.md` -- fjern de to [ASSUMPTION], og skriv «Fra 4.1 (i koden)» -- planleggingsdokumentene holdes oppdatert
-- [ ] Tester -- én per rad i matrisen. Grensene testes med `sett_na` på begge sider, også over sommertid. Hver avvisning testes direkte mot serveren, med «ingen endring» sjekket i databasen. Tester for samtidighet, seed (NFR-2), at det ikke går å redigere eller avbryte etter Utført, og at telefonnumrene ikke vises til andre -- FR-19, NFR-5
-- [ ] `tests/e2e/test_t1.py`, `test_klientatferd.py`:
+- [x] `app/core/kvittering.py`, `app/oppdrag/routes.py`, `detaljer.html`, `utfort.html` -- knappene, datoteksten, merket, dialogen, bekreftelsessiden og POST -- FR-19, UX-DR18, UX-DR25, AR-28
+- [x] `app/seed.py`, `README.md` -- det nye oppdraget og hva Sofie og Jonas ser -- NFR-2
+- [x] `EXPERIENCE.md`, `epic-4-context.md` -- fjern de to [ASSUMPTION], og skriv «Fra 4.1 (i koden)» -- planleggingsdokumentene holdes oppdatert
+- [x] Tester -- én per rad i matrisen. Grensene testes med `sett_na` på begge sider, også over sommertid. Hver avvisning testes direkte mot serveren, med «ingen endring» sjekket i databasen. Tester for samtidighet, seed (NFR-2), at det ikke går å redigere eller avbryte etter Utført, og at telefonnumrene ikke vises til andre -- FR-19, NFR-5
+- [x] `tests/e2e/test_t1.py`, `test_klientatferd.py`:
   - `SIDER`: eierens detaljer med knappen (Sofie), hjelperens detaljer med knappen (Jonas), Jonas på «Sette sammen bokhylle» (datoteksten) og bekreftelsessiden
   - dialogen åpnes og lukkes med «Ikke ennå»
 
@@ -126,6 +126,26 @@ Tidspunktet for oppdraget er fredag kl. 15 norsk tid, med mindre noe annet står
 ## Spec Change Log
 
 ## Review Triage Log
+
+Review-runde 1 (2026-12-02): Blind Hunter (BH), Edge Case Hunter (EC) og Verification Gap (VG). VG fant ingen hull i verifiseringen. Ingen funn er intent_gap eller bad_spec, så det ble ingen tilbakeløkke.
+
+| # | Lag | Funn | Verdikt | Begrunnelse | Rute |
+|---|---|---|---|---|---|
+| 1 | VG | Valgt hjelper som markerer uten JS, får «Tilbake» til `/mine-oppdrag` uten fane. `standardfane` åpner da «lagt ut», som er tom for Jonas | medium | Bekreftet i `_tilbake_fra_detaljer`. Grenen for den som ikke er eier, gir `oppdrag.mine` uten fane, og etter markeringen har Jonas ingen merker. «Trekk meg» hadde det samme | patch: den som ikke er eier, får `?fane=hjelper` etter skjemastiene |
+| 2 | EC | `situasjon_hjelper` i detaljene gir `ValueError` og 500 når valgt hjelper ser et oppdrag med status Åpen | false | `valgt_hjelper_id` er aldri satt ved Åpen. Den eneste overgangen `hjelper_valgt → apen` er `hjelperen_gar`, som nullstiller den, og `apen → avbrutt` setter den ikke | avvist |
+| 3 | BH | Specen er `in-review`, mens sprint-status er `in-progress` | false | Sprint-status settes til `review` i steg 5, før commit | avvist |
+| 4 | BH | Filteret heter `dato`, mens spinen og AR-19 kaller det `dato_kort` | low | Koden og arkitekturen ville spriket, og en direkte retting holder | patch: omdøpt til `dato_kort` |
+| 5 | BH | «Er valgt hjelper» regnes ulikt i `_vis_detaljer` og `kan_markere` | low | Kan ikke nås, fordi eieren ikke kan melde interesse (FR-12). Det er likevel to uttrykk for én regel, og en direkte retting holder | patch: samme uttrykk |
+| 6 | BH | Ekvivalensen `utfort_fra`/`hjelper_kan_markere` testes bare utenom sommertid | low | Er riktig, og parametriseringen er en direkte retting | patch: `SOMMERTID` |
+| 7 | BH | Punktumet etter datoen avgjøres i malen | low | Virker («nov.» og «mars 2027.» er testet). Å flytte det til Python er mer enn en direkte retting | avvist |
+| 8 | BH | «For tidlig» gir en misvisende konflikttekst | low | Beslutning i specen: slike forsøk kommer bare fra en side som er utdatert eller forfalsket, og knappen vises ikke | avvist |
+| 9 | BH | Hvilket oppdrag 4.2 skal gjenbruke i seed, er ikke bestemt | false | Det er planlegging for 4.2, ikke en feil her. Specen og seed sier at taket er nådd | avvist |
+| 10 | BH | `test_tallet_0_uten_merker` har en løkke med ett element og mindre dekning | low | Bare kosmetisk. Jonas og Sofie dekkes av de nye testene for menytallet | avvist |
+| 11 | BH | Død gren i `test_feil_status` | low | Linja over gir allerede `Konflikt` | patch: slettet |
+| 12 | BH | Hele storyen er én ukommittert endring | false | Commitene lages i steg 5, delt etter lag | avvist |
+| 13 | BH | Seed-feltet `hjelper_valgt` kan forveksles med statusverdien | low | Direkte omdøping | patch: `valgt_etter_tidspunktet` |
+| 14 | BH | Eierens vei uten JS har ingen E2E | low | Er dekket over HTTP (`test_sofie_markerer_som_utfort`, `test_bekreftelsessiden`). E2E-en er mer enn en direkte retting | avvist |
+| 15 | VG | Ingen hull i verifiseringen (sporet: `ekstra_vilkar`, enighet mellom `WHERE` og regelen, merkene, seed, `_SKJEMASTIER`, `tid`) | – | Ingen handling | – |
 
 ## Design Notes
 
