@@ -17,6 +17,7 @@ Fortsett story 4.2 med bmad-build fra lokale endringer. Fullfør flyten for FR-1
 - Verifiserte at Jonas kan sende til Sofie, får kvittering og mister sitt eget handlingsmerke mens Sofie beholder sitt. Kari ser allerede gitt tilbakemelding til Nora. Seed gjenbruker «Sette opp skriver» og beholder 15 oppdrag (NFR-2). Det åpne seed-punktet fra 4.1 er lukket.
 - 1 825 tester besto mot SQLite. 1 823 besto mot PostgreSQL 17, og to SQLite-spesifikke tester ble hoppet over. 322 Chromium-tester besto, inkludert axe, 320 px og innsending uten JavaScript.
 - Storyspesifikasjonen står som `in-review` og sprintstatus som `review`.
+- Etter bestilling fra Heidi ble storyen committet som `868ecf4` og pushet til `origin/story/4-2-gi-tilbakemelding`.
 
 ### Åpne punkter
 
