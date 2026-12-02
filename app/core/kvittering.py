@@ -40,6 +40,8 @@ TEKSTER: dict[str, str] = {
     # EXPERIENCE.md § Tekster som mangler i kildene, med fullt navn (FR-17, story 3.4).
     "hjelper_fjernet": "{navn} er fjernet. Oppdraget er åpent igjen.",
     "trukket_seg": "Du har trukket deg fra oppdraget.",
+    # EXPERIENCE.md § Tekster som mangler i kildene (FR-19, story 4.1).
+    "markert_utfort": "Oppdraget er markert som utført.",
 }
 
 # Ordrett fra EXPERIENCE.md § Ordrette tekster fra PRD (Samtidighet, §4.0).

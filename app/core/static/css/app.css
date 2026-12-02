@@ -1678,6 +1678,12 @@ input[type="file"]::file-selector-button {
   margin: var(--spacing-4) 0 0;
 }
 
+/* Datoteksten for valgt hjelper før datoen (story 4.1, FR-19): «Du kan markere oppdraget som utført
+ * fra fredag 6. nov.», med samme avstand som handlingene den står i stedet for. */
+.utfort-fra {
+  margin: var(--spacing-5) 0 0;
+}
+
 /* Lenken «Last siden på nytt» i feilmeldingen etter en konflikt (§4.0). */
 .melding__knapp {
   margin-top: var(--spacing-3);
