@@ -15,7 +15,7 @@ from app.core.domene import KATEGORIKODER
 from app.core.postnummer import finnes
 from app.identity.models import Bruker, Innloggingsforsok, Sesjon
 from app.identity.service import logg_inn, sjekk_passord
-from app.oppdrag.models import Interesse, Oppdrag, Oppdragsbilde, TidligereHjelper
+from app.oppdrag.models import Interesse, Oppdrag, Oppdragsbilde, TidligereHjelper, Tilbakemelding
 
 from .conftest import ROT, STANDARD_PASSORD
 
@@ -107,16 +107,16 @@ def test_eksempeloppdragene_i_databasen(db, sett_na) -> None:
     assert all(o.tidspunkt <= T0 + timedelta(days=60) for o in oppdrag)
 
 
-def test_eksempeloppdragene_har_ett_utfort_med_nora_som_hjelper() -> None:
-    """FR-9, story 2.3: ett av Karis oppdrag er passert og utført med Nora som hjelper."""
-    utforte = [e for e in seed.EKSEMPELOPPDRAG if e.utfort_av]
-    assert len(utforte) == 1
-    (utfort,) = utforte
-    assert (utfort.eier, utfort.utfort_av, utfort.postnummer) == (
-        "kari@eksempel.no", "nora@eksempel.no", "0571",
-    )
-    assert utfort.dager < 0 and not utfort.avbrutt
-    assert utfort.lagt_ut_dager_siden > -utfort.dager
+def test_eksempeloppdragene_har_to_utforte() -> None:
+    """FR-9, FR-20, NFR-2: to utførte eksempeloppdrag."""
+    utforte = {e.tittel: e for e in seed.EKSEMPELOPPDRAG if e.utfort_av}
+    assert {tittel: e.utfort_av for tittel, e in utforte.items()} == {
+        "Bytte lyspære i taket": "nora@eksempel.no",
+        "Sette opp skriver": "jonas@eksempel.no",
+    }
+    for utfort in utforte.values():
+        assert utfort.dager < 0 and not utfort.avbrutt
+        assert utfort.lagt_ut_dager_siden > -utfort.dager
 
 
 def test_utfort_oppdrag_i_databasen(db, sett_na) -> None:
@@ -128,7 +128,7 @@ def test_utfort_oppdrag_i_databasen(db, sett_na) -> None:
     seed.last_eksempeldata(db)
     db.commit()
     nora = db.scalar(select(Bruker.id).where(Bruker.epost == "nora@eksempel.no"))
-    (utfort,) = db.scalars(select(Oppdrag).where(Oppdrag.status == "utfort")).all()
+    utfort = db.scalar(select(Oppdrag).where(Oppdrag.tittel == "Bytte lyspære i taket", Oppdrag.status == "utfort"))
     assert utfort.tittel == "Bytte lyspære i taket"
     assert utfort.valgt_hjelper_id == nora
     assert utfort.versjon == 3
@@ -169,7 +169,7 @@ def test_hjelper_valgt_etter_tidspunktet_i_databasen(db, sett_na) -> None:
     assert db.scalar(select(func.count()).select_from(Interesse).where(Interesse.oppdrag_id == kjoleskap.id)) == 0
     assert [r.merker for r in lagt_ut_av(db, sofie) if r.id == kjoleskap.id] == [(ER_JOBBEN_GJORT,)]
     assert [r.merker for r in hjelper_med(db, jonas) if r.id == kjoleskap.id] == [(ER_JOBBEN_GJORT,)]
-    assert antall_trenger_handling(db, sofie) == antall_trenger_handling(db, jonas) == 1
+    assert antall_trenger_handling(db, sofie) == antall_trenger_handling(db, jonas) == 2
 
 
 def _tell(url: str) -> dict[str, int]:
@@ -343,11 +343,12 @@ def test_admin_ukjent_eller_slettet_bruker(db, sesjonsfabrikk, lag_bruker, capsy
 # må legges til her, med en fremmed rad i testen (T-3).
 TABELLER_MED_FREMMEDE_RADER = {
     "bruker", "sesjon", "innloggingsforsok", "oppdrag", "oppdragsbilde", "interesse", "tidligere_hjelper",
+    "tilbakemelding",
 }
 
 
 def test_last_eksempeldata_gir_bare_testbrukerne_og_eksempeloppdragene(
-    db, lag_bruker, lag_oppdrag, lag_bilde, lag_interesse
+    db, lag_bruker, lag_oppdrag, lag_bilde, lag_interesse, lag_tilbakemelding
 ) -> None:
     """AR-29, T-3: fremmede rader i hver tabell forsvinner, og bare seed-dataene står igjen."""
     annen = lag_bruker(epost="annen@eksempel.no")
@@ -355,6 +356,7 @@ def test_last_eksempeldata_gir_bare_testbrukerne_og_eksempeloppdragene(
     lag_bilde(fremmed)
     lag_interesse(fremmed, melding="Fremmed interesse")
     fremmed_hjelper = lag_bruker(epost="fremmed-hjelper@eksempel.no")
+    lag_tilbakemelding(fremmed.id, annen.id, fremmed_hjelper.id, kommentar="Fremmed tilbakemelding")
     db.add(TidligereHjelper(oppdrag_id=fremmed.id, bruker_id=fremmed_hjelper.id, arsak="trakk_seg",
                             tidspunkt=T0))
     db.commit()
@@ -383,6 +385,7 @@ def test_last_eksempeldata_gir_bare_testbrukerne_og_eksempeloppdragene(
     assert db.scalar(select(func.count()).select_from(Interesse)) == len(seed.EKSEMPELINTERESSER)
     # Bare radene fra forløpene i seed (story 3.4).
     assert db.scalar(select(func.count()).select_from(TidligereHjelper)) == len(seed.EKSEMPELFORLOP)
+    assert db.scalar(select(func.count()).select_from(Tilbakemelding)) == len(seed.EKSEMPELTILBAKEMELDINGER)
 
 
 # ---------- bilder i seed (story 2.7, FR-27, NFR-2) ----------

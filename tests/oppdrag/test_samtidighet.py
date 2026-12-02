@@ -42,10 +42,11 @@ from sqlalchemy.orm import Session
 from app.core import tid
 from app.core.feil import Konflikt
 from app.identity.models import Bruker
-from app.oppdrag.models import Interesse, Oppdrag, TidligereHjelper
+from app.oppdrag.models import Interesse, Oppdrag, TidligereHjelper, Tilbakemelding
 from app.oppdrag.service import (
     avbryt_oppdrag,
     fjern_hjelper,
+    gi_tilbakemelding,
     marker_utfort,
     meld_interesse,
     rediger_oppdrag,
@@ -375,3 +376,34 @@ def test_begge_parter_markerer_utfort_samtidig_gir_en_overgang_og_en_konflikt(
         valgt_id = db.scalar(select(Oppdrag.valgt_hjelper_id).where(Oppdrag.id == oppdrag_id))
     assert valgt_id == hjelper
     assert les(motor, oppdrag_id) == ("utfort", 3, "Måke snø i innkjørselen")
+
+
+def test_to_samtidige_tilbakemeldinger_fra_samme_part(
+    motor: Engine, oppdrag_i_egen_tilkobling, to_hjelpere_med_interesse
+) -> None:
+    """FR-20, NFR-5, AD-2: overlappende innsendinger gir én rad på SQLite og Postgres."""
+    oppdrag_id, eier_id = oppdrag_i_egen_tilkobling
+    hjelper_id, _ = to_hjelpere_med_interesse
+
+    def send(db: Session) -> None:
+        gi_tilbakemelding(db, oppdrag_id, giver_id=eier_id, vurdering=4, kommentar=None)
+
+    with Session(motor) as db, db.begin():
+        velg_hjelper(db, oppdrag_id, eier_id=eier_id, hjelper_id=hjelper_id)
+        db.execute(
+            update(Oppdrag)
+            .where(Oppdrag.id == oppdrag_id)
+            .values(tidspunkt=datetime.now(timezone.utc) - timedelta(hours=1))
+        )
+        marker_utfort(db, oppdrag_id, bruker_id=eier_id)
+    try:
+        utfall, ventetid = kjor_samtidig(motor, send, send)
+        assert ventetid >= HOLD * 0.8, ventetid
+        assert utfall[0] == "ok", utfall
+        assert isinstance(utfall[1], Konflikt), utfall
+        with Session(motor) as db:
+            (rad,) = db.scalars(select(Tilbakemelding).where(Tilbakemelding.oppdrag_id == oppdrag_id)).all()
+            assert (rad.giver_id, rad.mottaker_id, rad.vurdering) == (eier_id, hjelper_id, 4)
+    finally:
+        with Session(motor) as db, db.begin():
+            db.execute(delete(Tilbakemelding).where(Tilbakemelding.oppdrag_id == oppdrag_id))

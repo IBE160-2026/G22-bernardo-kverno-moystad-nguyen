@@ -39,8 +39,10 @@ interesse på nytt. Begge oppdragene er Åpne uten interesserte etterpå. Radene
 Story 4.1 (FR-18, FR-19): Sofie har lagt ut «Bære ut gammelt kjøleskap» for 1 dag siden kl. 15, med
 Jonas som valgt hjelper (`Eksempeloppdrag.valgt_etter_tidspunktet`). Han settes med `endre_status`, som for
 `utfort_av`, fordi `velg_hjelper` krever at tidspunktet ikke er passert. Tidspunktet er passert, så
-både Sofie og Jonas ser merket «Er jobben gjort?» og «Marker som utført», og har 1 i menyen. Jonas
-åpner da hjelper-fanen. Med 15 oppdrag er taket i NFR-2 nådd, så 4.2 må gjenbruke et oppdrag.
+både Sofie og Jonas ser merket «Er jobben gjort?» og «Marker som utført». Jonas åpner hjelper-fanen.
+
+Story 4.2 (FR-18, FR-20): Kari og Nora har gitt hverandre tilbakemelding på «Bytte lyspære i taket».
+«Sette opp skriver» er utført med Jonas, og begge har merket «Gi tilbakemelding» og tallet 2 i menyen.
 
 Fire av eksempeloppdragene har bilde (FR-27, story 2.7). Bildene tegnes her med
 Pillow (`tegn_bilde`), uten personer og tekst, og går gjennom
@@ -71,10 +73,11 @@ from app.core.postnummer import postnummer_tabell
 from app.identity.models import Bruker
 from app.identity.service import hash_passord, normaliser_epost
 from app.oppdrag import bilde as bildebehandling
-from app.oppdrag.models import Interesse, Oppdrag, Oppdragsbilde, TidligereHjelper
+from app.oppdrag.models import Interesse, Oppdrag, Oppdragsbilde, TidligereHjelper, Tilbakemelding
 from app.oppdrag.service import (
     endre_status,
     fjern_hjelper,
+    gi_tilbakemelding,
     meld_interesse,
     ny_skjema_id,
     trekk_seg,
@@ -186,7 +189,7 @@ EKSEMPELOPPDRAG: tuple[Eksempeloppdrag, ...] = (
                     bilde="hekk", bildetekst="Høy hekk mot veien og en hekksaks"),
     Eksempeloppdrag("sofie@eksempel.no", "Sette opp skriver",
                     "Ny skriver skal kobles til det trådløse nettet og til PC-en min.",
-                    "teknologihjelp", "5006", 3, 18, 200, 1),
+                    "teknologihjelp", "5006", -4, 18, 200, 5, utfort_av="jonas@eksempel.no"),
     Eksempeloppdrag("sofie@eksempel.no", "Handle og bære opp varer",
                     "Jeg har brukket armen og trenger hjelp til å bære opp ukens varer fra butikken på hjørnet.",
                     "annet", "5006", 1, 16, None, 1),
@@ -254,6 +257,10 @@ EKSEMPELFORLOP: tuple[Eksempelforlop, ...] = (
     Eksempelforlop("jonas@eksempel.no", "Måke trappa før helgen", "trakk_seg"),
 )
 
+EKSEMPELTILBAKEMELDINGER = (
+    ("Bytte lyspære i taket", "kari@eksempel.no", 5, "Nora kom presis og byttet lyspæren."),
+    ("Bytte lyspære i taket", "nora@eksempel.no", 4, None),
+)
 
 MOTIVER = ("sno", "matskal", "sofa", "hekk")
 
@@ -364,7 +371,8 @@ def legg_inn_eksempeloppdrag(db: Session) -> int:
     `valgt` gjennom `velg_hjelper`, som i appen (story 3.3). Det utførte oppdraget og oppdraget med
     `valgt_etter_tidspunktet` (story 4.1) får `valgt_hjelper_id` i `endre_status` uten `ikke_passert`, fordi
     tidspunktet er passert og `velg_hjelper` krever at det ikke er det. Til sist kjøres `EKSEMPELFORLOP` gjennom
-    `meld_interesse`, `velg_hjelper` og `fjern_hjelper` eller `trekk_seg` (story 3.4).
+    `meld_interesse`, `velg_hjelper` og `fjern_hjelper` eller `trekk_seg` (story 3.4), og
+    `EKSEMPELTILBAKEMELDINGER` går gjennom `gi_tilbakemelding` (FR-20, story 4.2).
     """
     na = klokke.na()
     i_dag = na.astimezone(tid.OSLO).date()
@@ -452,6 +460,10 @@ def legg_inn_eksempeloppdrag(db: Session) -> int:
             fjern_hjelper(db, oppdrag_id, eier_id=eiere[forlop.tittel])
         else:
             trekk_seg(db, oppdrag_id, hjelper_id=hjelper_id)
+    for tittel, giver, vurdering, kommentar in EKSEMPELTILBAKEMELDINGER:
+        gi_tilbakemelding(
+            db, oppdrag_ider[tittel], giver_id=ider[giver], vurdering=vurdering, kommentar=kommentar
+        )
     return len(EKSEMPELOPPDRAG)
 
 
@@ -459,12 +471,13 @@ def bytt_ut_eksempeloppdrag(db: Session) -> int:
     """Sletter testbrukernes oppdrag og legger inn `EKSEMPELOPPDRAG` på nytt. Committer ikke.
 
     Andre brukeres oppdrag og interessene for dem røres ikke (invarianten fra story 1.5).
-    Interessene, radene i `tidligere_hjelper` og bildene til testbrukernes oppdrag slettes
+    Interessene, radene i `tidligere_hjelper`, tilbakemeldingene og bildene til testbrukernes oppdrag slettes
     eksplisitt før oppdragene, fordi fremmednøklene ikke har `ON DELETE CASCADE` (AD-2, story
     3.1 og 3.4). Oppdrag som er laget for hånd på testkontoene, forsvinner derfor også.
     """
     ider = list(_testbruker_ider(db).values())
     egne = select(Oppdrag.id).where(Oppdrag.oppdragsgiver_id.in_(ider))
+    db.execute(delete(Tilbakemelding).where(Tilbakemelding.oppdrag_id.in_(egne)))
     db.execute(delete(Interesse).where(Interesse.oppdrag_id.in_(egne)))
     db.execute(delete(TidligereHjelper).where(TidligereHjelper.oppdrag_id.in_(egne)))
     db.execute(delete(Oppdragsbilde).where(Oppdragsbilde.oppdrag_id.in_(egne)))

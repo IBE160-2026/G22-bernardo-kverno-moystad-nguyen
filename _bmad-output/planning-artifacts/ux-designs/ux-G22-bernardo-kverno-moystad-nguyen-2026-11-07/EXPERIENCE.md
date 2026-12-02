@@ -87,7 +87,7 @@ Ingen andre sider. Ingen «glemt passord» (PRD §6.2). Ingen skjulte funksjoner
 | Oppdragsgiver | Åpen, passert | Merke «Tidspunktet er passert». Lista vises uten «Velg …», og «Velg et nytt tidspunkt for å kunne velge hjelper.» står én gang rett under overskriften «N har meldt interesse», ikke på hver rad (låst i story 3.3) | «Endre tidspunkt» (primær), «Avbryt oppdrag» |
 | Oppdragsgiver | Hjelper valgt | `{components.phone-box}` med hjelperen. Etter tidspunktet: merke «Er jobben gjort?» sammen med de andre merkene, foran handlingene | «Marker som utført» (primær, bare når passert, først i handlingene), «Fjern hjelper», «Avbryt oppdrag» |
 | Valgt hjelper | Hjelper valgt | Telefonboks med oppdragsgiveren. Etter tidspunktet: merke «Er jobben gjort?» over knappen. Før datoen: «Du kan markere oppdraget som utført fra fredag 6. nov.» i stedet for knappen (låst i story 4.1: ukedag med liten forbokstav, år bare når det ikke er i år, aldri «i morgen») | «Marker som utført» (primær, fra kl. 00:00 på datoen, etter telefonboksen), «Trekk meg fra oppdraget» (lenke) |
-| Oppdragsgiver / valgt hjelper | Utført | Telefonboks (FR-16). Tilbakemeldingsskjema, eller egen gitt tilbakemelding når den er sendt | «Send» (primær) |
+| Oppdragsgiver / valgt hjelper | Utført | Telefonboks (FR-16). Deretter tilbakemeldingsskjema, eller egen gitt tilbakemelding under «Din tilbakemelding til {navn}» (låst i story 4.2) | «Send» (primær) |
 | Oppdragsgiver / valgt hjelper | Avbrutt | Status Avbrutt, ingen telefonnumre | Ingen |
 
 **Bildet** (FR-27) står under tittelen for alle som ser detaljene, med bildeteksten som `alt`, med `width` og `height` og uten lenke. Oppdrag uten bilde har ingen plassholder.

@@ -14,6 +14,7 @@
 - `vis_tidspunkt` er eneste visning av tidspunkt: «I dag kl. 07:00», «I morgen
   kl. 07:00» eller «Lørdag 14. nov. kl. 12:00», med år når det ikke er i år.
 - `vis_dato` er datoen alene inne i en setning: «fredag 6. nov.» (story 4.1).
+- `vis_dag_maned` er datoen uten ukedag, i metalinja på en tilbakemelding: «9. nov.» (story 4.2).
 - `midnatt` og `neste_midnatt` gir grensen kl. 00:00 i Europe/Oslo, som aware UTC, for
   når valgt hjelper kan markere et oppdrag som utført (FR-19).
 - `skjemaverdier` gjør et lagret tidspunkt om til feltene i redigeringsskjemaet
@@ -245,6 +246,21 @@ def vis_dato(tidspunkt: datetime, *, na: datetime | None = None) -> str:
     lokal = tidspunkt.astimezone(OSLO)
     i_ar = (na or klokke.na()).astimezone(OSLO).year
     dato = f"{_UKEDAGER[lokal.weekday()].lower()} {lokal.day}. {_MANEDER[lokal.month - 1]}"
+    if lokal.year != i_ar:
+        dato += f" {lokal.year}"
+    return dato
+
+
+def vis_dag_maned(tidspunkt: datetime, *, na: datetime | None = None) -> str:
+    """Datoen i norsk tid som «9. nov.», uten ukedag og klokkeslett (FR-20, FR-21, story 4.2).
+
+    Brukes i metalinja på en tilbakemelding: «Fra Kari · 9. nov. · Amir var hjelper». Dag og måned
+    som i `vis_tidspunkt`, og året bare når det ikke er inneværende år: «9. nov. 2025». Uten `na`
+    brukes `klokke.na()`.
+    """
+    lokal = tidspunkt.astimezone(OSLO)
+    i_ar = (na or klokke.na()).astimezone(OSLO).year
+    dato = f"{lokal.day}. {_MANEDER[lokal.month - 1]}"
     if lokal.year != i_ar:
         dato += f" {lokal.year}"
     return dato

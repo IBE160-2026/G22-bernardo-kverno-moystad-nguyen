@@ -8,6 +8,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
+from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
@@ -29,6 +30,27 @@ from ..conftest import alembic_config
 def test_ett_alembic_hode() -> None:
     """AD-13: nøyaktig ett hode."""
     assert len(ScriptDirectory.from_config(alembic_config()).get_heads()) == 1
+
+
+def test_tilbakemelding_migreres_opp_og_ned(tilkobling: Connection) -> None:
+    """FR-20, AR-12: migrering 0007 oppretter og fjerner tabellen med indeksene."""
+    config = alembic_config(tilkobling)
+    command.downgrade(config, "0006")
+    assert not inspect(tilkobling).has_table("tilbakemelding")
+    command.upgrade(config, "0007")
+    skjema = inspect(tilkobling)
+    assert skjema.has_table("tilbakemelding")
+    assert {
+        indeks["name"] for indeks in skjema.get_indexes("tilbakemelding")
+        if not indeks.get("duplicates_constraint")
+    } == {
+        "ix_tilbakemelding_giver_id", "ix_tilbakemelding_mottaker_id",
+    }
+    assert [unik["column_names"] for unik in skjema.get_unique_constraints("tilbakemelding")] == [
+        ["oppdrag_id", "giver_id"],
+    ]
+    assert {fk["referred_table"] for fk in skjema.get_foreign_keys("tilbakemelding")} == {"oppdrag", "bruker"}
+    assert all(not fk["options"].get("ondelete") for fk in skjema.get_foreign_keys("tilbakemelding"))
 
 
 def test_postnummer_har_alle_gateadressene(db: Session) -> None:

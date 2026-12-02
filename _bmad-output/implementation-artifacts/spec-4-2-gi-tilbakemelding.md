@@ -2,7 +2,7 @@
 title: 'Story 4.2: Gi tilbakemelding'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'in-review'
 baseline_commit: '03cc239f8a38f42a77510cb6c5fed6c2d0a407af'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -122,19 +122,19 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `app/oppdrag/models.py`, `migrations/versions/0007_tilbakemelding.py` -- tabellen med constraints og indekser. `downgrade` sletter den -- FR-20, AD-2, AR-12
-- [ ] `app/core/domene.py`, `app/core/tid.py`, `app/core/render.py` -- `eieform`, `vis_dag_maned` og `dag_maned`
-- [ ] `app/oppdrag/service.py`:
+- [x] `app/oppdrag/models.py`, `migrations/versions/0007_tilbakemelding.py` -- tabellen med constraints og indekser. `downgrade` sletter den -- FR-20, AD-2, AR-12
+- [x] `app/core/domene.py`, `app/core/tid.py`, `app/core/render.py` -- `eieform`, `vis_dag_maned` og `dag_maned`
+- [x] `app/oppdrag/service.py`:
   - `TilbakemeldingVisning` (dataklasse med vurdering, kommentar, giver- og mottakernavn, rolle og dato)
   - `gi_tilbakemelding(db, id, *, giver_id, vurdering, kommentar) -> str` (gir mottakerens navn)
   - `gitt_tilbakemelding(db, id, giver_id) -> TilbakemeldingVisning | None`
   - merket i begge merkefunksjonene, og docstringen
 
   -- FR-18, FR-20, AD-2, AD-3, AD-16
-- [ ] `app/core/kvittering.py`, `app/oppdrag/routes.py`, `detaljer.html`, `app.css` -- skjemaet, 422, POST, kvitteringen og den gitte tilbakemeldingen -- FR-20, UX-DR17, UX-DR22, NFR-12
-- [ ] `app/seed.py`, `README.md` -- de to utførte oppdragene, og hva Kari, Nora, Sofie og Jonas ser -- NFR-2
-- [ ] `EXPERIENCE.md` og `epic-4-context.md` -- «Fra 4.2 (i koden)», og overskriften «Din tilbakemelding til …» som låst (var en antakelse i mockupen) -- planleggingsdokumentene holdes oppdatert
-- [ ] Tester:
+- [x] `app/core/kvittering.py`, `app/oppdrag/routes.py`, `detaljer.html`, `app.css` -- skjemaet, 422, POST, kvitteringen og den gitte tilbakemeldingen -- FR-20, UX-DR17, UX-DR22, NFR-12
+- [x] `app/seed.py`, `README.md` -- de to utførte oppdragene, og hva Kari, Nora, Sofie og Jonas ser -- NFR-2
+- [x] `EXPERIENCE.md` og `epic-4-context.md` -- «Fra 4.2 (i koden)», og overskriften «Din tilbakemelding til …» som låst (var en antakelse i mockupen) -- planleggingsdokumentene holdes oppdatert
+- [x] Tester:
   - én per rad i matrisen, og hver avvisning direkte mot serveren med «ingen endring» sjekket i databasen
   - samtidighet (to tråder, én rad) mot SQLite og Postgres
   - migreringen opp og ned
@@ -142,7 +142,7 @@ context:
   - unike feltnavn i skjemaet
 
   -- FR-20, NFR-5, NFR-12
-- [ ] `tests/e2e/test_t1.py`, `test_klientatferd.py`:
+- [x] `tests/e2e/test_t1.py`, `test_klientatferd.py`:
   - `SIDER`: skjemaet (Jonas på «Sette opp skriver»), skjemaet med begge feilene, og den gitte tilbakemeldingen (Kari på «Bytte lyspære»)
   - piltastene velger stjerne og oppdaterer teksten
   - «Send» uten stjerner gir feilen
@@ -178,6 +178,14 @@ context:
 **Commands:**
 - `uv run pytest` -- forventet: alle grønne
 - `uv run pytest -m e2e` -- forventet: T1 og klienttestene grønne
+
+**Resultat 2026-12-02:** 1 825 tester besto mot SQLite. Mot PostgreSQL 17 besto 1 823, og to SQLite-spesifikke tester ble hoppet over. Begge kjøringene verifiserte migrering 0007 opp og ned og samtidig innsending. Alle 322 Chromium-tester besto.
+
+**Automatisk dekning:**
+
+- [HTTP-tester](../../tests/oppdrag/test_tilbakemelding.py) dekker begge seed-flytene, feltfeil og beholdte verdier, avvisning uten dataskriving, utfylt skjema ved utløpt sesjon, beregnet mottaker, escaping og menytall for begge parter.
+- [Servicetester](../../tests/oppdrag/test_tilbakemelding_regler.py), [samtidighetstesten](../../tests/oppdrag/test_samtidighet.py) og [migreringstesten](../../tests/core/test_migrering.py) dekker 500-tegnsgrensen, constraints, én rad etter to samtidige innsendinger og migrering opp og ned.
+- T-6 er dekket av regresjonstestene for Mine oppdrag, fullføring og telefonboksen, samt [T1](../../tests/e2e/test_t1.py) for skjema, begge feltfeil og gitt tilbakemelding. [Klienttesten](../../tests/e2e/test_klientatferd.py) sjekker piltaster, stjernetekst, trykkflate og innsending med og uten JavaScript.
 
 **Manual checks (if no CLI):**
 - [ ] Tastatursjekk av stjernene (piltaster, fokusring), kommentaren og «Send». **Utsatt til story 6.1** (retro T-5).

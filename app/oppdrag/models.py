@@ -1,5 +1,5 @@
-"""Tabellene `oppdrag`, `oppdragsbilde`, `interesse` og `tidligere_hjelper`, eid av oppdrag (AD-1, AD-2,
-AD-13, AD-18, AR-12, NFR-9).
+"""Tabellene `oppdrag`, `oppdragsbilde`, `interesse`, `tidligere_hjelper` og `tilbakemelding`, eid av oppdrag
+(AD-1, AD-2, AD-13, AD-18, AR-12, NFR-9).
 
 - Kategori og status lagres som koder fra `core/domene.py`. CHECK-constraints
   avviser andre verdier i begge databasene (AD-10).
@@ -23,6 +23,13 @@ AD-13, AD-18, AR-12, NFR-9).
   `ARSAKER`, sikret med CHECK `ck_tidligere_hjelper_arsak`. Ingen unik-constraint: den nyeste
   raden (`tidspunkt`, så `id`) gjelder (AD-3). Indeksen på `bruker_id` gir «Oppdrag jeg hjelper
   med», og indeksen på `oppdrag_id` gir `er_fjernet`, nyeste rad per oppdrag og fremmednøkkelsjekken. Ingen `ON DELETE CASCADE`: radene slettes eksplisitt før oppdraget (AD-2).
+- `tilbakemelding` (story 4.2, FR-20): én rad per giver og oppdrag, sikret med unik-constrainten
+  `uq_tilbakemelding_oppdrag_id_giver_id` (AD-2, NFR-5). `mottaker_id` er den andre parten, regnet ut
+  på serveren. `vurdering` er 1–5 (CHECK `ck_tilbakemelding_vurdering`), og `kommentar` er NULL når
+  brukeren ikke skrev noe, ellers høyst 500 tegn etter trim og NFC (AD-10). Indeksene på
+  `mottaker_id` og `giver_id` gir profilen (4.3) og slettingen av konto (4.5). Radene kan ikke
+  endres eller slettes av brukerne. Ingen `ON DELETE CASCADE`: radene slettes eksplisitt før
+  oppdraget (AD-2).
 """
 
 from __future__ import annotations
@@ -36,7 +43,15 @@ from sqlalchemy.orm import Mapped, mapped_column
 import app.identity.models  # noqa: F401
 from app.core import postnummer as _postnummer  # noqa: F401
 from app.core.db import Base, UtcDateTime
-from app.core.domene import BELOP_MAKS, BELOP_MIN, KATEGORIER, MELDING_MAKS, STATUSER
+from app.core.domene import (
+    BELOP_MAKS,
+    BELOP_MIN,
+    KATEGORIER,
+    MELDING_MAKS,
+    STATUSER,
+    VURDERING_MAKS,
+    VURDERING_MIN,
+)
 
 
 def _i_lista(kolonne: str, par: tuple[tuple[str, str], ...]) -> str:
@@ -52,6 +67,7 @@ SJEKK_BELOP = f"belop IS NULL OR (belop >= {BELOP_MIN} AND belop <= {BELOP_MAKS}
 # slettet konto (FR-4, skrives først i Epic 4).
 ARSAKER: tuple[str, ...] = ("fjernet", "trakk_seg", "slettet")
 SJEKK_ARSAK = "arsak IN (" + ", ".join(f"'{arsak}'" for arsak in ARSAKER) + ")"
+SJEKK_VURDERING = f"vurdering >= {VURDERING_MIN} AND vurdering <= {VURDERING_MAKS}"
 
 
 class Oppdrag(Base):
@@ -115,3 +131,20 @@ class TidligereHjelper(Base):
     bruker_id: Mapped[int] = mapped_column(ForeignKey("bruker.id"), nullable=False, index=True)
     arsak: Mapped[str] = mapped_column(String(20), nullable=False)
     tidspunkt: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+
+
+class Tilbakemelding(Base):
+    __tablename__ = "tilbakemelding"
+    __table_args__ = (
+        # Navnet settes her, fordi navnekonvensjonen for `uq` bare tar med første kolonne.
+        UniqueConstraint("oppdrag_id", "giver_id", name="uq_tilbakemelding_oppdrag_id_giver_id"),
+        CheckConstraint(SJEKK_VURDERING, name="vurdering"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    oppdrag_id: Mapped[int] = mapped_column(ForeignKey("oppdrag.id"), nullable=False)
+    giver_id: Mapped[int] = mapped_column(ForeignKey("bruker.id"), nullable=False, index=True)
+    mottaker_id: Mapped[int] = mapped_column(ForeignKey("bruker.id"), nullable=False, index=True)
+    vurdering: Mapped[int] = mapped_column(Integer, nullable=False)
+    kommentar: Mapped[str | None] = mapped_column(String(MELDING_MAKS))
+    opprettet: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)

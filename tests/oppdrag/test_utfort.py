@@ -243,9 +243,8 @@ def test_ugyldig_id_gir_404(som, oppdrag_id: int) -> None:
 
 def test_jonas_markerer_som_utfort(som, db: Session) -> None:
     """FR-19, FR-16, FR-18, akseptansekriterium 1: 303 til detaljene med kvitteringen i fokus, status Utført,
-    `versjon` + 1 og Jonas fortsatt valgt. Telefonboksen står, men ingen knapper, merke eller dialog. I hjelper-
-    fanen står oppdraget som «Utført» under «Ferdige», og Jonas har ikke lenger tall i menyen. Sofie ser status
-    Utført under «Ferdige», også uten tall."""
+    `versjon` + 1 og Jonas fortsatt valgt. Telefonboksen står. Begge parter får «Gi tilbakemelding»
+    under «Trenger handling» (FR-20)."""
     kjoleskap = oppdrag_med_tittel(db, KJOLESKAP)
     jonas = hent_testbruker(db, "jonas")
     klient = som("jonas")
@@ -259,23 +258,22 @@ def test_jonas_markerer_som_utfort(som, db: Session) -> None:
     assert html.count("autofocus") == 1
     assert "Status: </span>Utført" in html
     assert telefonboks(html)["nummer"] == "410 00 005"
-    for borte in ("Marker som utført", "Trekk meg fra oppdraget", "Er jobben gjort?", "<dialog", "utfort-fra",
-                  'class="handlinger"', "Gi tilbakemelding"):
+    for borte in ("Marker som utført", "Trekk meg fra oppdraget", "Er jobben gjort?", "<dialog", "utfort-fra"):
         assert borte not in html, borte
 
     html = klient.get("/mine-oppdrag?fane=hjelper").text
     rad = next(r for r in hjelper_rader(html) if r["tittel"] == KJOLESKAP)
     assert (rad["lenke"], rad["status"], rad["skjult"], rad["synlig"]) == (True, "Utført", "Utført", False)
-    assert "Må gjøres" not in rad["blokk"]
-    assert KJOLESKAP in dict(grupper(html))["Ferdige"]
-    assert menytall(html, "topp") == menytall(html, "bunn") == (None, None)
+    assert "Gi tilbakemelding" in rad["blokk"]
+    assert KJOLESKAP in dict(grupper(html))["Trenger handling"]
+    assert menytall(html, "topp") == menytall(html, "bunn") == ("2", ", 2 trenger handling")
 
     html = som("sofie").get("/mine-oppdrag").text
     rad = next(r for r in lagt_ut_rader(html) if r["tittel"] == KJOLESKAP)
-    assert (rad["status"], rad["merker"]) == ("Utført", [])
+    assert (rad["status"], rad["merker"]) == ("Utført", ["Gi tilbakemelding"])
     assert "Hjelper: Jonas Dahl" in rad["blokk"]
-    assert KJOLESKAP in dict(grupper(html))["Ferdige"]
-    assert menytall(html, "topp") == (None, None)
+    assert KJOLESKAP in dict(grupper(html))["Trenger handling"]
+    assert menytall(html, "topp") == ("2", ", 2 trenger handling")
 
 
 def test_sofie_markerer_som_utfort(som, db: Session) -> None:
@@ -460,8 +458,8 @@ def test_mine_oppdrag_med_merket_hos_begge(som, db: Session) -> None:
     kjoleskap = oppdrag_med_tittel(db, KJOLESKAP)
     html = som("jonas").get("/mine-oppdrag").text
     assert aktiv_fane(html) == "/mine-oppdrag?fane=hjelper"
-    assert menytall(html, "topp") == menytall(html, "bunn") == ("1", ", 1 trenger handling")
-    assert grupper(html)[0] == ("Trenger handling", [KJOLESKAP])
+    assert menytall(html, "topp") == menytall(html, "bunn") == ("2", ", 2 trenger handling")
+    assert grupper(html)[0] == ("Trenger handling", ["Sette opp skriver", KJOLESKAP])
     rad = next(r for r in hjelper_rader(html) if r["tittel"] == KJOLESKAP)
     assert (rad["lenke"], rad["skjult"], rad["synlig"]) == (True, "Du er valgt", True)
     assert rad["beskrevet_av"] == f"rad-{kjoleskap.id}-merker rad-{kjoleskap.id}-tid"
@@ -471,8 +469,8 @@ def test_mine_oppdrag_med_merket_hos_begge(som, db: Session) -> None:
 
     html = som("sofie").get("/mine-oppdrag").text
     assert aktiv_fane(html) == "/mine-oppdrag?fane=lagt-ut"
-    assert menytall(html, "topp") == ("1", ", 1 trenger handling")
-    assert grupper(html)[0] == ("Trenger handling", [KJOLESKAP])
+    assert menytall(html, "topp") == ("2", ", 2 trenger handling")
+    assert grupper(html)[0] == ("Trenger handling", ["Sette opp skriver", KJOLESKAP])
     rad = next(r for r in lagt_ut_rader(html) if r["tittel"] == KJOLESKAP)
     assert (rad["status"], rad["merker"]) == ("Hjelper valgt", ["Er jobben gjort?"])
     assert rad["beskrevet_av"].startswith(f"{rad['merkelinje_id']} ")
@@ -488,8 +486,8 @@ def test_merket_kommer_nar_tidspunktet_passerer(som, db: Session, sett_na) -> No
     html = som("nora").get("/mine-oppdrag").text
     assert BOKHYLLE in dict(grupper(html))["Trenger handling"]
     html = som("jonas").get("/mine-oppdrag?fane=hjelper").text
-    assert dict(grupper(html))["Trenger handling"] == [KJOLESKAP, BOKHYLLE]
-    assert menytall(html, "topp") == ("2", ", 2 trenger handling")
+    assert dict(grupper(html))["Trenger handling"] == ["Sette opp skriver", KJOLESKAP, BOKHYLLE]
+    assert menytall(html, "topp") == ("3", ", 3 trenger handling")
 
 
 # ---------- tekst som tekst (NFR-12) og skjemaene (AD-7) ----------

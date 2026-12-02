@@ -792,6 +792,31 @@ def markert_utfort(page: Page, h: dict) -> None:
     expect(page.locator(".statusmerke")).to_contain_text("Utført")
 
 
+def tilbakemelding_skjema(page: Page, h: dict) -> None:
+    """FR-20, UX-DR17: Jonas kan gi Sofie tilbakemelding på et utført oppdrag."""
+    h["logg_inn_som"](page, JONAS)
+    page.goto("/mine-oppdrag?fane=hjelper")
+    page.get_by_role("link", name="Sette opp skriver", exact=True).click()
+    expect(page.get_by_role("group", name="Hvordan gikk det med Sofie Lie?")).to_be_visible()
+
+
+def tilbakemelding_feltfeil(page: Page, h: dict) -> None:
+    """FR-20, UX-DR22: oppsummeringen lenker til både radiogruppen og kommentaren."""
+    tilbakemelding_skjema(page, h)
+    page.get_by_label("Kommentar (valgfritt)").fill("a" * 501)
+    page.get_by_role("button", name="Send", exact=True).click()
+    expect(page.get_by_role("link", name="Velg antall stjerner.")).to_be_visible()
+    expect(page.get_by_role("link", name="Teksten kan ha høyst 500 tegn. Nå har den 501.")).to_be_visible()
+
+
+def tilbakemelding_gitt(page: Page, h: dict) -> None:
+    """FR-20: Kari ser sin gitte tilbakemelding til Nora."""
+    h["logg_inn_som_kari"](page)
+    page.goto("/mine-oppdrag")
+    page.get_by_role("link", name="Bytte lyspære i taket", exact=True).click()
+    expect(page.get_by_role("heading", name="Din tilbakemelding til Nora Berg")).to_be_visible()
+
+
 SIDER: dict[str, Callable[[Page, dict], None]] = {
     "logg-inn": logg_inn_tom,
     "logg-inn-tom-innsending": logg_inn_tom_innsending,
@@ -878,6 +903,10 @@ SIDER: dict[str, Callable[[Page, dict], None]] = {
     "utfort-bekreft": utfort_bekreft,
     "utfort-dialog": utfort_dialog,
     "markert-utfort": markert_utfort,
+    # Story 4.2
+    "tilbakemelding-skjema": tilbakemelding_skjema,
+    "tilbakemelding-feltfeil": tilbakemelding_feltfeil,
+    "tilbakemelding-gitt": tilbakemelding_gitt,
 }
 
 # «Nytt oppdrag» på én skjerm ved 768 px (nettbrett): de samme tilstandene som i to steg.

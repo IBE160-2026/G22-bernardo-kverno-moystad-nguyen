@@ -84,6 +84,9 @@ som utført (FR-5–FR-9, FR-12–FR-19, FR-21 grunnsider, NFR-11, UX-DR7, UX-DR
   valgt hjelper ser den etter telefonboksen fra kl. 00:00 på datoen, og før det datoteksten «Du kan
   markere oppdraget som utført fra …» (`utfort_fra`). Merket «Er jobben gjort?» kommer fra
   `merker_lagt_ut` og `merker_hjelper`.
+- POST `/oppdrag/{id}/tilbakemelding` lagrer stjerner og valgfri kommentar (FR-20, story 4.2).
+  Detaljene viser skjemaet eller partens egen gitte tilbakemelding etter telefonboksen.
+  Svaret er 303 med kvittering eller 422 med feltfeil og beholdte skjemaverdier.
 - `Konflikt` gir 303 til detaljene med «Oppdraget er endret. Last siden på
   nytt.» (handleren i `core/feil.py`, §4.0).
 - Bilde (story 2.7, FR-27, AD-18): skjemaet er `multipart/form-data`. `send_ny`
@@ -139,6 +142,8 @@ from app.oppdrag.service import (
     er_fjernet,
     erfaring,
     fjern_hjelper,
+    gi_tilbakemelding,
+    gitt_tilbakemelding,
     kan_fjerne,
     kan_trekke_seg,
     kan_velges,
@@ -159,16 +164,19 @@ from app.oppdrag.service import (
     meld_interesse,
     merker_hjelper,
     merker_lagt_ut,
+    motpart_id,
     ny_skjema_id,
     nyeste_arsak,
     opprett_oppdrag,
     rediger_oppdrag,
+    skal_gi_tilbakemelding,
     situasjon_hjelper,
     skjemaverdier_for,
     sorter_i_grupper,
     standardfane,
     telefon_for_motpart,
     tolk_bildevalg,
+    tolk_vurdering,
     trekk_interesse,
     trekk_seg,
     utfort_fra,
@@ -597,8 +605,8 @@ def _tilbake_fra_detaljer(request: Request, id: int, *, er_eier: bool = False) -
     (`_mine_hjelper`, story 4.1). En
     adresse med samme sti som detaljene (for eksempel `/oppdrag/7` når siden er
     `/oppdrag/7?fokus=interesse`, eller etter «Meld interesse» og «Trekk interessen»),
-    og POST-stiene `/oppdrag/7/interesse` og `/oppdrag/7/trekk-interesse` (nytt forsøk
-    etter 422, innlogging på 401-siden), regnes som siden selv, og da faller «Tilbake» tilbake til oversikten, eller til
+    og POST-stiene for interesse og tilbakemelding (nytt forsøk etter 422, innlogging på 401-siden),
+    regnes som siden selv, og da faller «Tilbake» tilbake til oversikten, eller til
     «Mine oppdrag» på eget oppdrag. Det samme gjelder når `tilbake_url` faller
     tilbake til `/` på eget oppdrag (avbrudd eller `Konflikt` fra dialogen). På eget oppdrag
     er målet fanen «Oppdrag jeg har lagt ut» (`_mine_lagt_ut`, story 3.5).
@@ -606,8 +614,8 @@ def _tilbake_fra_detaljer(request: Request, id: int, *, er_eier: bool = False) -
     url = tilbake_url(request)
     sti = urlsplit(url).path
     detaljer = detaljer_url(id)
-    # POST-stiene for interessen (nytt forsøk etter 422, innlogging på 401-siden) er siden selv.
-    if sti in (detaljer, f"{detaljer}/interesse", f"{detaljer}/trekk-interesse"):
+    # POST-stiene (nytt forsøk etter 422, innlogging på 401-siden) er siden selv.
+    if sti in (detaljer, f"{detaljer}/interesse", f"{detaljer}/trekk-interesse", f"{detaljer}/tilbakemelding"):
         url = "/"
     elif _SKJEMASTIER.fullmatch(sti):
         return _mine_lagt_ut(request) if er_eier else _mine_hjelper(request)
@@ -646,12 +654,14 @@ def _vis_detaljer(
     *,
     fokus: str | None = None,
     melding: str = "",
+    vurdering: int | None = None,
+    kommentar: str = "",
     feil: list[tuple[str, str]] | None = None,
     status_code: int = 200,
 ) -> HTMLResponse:
-    """Detaljene, også med 422 når meldingen er for lang (FR-9, FR-12, NFR-10).
+    """Detaljene, også med 422 ved feltfeil (FR-9, FR-12, FR-20, NFR-10).
 
-    Ved 422 står skjemaet med feiloppsummeringen, feilen ved meldingen og det
+    Ved 422 står skjemaet med feiloppsummeringen, feilene ved feltene og det
     brukeren skrev, og `<title>` får «Feil: » foran.
     """
     oppdrag = hent_for_visning(db, id, innlogget.bruker_id)
@@ -716,6 +726,19 @@ def _vis_detaljer(
             hjelperen_trakk_seg=oppdrag.status == "apen"
             and hjelperen_trakk_seg(oppdrag.status, nyeste_arsak(db, oppdrag.id)),
         )
+    tilbakemelding = None
+    mottakernavn = None
+    if oppdrag.status == "utfort":
+        motpart = motpart_id(oppdrag.oppdragsgiver_id, oppdrag.valgt_hjelper_id, innlogget.bruker_id)
+        if motpart is not None:
+            tilbakemelding = gitt_tilbakemelding(db, oppdrag.id, innlogget.bruker_id)
+            mottaker = oppdragsgiver
+            if oppdrag.er_eier and tilbakemelding is None:
+                mottaker = hent_offentlig_bruker(db, motpart)
+            if mottaker is not None and skal_gi_tilbakemelding(
+                oppdrag.status, har_gitt=tilbakemelding is not None, motpart_slettet=mottaker.slettet
+            ):
+                mottakernavn = mottaker.visningsnavn
     return render(
         request,
         "oppdrag/detaljer.html",
@@ -753,6 +776,11 @@ def _vis_detaljer(
         melding=melding,
         melding_antall=domene.antall_tegn(melding),
         melding_maks=domene.MELDING_MAKS,
+        tilbakemelding=tilbakemelding,
+        mottakernavn=mottakernavn,
+        vurdering=vurdering,
+        kommentar=kommentar,
+        kommentar_antall=domene.antall_tegn(kommentar),
         feil=feil or [],
         feltfeil=dict(feil or []),
     )
@@ -1176,6 +1204,41 @@ def send_utfort(
         marker_utfort(db, id, bruker_id=innlogget.bruker_id)
     svar = RedirectResponse(request.app.url_path_for("oppdrag.detaljer", id=id), status_code=303)
     sett_kvittering(request, svar, "markert_utfort")
+    return svar
+
+
+@router.post(
+    "/oppdrag/{id:int}/tilbakemelding", name="oppdrag.send_tilbakemelding", response_class=HTMLResponse
+)
+def send_tilbakemelding(
+    request: Request,
+    id: int,
+    innlogget: Innlogget = Depends(innlogget_bruker),
+    db: Session = Depends(hent_db),
+) -> Response:
+    """Lagrer tilbakemeldingen eller viser feltfeil ved 422 (FR-20, UX-DR22, AD-17)."""
+    _sjekk_id(id)
+    vurdering = tolk_vurdering(request.state.skjema.get("vurdering"))
+    kommentar = request.state.skjema.get("kommentar", "")
+    with laas_gir_konflikt(KONFLIKT, detaljer_url(id)):
+        try:
+            with db.begin():
+                navn = gi_tilbakemelding(
+                    db, id, giver_id=innlogget.bruker_id, vurdering=vurdering, kommentar=kommentar
+                )
+        except RegelBrudd as brudd:
+            return _vis_detaljer(
+                request,
+                db,
+                id,
+                innlogget,
+                vurdering=vurdering,
+                kommentar=kommentar,
+                feil=brudd.feil,
+                status_code=422,
+            )
+    svar = RedirectResponse(request.app.url_path_for("oppdrag.detaljer", id=id), status_code=303)
+    sett_kvittering(request, svar, "tilbakemelding_gitt", navn=domene.eieform(navn))
     return svar
 
 

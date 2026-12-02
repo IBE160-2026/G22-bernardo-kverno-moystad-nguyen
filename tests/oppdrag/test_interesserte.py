@@ -110,7 +110,7 @@ def test_lista_pa_make_sno(som, db: Session) -> None:
     rader = interesserte_rader(html)
     assert [(r["navn"], r["erfaring"], r["melding"], r["meldt_for"]) for r in rader] == [
         ("Nora Berg", "1 fullført oppdrag · Ingen vurderinger ennå", f"«{NORAS_MELDING}»", False),
-        ("Jonas Dahl", "Ingen fullførte oppdrag ennå · Ingen vurderinger ennå", None, False),
+        ("Jonas Dahl", "1 fullført oppdrag · Ingen vurderinger ennå", None, False),
     ]
     for rad, bruker in zip(rader, (nora, jonas)):
         assert rad["id"] == f"interessert-{bruker.id}-navn"
@@ -235,7 +235,7 @@ def test_slettet_interessert(som, db: Session) -> None:
     rader = interesserte_rader(detaljer(som("kari"), db, MAKE))
     assert [(r["navn"], r["erfaring"], r["melding"], r["profil"] is None) for r in rader] == [
         ("Slettet bruker", None, f"«{NORAS_MELDING}»", True),
-        ("Jonas Dahl", "Ingen fullførte oppdrag ennå · Ingen vurderinger ennå", None, False),
+        ("Jonas Dahl", "1 fullført oppdrag · Ingen vurderinger ennå", None, False),
     ]
     assert "listerad__handlinger" not in rader[0]["blokk"]
     assert "Nora Berg" not in rader[0]["blokk"]

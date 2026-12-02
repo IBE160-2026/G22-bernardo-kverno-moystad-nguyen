@@ -51,7 +51,7 @@ from app.core.db import lag_motor  # noqa: E402
 from app.core.sesjon import SESJON_COOKIE  # noqa: E402
 from app.identity.models import Bruker, Sesjon  # noqa: E402
 from app.oppdrag.bilde import behandle  # noqa: E402
-from app.oppdrag.models import Interesse, Oppdrag, Oppdragsbilde  # noqa: E402
+from app.oppdrag.models import Interesse, Oppdrag, Oppdragsbilde, Tilbakemelding  # noqa: E402
 from app.identity.service import (  # noqa: E402
     SESJON_VARIGHET,
     hash_passord,
@@ -221,6 +221,19 @@ def lag_oppdrag(db: Session, lag_bruker: Callable[..., Bruker]) -> Callable[...,
         db.add(oppdrag)
         db.commit()
         return oppdrag
+
+    return _lag
+
+
+@pytest.fixture
+def lag_tilbakemelding(db: Session) -> Callable[..., Tilbakemelding]:
+    """Lager en tilbakemelding med gyldige standardverdier (FR-20, AR-29)."""
+    def _lag(oppdrag_id: int, giver_id: int, mottaker_id: int, **felt) -> Tilbakemelding:
+        verdier = {"vurdering": 4, "opprettet": klokke.na(), **felt}
+        rad = Tilbakemelding(oppdrag_id=oppdrag_id, giver_id=giver_id, mottaker_id=mottaker_id, **verdier)
+        db.add(rad)
+        db.commit()
+        return rad
 
     return _lag
 

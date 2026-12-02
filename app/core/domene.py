@@ -11,6 +11,10 @@
 - `Erfaring`: fullførte oppdrag som hjelper og vurderinger, som oppdragsgiverblokken,
   interessertlista og profilen viser (FR-21, AD-3). `fullforte_tekst` og
   `vurdering_tekst` (og Jinja-filtrene `fullforte` og `vurdering`) gir teksten.
+- `VURDERING_MIN` og `VURDERING_MAKS`: stjernene i en tilbakemelding (FR-20, story 4.2).
+  `stjerner_tekst` gir «4 av 5 stjerner».
+- `eieform`: «Jonas Dahls», og «Lars'» når navnet slutter på s, x eller z (story 4.2), til
+  «Kommentaren vises i Jonas Dahls profil.» og kvitteringen (Jinja-filteret `eieform`).
 """
 
 from __future__ import annotations
@@ -46,6 +50,10 @@ MELDING_MAKS = 500
 
 BELOP_MIN = 1
 BELOP_MAKS = 10_000
+
+# Stjernene i en tilbakemelding (FR-20).
+VURDERING_MIN = 1
+VURDERING_MAKS = 5
 
 # «Hva viser bildet?» (FR-27, story 2.7)
 BILDETEKST_MIN = 3
@@ -137,3 +145,19 @@ def vurdering_tekst(erfaring: Erfaring) -> str:
     snitt = str(Decimal(str(erfaring.snitt)).quantize(Decimal("0.1"), ROUND_HALF_UP)).replace(".", ",")
     ord_ = "vurdering" if erfaring.antall_vurderinger == 1 else "vurderinger"
     return f"{snitt} av 5, {erfaring.antall_vurderinger} {ord_}"
+
+
+def stjerner_tekst(vurdering: int) -> str:
+    """«4 av 5 stjerner» (FR-20, EXPERIENCE.md § Ordrette tekster fra PRD)."""
+    return f"{vurdering} av {VURDERING_MAKS} stjerner"
+
+
+def eieform(navn: str) -> str:
+    """Navnet i eieform: «Jonas Dahls», og med apostrof når det slutter på s, x eller z: «Lars'».
+
+    Brukes i «Kommentaren vises i {navn}s profil.» og «Takk! Tilbakemeldingen er lagt til i
+    {navn}s profil.» (FR-20, story 4.2). Tomt navn gir tom tekst.
+    """
+    if not navn:
+        return navn
+    return f"{navn}'" if navn[-1].lower() in "sxz" else f"{navn}s"

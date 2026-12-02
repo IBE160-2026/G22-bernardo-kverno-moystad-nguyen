@@ -27,7 +27,6 @@ from app.oppdrag.models import Oppdrag
 from app.oppdrag.service import (
     DU_ER_VALGT,
     ER_JOBBEN_GJORT,
-    FERDIGE,
     KONFLIKT,
     PAGAR,
     TRENGER_HANDLING,
@@ -373,17 +372,20 @@ def test_merket_gir_trenger_handling_og_tall_hos_begge(db: Session, parter, sett
     assert antall_trenger_handling(db, jonas.id) == 1
 
 
-def test_etter_utfort_er_merket_borte(db: Session, parter, sett_na) -> None:
-    """FR-18, FR-19: etter markeringen har ingen av partene merket eller tall. Hjelperen ser situasjonen
-    «Utført» under «Ferdige», og eieren status Utført under «Ferdige»."""
+def test_etter_utfort_endres_merket(db: Session, parter, sett_na) -> None:
+    """FR-18, FR-19: etter markeringen har begge merket «Gi tilbakemelding» (FR-20)."""
     sofie, jonas, _, oppdrag = parter
     sett_na(FREDAG_1500)
     i_savepoint(db, lambda: marker_utfort(db, oppdrag.id, bruker_id=sofie.id))
     rad = lagt_ut_av(db, sofie.id)[0]
-    assert (rad.status, rad.merker, rad.gruppe, rad.hjelper) == ("utfort", (), FERDIGE, "Jonas Dahl")
+    assert (rad.status, rad.merker, rad.gruppe, rad.hjelper) == (
+        "utfort", ("Gi tilbakemelding",), TRENGER_HANDLING, "Jonas Dahl",
+    )
     rad = hjelper_med(db, jonas.id)[0]
-    assert (rad.situasjon, rad.merker, rad.gruppe, rad.lenke) == (UTFORT, (), FERDIGE, True)
-    assert antall_trenger_handling(db, sofie.id) == antall_trenger_handling(db, jonas.id) == 0
+    assert (rad.situasjon, rad.merker, rad.gruppe, rad.lenke) == (
+        UTFORT, ("Gi tilbakemelding",), TRENGER_HANDLING, True,
+    )
+    assert antall_trenger_handling(db, sofie.id) == antall_trenger_handling(db, jonas.id) == 1
 
 
 # ---------- etter Utført (FR-6, FR-7, FR-16) ----------

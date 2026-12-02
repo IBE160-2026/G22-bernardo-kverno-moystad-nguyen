@@ -117,9 +117,9 @@ def test_andre_statuser_med_passert_tidspunkt_har_ikke_merket(
     db: Session, kari, lag_bruker, lag_oppdrag, status: str
 ) -> None:
     """FR-8: «Tidspunktet er passert» gjelder bare status Åpen. Ved Hjelper valgt står «Er jobben gjort?»
-    i stedet (FR-18, FR-19, story 4.1), og Utført og Avbrutt har ingen merker."""
+    i stedet (FR-18, FR-19, story 4.1), og ved Utført står «Gi tilbakemelding» (FR-20)."""
     lag_oppdrag(oppdragsgiver=kari, status=status, tidspunkt=TIDSPUNKT, valgt_hjelper_id=lag_bruker().id)
-    forventet = (ER_JOBBEN_GJORT,) if status == "hjelper_valgt" else ()
+    forventet = {"hjelper_valgt": (ER_JOBBEN_GJORT,), "utfort": ("Gi tilbakemelding",), "avbrutt": ()}[status]
     assert lagt_ut_av(db, kari.id)[0].merker == forventet
     assert antall_trenger_handling(db, kari.id) == len(forventet)
 

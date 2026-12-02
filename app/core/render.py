@@ -16,9 +16,9 @@ Undersider (nytt oppdrag, detaljer) gir `underside=True`. Da får menyvalget de
 hører til, `aria-current="true"` i stedet for `"page"` (EXPERIENCE.md § Information
 Architecture).
 
-Filtrene `tidspunkt`, `kr`, `kategori_tekst`, `status_tekst`, `fullforte` og
-`vurdering` er eneste måte maler formaterer tid, beløp, kategori, status og
-erfaring på (AD-9, AD-10, FR-21).
+Filtrene `tidspunkt`, `dato_kort`, `dag_maned`, `kr`, `kategori_tekst`, `status_tekst`,
+`fullforte`, `vurdering`, `stjerner` og `eieform` er eneste måte maler formaterer tid, beløp,
+kategori, status, erfaring, stjerner og eieform på (AD-9, AD-10, FR-20, FR-21).
 
 `filterlenke(**endringer)` er eneste sted lenkene i filtrene i oversikten
 bygges (AR-27, FR-11).
@@ -115,6 +115,13 @@ def _dato_kort(verdi: datetime) -> str:
     return vis_dato(verdi)
 
 
+def _dag_maned(verdi: datetime) -> str:
+    """«9. nov.» fra `vis_dag_maned` (story 4.2). Importeres her av samme grunn som over."""
+    from app.core.tid import vis_dag_maned
+
+    return vis_dag_maned(verdi)
+
+
 miljo = _lag_miljo()
 _maler = Jinja2Templates(env=miljo)
 miljo.globals["url_for"] = _url_for
@@ -124,11 +131,14 @@ miljo.globals["filterlenke"] = _filterlenke
 miljo.globals["har_last_pa_nytt"] = har_last_pa_nytt
 miljo.filters["tidspunkt"] = _tidspunkt
 miljo.filters["dato_kort"] = _dato_kort
+miljo.filters["dag_maned"] = _dag_maned
 miljo.filters["kr"] = domene.kr
 miljo.filters["kategori_tekst"] = domene.kategori_tekst
 miljo.filters["status_tekst"] = domene.status_tekst
 miljo.filters["fullforte"] = domene.fullforte_tekst
 miljo.filters["vurdering"] = domene.vurdering_tekst
+miljo.filters["stjerner"] = domene.stjerner_tekst
+miljo.filters["eieform"] = domene.eieform
 
 
 def sidetittel(tittel: str, *, feil: bool = False) -> str:

@@ -33,7 +33,7 @@ OLAS_FIRE = [
     "Raking av løv i hagen",
     "Hjelp med nytt nettbrett",
 ]
-SOFIES_TRE = ["Handle og bære opp varer", "Sette opp skriver", "Klippe hekken"]
+SOFIES_TO = ["Handle og bære opp varer", "Klippe hekken"]
 POSTNUMMER_UTEN_OPPDRAG = "0150"  # Oslo, ingen eksempeloppdrag
 
 
@@ -268,8 +268,8 @@ def test_ukjent_postnummer_gir_feil_ved_feltet_og_lista_star(som, skrevet: str, 
     html = svar.text
     assert svar.status_code == 200
     assert "<h1>Ledige oppdrag i 5006 Bergen</h1>" in html
-    assert kort(html) == SOFIES_TRE
-    assert antallslinje(html) == "3 ledige oppdrag i 5006 Bergen"
+    assert kort(html) == SOFIES_TO
+    assert antallslinje(html) == "2 ledige oppdrag i 5006 Bergen"
     assert tittel(html) == "Feil: Ledige oppdrag i 5006 Bergen – Nabolagshelten"
     felt = postnummerfelt(html)
     assert felt["value"] == skrevet

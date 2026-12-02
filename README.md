@@ -66,7 +66,7 @@ Etter fem feil passord på samme e-post innen 15 minutter er innloggingen sperre
 
 ### Eksempeloppdrag (bare for lokal testing)
 
-Seed legger inn 15 eksempeloppdrag (NFR-2). Bare Kari, Nora og Sofie har lagt ut oppdrag. Alle seks kategorier finnes blant de åpne oppdragene, ett er utgått (tidspunktet er passert, FR-8), ett er avbrutt, to har valgt hjelper (Jonas), ett av dem etter tidspunktet, og ett er utført med Nora som hjelper. Derfor står «1 fullført oppdrag» i blokken «Lagt ut av Nora Berg» når en annen åpner Noras oppdrag (FR-9). Tidspunktene er regnet fra dagen du kjørte seed («+1» betyr i morgen), alltid på hel time mellom kl. 09 og 18 i norsk tid.
+Seed legger inn 15 eksempeloppdrag (NFR-2). Bare Kari, Nora og Sofie har lagt ut oppdrag. Alle seks kategorier finnes blant de åpne oppdragene. Ett er utgått (tidspunktet er passert, FR-8), ett er avbrutt, to har valgt hjelper (Jonas), ett av dem etter tidspunktet, og to er utført. Både Nora og Jonas har ett fullført oppdrag (FR-9). Tidspunktene er regnet fra dagen du kjørte seed («+1» betyr i morgen), alltid på hel time mellom kl. 09 og 18 i norsk tid.
 
 Fire av oppdragene har et bilde som seed tegner selv (FR-27): «Måke snø i innkjørselen» (Kari, Snømåking), «Mate katten i helgen» (Nora, Dyrepass), «Flytte sofa ned i kjelleren» (Nora, Bærehjelp/flytting) og «Klippe hekken» (Sofie, Hage). Bildene vises i detaljene og øverst på kortet i oversikten, men ikke under «Mine oppdrag». `bilde.js` skalerer et valgt bilde ned i nettleseren (høyst 1 600 px, JPEG) før det sendes. Uten JavaScript sendes fila som den er, og i produksjon avviser Vercel bilder over cirka 4,5 MB (kjent begrensning, FR-27).
 
@@ -82,9 +82,9 @@ Fire av oppdragene har et bilde som seed tegner selv (FR-27): «Måke snø i inn
 | Henge opp gardiner | Nora | Annet | 0572 Oslo | +8 dager kl. 13 | 350 kr | Åpen |
 | Måke trappa før helgen | Nora | Snømåking | 0572 Oslo | +2 dager kl. 15 | 150 kr | Åpen |
 | Klippe hekken | Sofie | Hage | 5006 Bergen | +7 dager kl. 10 | 450 kr | Åpen |
-| Sette opp skriver | Sofie | Teknologihjelp | 5006 Bergen | +3 dager kl. 18 | 200 kr | Åpen |
+| Sette opp skriver | Sofie | Teknologihjelp | 5006 Bergen | −4 dager kl. 18 | 200 kr | Utført, med Jonas som hjelper, venter på tilbakemelding |
 | Handle og bære opp varer | Sofie | Annet | 5006 Bergen | +1 dag kl. 16 | Uten betaling | Åpen |
-| Bytte lyspære i taket | Kari | Annet | 0571 Oslo | −5 dager kl. 12 | 150 kr | Utført, med Nora som hjelper |
+| Bytte lyspære i taket | Kari | Annet | 0571 Oslo | −5 dager kl. 12 | 150 kr | Utført, med Nora som hjelper og tilbakemelding fra begge |
 | Sette sammen bokhylle | Nora | Annet | 0572 Oslo | +2 dager kl. 14 | 300 kr | Hjelper valgt, med Jonas som hjelper |
 | Bære ut gammelt kjøleskap | Sofie | Bærehjelp/flytting | 5006 Bergen | −1 dag kl. 15 | 300 kr | Hjelper valgt, med Jonas som hjelper, tidspunktet er passert |
 
@@ -104,14 +104,14 @@ Fjerne hjelper og trekke seg (FR-12, FR-17, FR-18): seed kjører to forløp gjen
 
 ### «Trenger handling» og tallet i menyen (bare for lokal testing)
 
-Begge fanene under «Mine oppdrag» deler radene i gruppene «Trenger handling», «Pågår» og «Ferdige», i den rekkefølgen og uten tomme grupper (FR-18). Et oppdrag står under «Trenger handling» når det har minst ett merke: «Hjelperen trakk seg», «Velg hjelper» eller «Tidspunktet er passert» på egne oppdrag, og «Oppdraget er endret etter at du meldte interesse» der du har meldt interesse. «Trenger handling» og «Pågår» er sortert med tidligste tidspunkt først, «Ferdige» med nyeste først. Tallet ved «Mine oppdrag» i menyen er antall oppdrag med minst ett merke i begge fanene, og det regnes hver gang en side lastes (NFR-11). Uten merker står det ikke noe tall.
+Begge fanene under «Mine oppdrag» deler radene i gruppene «Trenger handling», «Pågår» og «Ferdige», i den rekkefølgen og uten tomme grupper (FR-18). Et oppdrag står under «Trenger handling» når det har minst ett handlingsmerke. «Hjelperen trakk seg», «Velg hjelper» og «Tidspunktet er passert» gjelder egne oppdrag. «Oppdraget er endret etter at du meldte interesse» gjelder oppdrag der du har meldt interesse. «Er jobben gjort?» og «Gi tilbakemelding» kan vises for begge parter. «Trenger handling» og «Pågår» er sortert med tidligste tidspunkt først, «Ferdige» med nyeste først. Tallet ved «Mine oppdrag» i menyen er antall oppdrag med minst ett merke i begge fanene, og det regnes hver gang en side lastes (NFR-11). Uten merker står det ikke noe tall.
 
 Rett etter at eksempeldataene er lastet:
 
 - **Kari** har tallet 3. Under «Trenger handling» står «Bære ved opp til tredje etasje» («Tidspunktet er passert»), «Måke snø i innkjørselen» og «Raking av løv i hagen» (begge «Velg hjelper»). Under «Pågår» står «Hjelp med nytt nettbrett», og under «Ferdige» «Lufte hunden mens jeg er bortreist» og «Bytte lyspære i taket». I detaljene står «Velg hjelper» rett under «N har meldt interesse».
 - **Ola** har tallet 1, og «Mine oppdrag» åpner fanen «Oppdrag jeg hjelper med», fordi det bare er der han har noe under «Trenger handling»: «Raking av løv i hagen» med «Oppdraget er endret …». De to andre står under «Ferdige».
 - **Nora** har tallet 1: «Måke trappa før helgen» står med «Hjelperen trakk seg», fordi Jonas trakk seg (se [Fjerne hjelper og trekke seg](#interesser-bare-for-lokal-testing)). Melder noen interesse og Nora velger en ny hjelper, flytter oppdraget til «Pågår».
-- **Sofie** og **Jonas** har tallet 1: «Bære ut gammelt kjøleskap» står med «Er jobben gjort?», fordi tidspunktet er passert og status fortsatt er «Hjelper valgt» (se [Markere som utført](#markere-som-utført-bare-for-lokal-testing)). Jonas har merket bare i «Oppdrag jeg hjelper med», så «Mine oppdrag» åpner den fanen for ham.
+- **Sofie** og **Jonas** har tallet 2. «Bære ut gammelt kjøleskap» har merket «Er jobben gjort?», og «Sette opp skriver» har merket «Gi tilbakemelding». Begge merkene står i «Oppdrag jeg hjelper med» for Jonas, så «Mine oppdrag» åpner den fanen for ham.
 
 Uten `?fane=` åpner «Mine oppdrag» fanen som har noe under «Trenger handling», og «Oppdrag jeg har lagt ut» hvis begge eller ingen har det. Senere kan flere oppdrag være passert, så tallene endrer seg etter noen dager. Kjør seed på nytt for å få dem tilbake.
 
@@ -119,9 +119,11 @@ Uten `?fane=` åpner «Mine oppdrag» fanen som har noe under «Trenger handling
 
 Et oppdrag med «Hjelper valgt» avsluttes med «Marker som utført» (FR-19). Oppdragsgiveren kan markere når tidspunktet er passert, og valgt hjelper fra kl. 00:00 norsk tid på datoen for oppdraget. Begge ser da merket «Er jobben gjort?» når tidspunktet er passert (FR-18).
 
-- Logg inn som **Jonas** og åpne «Bære ut gammelt kjøleskap» fra «Mine oppdrag». Under telefonboksen med Sofies nummer står merket «Er jobben gjort?» og knappen «Marker som utført». Den åpner dialogen «Marker som utført?» med «Det kan ikke angres.» og «Gjelder «Bære ut gammelt kjøleskap».» (uten JavaScript en egen bekreftelsesside). «Ja, marker som utført» gir kvitteringen «Oppdraget er markert som utført.» og status «Utført». Telefonboksen står fortsatt, men knappene er borte. Raden står som «Utført» under «Ferdige», og tallet i menyen er borte. Sofie ser status «Utført» under «Ferdige», også uten tall.
+- Logg inn som **Jonas** og åpne «Bære ut gammelt kjøleskap» fra «Mine oppdrag». Under telefonboksen med Sofies nummer står merket «Er jobben gjort?» og knappen «Marker som utført». Den åpner dialogen «Marker som utført?» med «Det kan ikke angres.» og «Gjelder «Bære ut gammelt kjøleskap».» (uten JavaScript en egen bekreftelsesside). «Ja, marker som utført» gir kvitteringen «Oppdraget er markert som utført.» og status «Utført». Under telefonboksen kommer skjemaet for tilbakemelding. Begge parter får merket «Gi tilbakemelding» på raden under «Trenger handling».
 - Logger du i stedet inn som **Sofie**, står «Er jobben gjort?» over handlingene og «Marker som utført» først, foran «Fjern hjelper» og «Avbryt oppdrag».
 - På «Sette sammen bokhylle» (om 2 dager) ser Jonas ingen knapp, men «Du kan markere oppdraget som utført fra …» med ukedag og dato. Nora ser verken knappen eller merket før tidspunktet er passert.
+
+**Gi tilbakemelding (FR-18, FR-20).** Logg inn som Jonas og åpne «Sette opp skriver». Velg stjerner, legg eventuelt til en kommentar og trykk «Send». Kvitteringen vises, og skjemaet erstattes av «Din tilbakemelding til Sofie Lie». Oppdraget flyttes til «Ferdige» for Jonas. Sofie har fortsatt skjemaet og merket til hun sender sin egen tilbakemelding. Kari og Nora kan åpne «Bytte lyspære i taket» for å se sin egen gitte tilbakemelding.
 
 Kjør seed på nytt for å få «Bære ut gammelt kjøleskap» tilbake med «Hjelper valgt».
 

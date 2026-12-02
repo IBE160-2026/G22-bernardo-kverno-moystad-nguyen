@@ -376,7 +376,7 @@ def test_hjelper_med_tar_med_valgt_hjelper_uten_interesse(
     rader = hjelper_med(db, jonas.id)
     assert all(isinstance(r, HjelperRad) for r in rader)
     assert [(r.tittel, r.situasjon, r.lenke, r.situasjon_synlig, r.merker) for r in rader] == [
-        ("Utført uten interesse", "Utført", True, False, ()),
+        ("Utført uten interesse", "Utført", True, False, ("Gi tilbakemelding",)),
         ("Valgt", "Du er valgt", True, True, ()),
         ("Avbrutt", "Avbrutt", True, False, ()),
     ]

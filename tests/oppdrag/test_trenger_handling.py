@@ -644,11 +644,11 @@ def test_tom_fane_viser_tomtilstanden_uten_grupper(som) -> None:
 
 def test_situasjonene_i_gruppene_over_http(som, db: Session) -> None:
     """FR-18: Jonas («Venter på svar» uten merke, «Du er valgt», «Du trakk deg») og Sofie («Ikke valgt»,
-    «Du er ikke lenger valgt») får gruppene etter sin egen situasjon. Jonas har «Trenger handling» bare
-    for «Bære ut gammelt kjøleskap» («Du er valgt» med «Er jobben gjort?», story 4.1)."""
+    «Du er ikke lenger valgt») får gruppene etter sin egen situasjon. Jonas har «Trenger handling» for
+    «Bære ut gammelt kjøleskap» og «Sette opp skriver» (FR-19, FR-20)."""
     html = som("jonas").get("/mine-oppdrag?fane=hjelper").text
     assert grupper(html) == [
-        (TRENGER_HANDLING, [KJOLESKAP]),
+        (TRENGER_HANDLING, ["Sette opp skriver", KJOLESKAP]),
         (PAGAR, [MAKE, "Sette sammen bokhylle", RAKING]),
         (FERDIGE, [TRAPPA]),
     ]

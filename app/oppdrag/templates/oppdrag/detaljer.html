@@ -195,6 +195,54 @@
   {% if telefon and not oppdrag.er_eier %}
   {{ m.telefonboks(telefon) }}
   {% endif %}
+  {% if tilbakemelding %}
+  <section class="tilbakemelding" aria-labelledby="gitt-tilbakemelding">
+    <h2 id="gitt-tilbakemelding">Din tilbakemelding til {{ tilbakemelding.mottaker }}</h2>
+    <div class="listerad">
+      <div class="listerad__hoved">
+        <p class="listerad__tittel">{{ tilbakemelding.vurdering|stjerner }}</p>
+        {% if tilbakemelding.kommentar %}<p>«{{ tilbakemelding.kommentar }}»</p>{% endif %}
+        <p class="tilbakemelding__meta">Fra {{ tilbakemelding.giver }} · {{ tilbakemelding.opprettet|dag_maned }} · {{ tilbakemelding.mottaker }} var {{ tilbakemelding.mottaker_rolle }}</p>
+      </div>
+    </div>
+  </section>
+  {% elif mottakernavn %}
+  <form class="tilbakemelding" method="post" action="{{ url_for('oppdrag.send_tilbakemelding', id=oppdrag.id) }}" novalidate>
+    {{ m.csrf_felt() }}
+    <fieldset class="stjerner">
+      <legend><h2>Hvordan gikk det med {{ mottakernavn }}?</h2></legend>
+      <div class="stjerner__rad">
+        {% for verdi in range(1, 6) %}
+        <label class="stjerner__valg">
+          <input type="radio" name="vurdering" id="vurdering{% if verdi != 1 %}-{{ verdi }}{% endif %}" value="{{ verdi }}"
+            {%- if verdi == vurdering %} checked{% endif %}
+            {%- if loop.first %} required{% endif %}
+            {%- if feltfeil.get("vurdering") %} aria-invalid="true" aria-describedby="vurdering-feil"{% endif %}>
+          <svg class="stjerne" aria-hidden="true" focusable="false" width="40" height="40" viewBox="0 0 24 24"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>
+          <span class="skjult-tekst">{{ verdi|stjerner }}{% if verdi == 1 %}, dårlig{% elif verdi == 5 %}, veldig bra{% endif %}</span>
+        </label>
+        {% endfor %}
+      </div>
+      <p class="stjerner__ender" aria-hidden="true"><span>Dårlig</span><span>Veldig bra</span></p>
+      {% for verdi in range(1, 6) %}
+      <p class="stjerner__valgt stjerner__valgt--{{ verdi }}" aria-hidden="true">{{ verdi|stjerner }}</p>
+      {% endfor %}
+      {{ m.feltfeil("vurdering-feil", feltfeil.get("vurdering")) }}
+    </fieldset>
+    <div class="felt">
+      <label for="kommentar">Kommentar (valgfritt)</label>
+      <p class="tilbakemelding__meta" id="kommentar-hjelp">Kommentaren vises i {{ mottakernavn|eieform }} profil.</p>
+      <textarea id="kommentar" name="kommentar" rows="3" autocomplete="off" data-maks="{{ melding_maks }}" data-teller="kommentar-teller" data-varsel="kommentar-varsel"
+        aria-describedby="kommentar-hjelp kommentar-teller{% if feltfeil.get('kommentar') %} kommentar-feil{% endif %}"{% if feltfeil.get("kommentar") %} aria-invalid="true"{% endif %}>{{ kommentar }}</textarea>
+      <p class="teller" id="kommentar-teller">{{ kommentar_antall }} av {{ melding_maks }} tegn</p>
+      <p class="skjult-tekst" id="kommentar-varsel" aria-live="polite"></p>
+      {{ m.feltfeil("kommentar-feil", feltfeil.get("kommentar")) }}
+    </div>
+    <div class="handlinger">
+      <button class="knapp knapp--primar" type="submit">Send</button>
+    </div>
+  </form>
+  {% endif %}
   {% if not oppdrag.er_eier %}
   {% if hjelper_merker %}
   <p class="merkelinje handlinger__merker">

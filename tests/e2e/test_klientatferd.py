@@ -1495,6 +1495,32 @@ def test_ja_velg_gir_en_innsending(page: Page) -> None:
 
 NORA = next(t for t in TESTBRUKERE if t.epost == "nora@eksempel.no")
 JONAS = next(t for t in TESTBRUKERE if t.epost == "jonas@eksempel.no")
+
+
+@pytest.mark.parametrize("js", [True, False], ids=["med-js", "uten-js"])
+def test_tilbakemelding_med_tastatur(browser, browser_context_args: dict, js: bool) -> None:
+    """FR-20, NFR-7, SM-5, UX-DR17: piltast, CSS-tekst, feltfeil og innsending."""
+    with browser.new_context(**browser_context_args, java_script_enabled=js, viewport=MOBIL) as kontekst:
+        side = kontekst.new_page()
+        _logg_inn(side, JONAS)
+        side.goto("/mine-oppdrag?fane=hjelper")
+        side.get_by_role("link", name="Sette opp skriver", exact=True).click()
+        side.get_by_role("button", name="Send", exact=True).click()
+        expect(side.get_by_role("link", name="Velg antall stjerner.")).to_be_visible()
+        forst = side.get_by_role("radio", name="1 av 5 stjerner, dårlig")
+        to = side.get_by_role("radio", name="2 av 5 stjerner")
+        assert forst.bounding_box()["width"] == forst.bounding_box()["height"] == 48
+        forst.focus()
+        forst.press("ArrowRight")
+        expect(to).to_be_checked()
+        expect(side.locator(".stjerner__valgt--2")).to_be_visible()
+        expect(side.locator(".stjerner__valgt--2")).to_have_text("2 av 5 stjerner")
+        expect(side.locator(".stjerner__valgt--1")).to_be_hidden()
+        side.get_by_role("button", name="Send", exact=True).click()
+        expect(side.locator("#kvittering")).to_have_text(
+            "Takk! Tilbakemeldingen er lagt til i Sofie Lies profil."
+        )
+        expect(side.get_by_role("heading", name="Din tilbakemelding til Sofie Lie")).to_be_visible()
 BOKHYLLE = "Sette sammen bokhylle"
 FORKLARING = "Oppdraget blir åpent igjen, og telefonnumrene skjules."
 # (bruker, fane, lenken som åpner dialogen, spørsmålet, bekreft, angre, kvitteringen)

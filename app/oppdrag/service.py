@@ -1,4 +1,4 @@
-"""Regler for oppdrag (FR-5–FR-9, FR-12–FR-18, NFR-11, AD-2, AD-3, AD-16).
+"""Regler for oppdrag (FR-5–FR-9, FR-12–FR-20, NFR-11, AD-2, AD-3, AD-16).
 
 - `valider_oppdrag`: feltreglene for både utlegging og redigering. Alle
   feltfeil samles i én `RegelBrudd`, i feltrekkefølgen beskrivelse, bilde,
@@ -41,6 +41,11 @@
   hjelper fra kl. 00:00 norsk tid på datoen (`hjelper_kan_markere`, `tid.neste_midnatt`). Avvisninger
   går gjennom `_avvis` med `bruker_id`. `kan_markere_utfort` er den samme regelen for visningen,
   `utfort_fra` gir datoteksten, og `kan_markere` gir bekreftelsessiden med 404-reglene.
+- `gi_tilbakemelding` (FR-20, AD-2, story 4.2): feltene først (`valider_tilbakemelding`), så status,
+  part og motpart på serveren, og så innsettingen i `begin_nested()`. Mottakeren er alltid den andre
+  parten (`motpart_id`), aldri en verdi fra skjemaet. `gitt_tilbakemelding` gir den gitte
+  tilbakemeldingen som `TilbakemeldingVisning`, og `skal_gi_tilbakemelding` er eneste regel for
+  skjemaet i detaljene og merket «Gi tilbakemelding» (FR-18, AD-3).
 - `telefon_for_motpart` (FR-16, AD-3, AD-16): eneste vei til et telefonnummer i en
   mal, som `Telefonkort`, bare for oppdragsgiveren og valgt hjelper ved Hjelper valgt
   og Utført. `telefon_visning` gir «410 00 003».
@@ -66,8 +71,9 @@
   interesserte på åpne oppdrag og navnet på hjelperen ved Hjelper valgt og Utført (FR-18).
   `merker_lagt_ut` gir «Hjelperen trakk seg» (regelen `hjelperen_trakk_seg`, nyeste rad i
   `tidligere_hjelper`), «Velg hjelper» og «Tidspunktet er passert», i den rekkefølgen
-  (story 3.5), og «Er jobben gjort?» ved Hjelper valgt når tidspunktet er passert (story 4.1).
-  `merker_hjelper` gir det samme merket til valgt hjelper («Du er valgt»).
+  (story 3.5), «Er jobben gjort?» ved Hjelper valgt når tidspunktet er passert (story 4.1), og
+  «Gi tilbakemelding» ved Utført (story 4.2). `merker_hjelper` gir de to siste merkene til valgt
+  hjelper («Du er valgt» og «Utført»).
 - Gruppene (FR-18, story 3.5): `gruppe_lagt_ut` og `gruppe_hjelper` gir «Trenger handling»,
   «Pågår» eller «Ferdige» (radenes `gruppe`), `sorter_i_grupper` gir `Gruppe`-ene i den
   rekkefølgen uten tomme grupper, og `standardfane` velger fanen uten `?fane=`.
@@ -89,7 +95,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import ColumnElement, and_, case, delete, func, literal, not_, or_, select, update
+from sqlalchemy import ColumnElement, Exists, and_, case, delete, func, literal, not_, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -101,6 +107,7 @@ from app.core.postnummer import normaliser_postnummer, poststed
 from app.identity.service import (
     POSTNUMMER_UKJENT,
     SKRIV_POSTNUMMER,
+    SLETTET_BRUKER,
     OffentligBruker,
     hent_offentlige_brukere,
     hent_telefon,
@@ -112,7 +119,7 @@ from app.oppdrag.bilde import (
     SKRIV_BILDETEKST,
     Bilde,
 )
-from app.oppdrag.models import ARSAKER, Interesse, Oppdrag, Oppdragsbilde, TidligereHjelper
+from app.oppdrag.models import ARSAKER, Interesse, Oppdrag, Oppdragsbilde, TidligereHjelper, Tilbakemelding
 
 # Feiltekstene står ordrett i EXPERIENCE.md § Feiltekster ved felt (FR-5).
 SKRIV_BESKRIVELSE = "Skriv hva du trenger hjelp til."
@@ -134,6 +141,8 @@ PASSERT = "Tidspunktet er passert."
 # Handlingsmerket hos den interesserte, ordrett fra FR-6 og FR-18 og aldri forkortet
 # (EXPERIENCE.md § Ordrette tekster fra PRD).
 ENDRET_ETTER_INTERESSE = "Oppdraget er endret etter at du meldte interesse"
+# Feilteksten ved stjernene, ordrett fra EXPERIENCE.md § Feiltekster ved felt (FR-20).
+VELG_STJERNER = "Velg antall stjerner."
 
 TILBUD = frozenset({"belop", "uten"})
 
@@ -814,6 +823,191 @@ def kan_markere(db: Session, oppdrag_id: int, *, bruker_id: int) -> OppdragVisni
     return oppdrag
 
 
+# ---------- gi tilbakemelding (FR-18, FR-20, AD-2, AD-3, AD-16) ----------
+
+
+def motpart_id(oppdragsgiver_id: int, valgt_hjelper_id: int | None, bruker_id: int) -> int | None:
+    """Den andre parten: valgt hjelper for oppdragsgiveren, og oppdragsgiveren for valgt hjelper.
+
+    `None` når brukeren ikke er part eller oppdraget ikke har valgt hjelper. Mottakeren av en
+    tilbakemelding regnes alltid ut slik, aldri fra skjemaet (FR-20, AD-7).
+    """
+    if valgt_hjelper_id is None:
+        return None
+    if bruker_id == oppdragsgiver_id:
+        return valgt_hjelper_id
+    if bruker_id == valgt_hjelper_id:
+        return oppdragsgiver_id
+    return None
+
+
+def skal_gi_tilbakemelding(status: str, *, har_gitt: bool, motpart_slettet: bool) -> bool:
+    """Om en part skal gi tilbakemelding: Utført, ikke gitt, og motparten er ikke slettet (FR-18, FR-20).
+
+    Eneste regel for skjemaet i detaljene og for merket «Gi tilbakemelding» i begge fanene, så de
+    aldri spriker (AD-3). Kalleren har sjekket at brukeren er part.
+    """
+    return status == "utfort" and not har_gitt and not motpart_slettet
+
+
+def tolk_vurdering(verdi: str | int | None) -> int | None:
+    """Stjernene som heltall 1–5, eller `None` (mangler, 0, 6, «x», flere sifre)."""
+    if isinstance(verdi, bool):
+        return None
+    if isinstance(verdi, int):
+        tall = verdi
+    else:
+        tekst = (verdi or "").strip()
+        if len(tekst) != 1 or not (tekst.isascii() and tekst.isdigit()):
+            return None
+        tall = int(tekst)
+    return tall if domene.VURDERING_MIN <= tall <= domene.VURDERING_MAKS else None
+
+
+def valider_tilbakemelding(vurdering: str | int | None, kommentar: str | None) -> tuple[int, str | None]:
+    """Feltreglene for en tilbakemelding (FR-20, NFR-10, AD-10).
+
+    Gir `(vurdering, kommentar)`, der kommentaren er trimmet og NFC-normalisert, og `None` når den
+    er tom eller bare mellomrom. Alle feltfeil samles i én `RegelBrudd`, i rekkefølgen `vurdering`
+    («Velg antall stjerner.») og `kommentar` («Teksten kan ha høyst 500 tegn. Nå har den N.»).
+    """
+    feil: list[tuple[str, str]] = []
+    stjerner = tolk_vurdering(vurdering)
+    if stjerner is None:
+        feil.append(("vurdering", VELG_STJERNER))
+    tekst = domene.normaliser_tekst(kommentar)
+    if len(tekst) > domene.MELDING_MAKS:
+        feil.append(("kommentar", melding_for_lang(len(tekst))))
+    if feil:
+        raise RegelBrudd(feil)
+    assert stjerner is not None
+    return stjerner, tekst or None
+
+
+def gi_tilbakemelding(
+    db: Session,
+    oppdrag_id: int,
+    *,
+    giver_id: int,
+    vurdering: str | int | None,
+    kommentar: str | None,
+) -> str:
+    """Gir den andre parten stjerner og en valgfri kommentar, og gir mottakerens navn (FR-20, NFR-5, AD-2).
+
+    Rekkefølgen (spec 4.2, Design Notes):
+    1. Feltfeilene samles i én `RegelBrudd` (`valider_tilbakemelding`).
+    2. Oppdraget leses. Finnes det ikke, gir det `FinnesIkke`. Den som ikke er part, får `FinnesIkke`
+       ved en annen status enn Åpen, og ellers `Konflikt` (som `_avvis`, FR-9).
+    3. En part får `Konflikt` når status ikke er Utført, og når motparten er slettet (FR-4). Så settes
+       raden inn i `begin_nested()`, med mottakeren regnet ut som den andre parten (`motpart_id`).
+       En tilbakemelding som finnes fra før (dobbeltklikk, to faner, samtidige forespørsler), bryter
+       unik-constrainten og gir `Konflikt`.
+
+    Status Utført er endelig, så lesingen før innsettingen gir ingen kappløpsfeil. «database is
+    locked» i SQLite gir `Konflikt`. Visningsnavnet er fullt navn, til kvitteringen.
+    """
+    url = detaljer_url(oppdrag_id)
+    stjerner, tekst = valider_tilbakemelding(vurdering, kommentar)
+    with laas_gir_konflikt(KONFLIKT, url):
+        rad = db.execute(
+            select(Oppdrag.oppdragsgiver_id, Oppdrag.valgt_hjelper_id, Oppdrag.status).where(
+                Oppdrag.id == oppdrag_id
+            )
+        ).first()
+        if rad is None:
+            raise FinnesIkke
+        mottaker_id = motpart_id(rad.oppdragsgiver_id, rad.valgt_hjelper_id, giver_id)
+        er_part = giver_id == rad.oppdragsgiver_id or mottaker_id is not None
+        if not er_part:
+            if rad.status != "apen":
+                raise FinnesIkke
+            raise Konflikt(KONFLIKT, url)
+        if rad.status != "utfort" or mottaker_id is None:
+            raise Konflikt(KONFLIKT, url)
+        mottaker = hent_offentlige_brukere(db, [mottaker_id]).get(mottaker_id)
+        if mottaker is None or mottaker.slettet:
+            raise Konflikt(KONFLIKT, url)
+        try:
+            with db.begin_nested():
+                db.add(
+                    Tilbakemelding(
+                        oppdrag_id=oppdrag_id,
+                        giver_id=giver_id,
+                        mottaker_id=mottaker_id,
+                        vurdering=stjerner,
+                        kommentar=tekst,
+                        opprettet=klokke.na(),
+                    )
+                )
+                db.flush()
+        except IntegrityError:
+            raise Konflikt(KONFLIKT, url) from None
+    return mottaker.visningsnavn
+
+
+@dataclass(frozen=True)
+class TilbakemeldingVisning:
+    """En gitt tilbakemelding slik malene viser den (FR-20, FR-21, AD-16). Bare navn, aldri `Bruker`.
+
+    `giver` og `mottaker` er visningsnavn (fullt navn, eller «Slettet bruker»), og `mottaker_rolle` er
+    rollen mottakeren hadde på oppdraget: `"hjelper"` eller `"oppdragsgiver"`, til metalinja
+    «Fra {giver} · 9. nov. · {mottaker} var hjelper». `opprettet` gir datoen (filteret `dag_maned`).
+    """
+
+    vurdering: int
+    kommentar: str | None
+    giver: str
+    mottaker: str
+    mottaker_rolle: str
+    opprettet: datetime
+
+
+def _har_gitt(giver_id: int) -> Exists:
+    """Korrelert `EXISTS`: om `giver_id` har gitt tilbakemelding på `Oppdrag.id` (FR-18, AD-3)."""
+    return (
+        select(Tilbakemelding.id)
+        .where(Tilbakemelding.oppdrag_id == Oppdrag.id, Tilbakemelding.giver_id == giver_id)
+        .correlate(Oppdrag)
+        .exists()
+    )
+
+
+def gitt_tilbakemelding(db: Session, oppdrag_id: int, giver_id: int) -> TilbakemeldingVisning | None:
+    """Tilbakemeldingen brukeren har gitt på oppdraget, eller `None` (FR-20, AD-16).
+
+    To spørringer: raden med oppdragets valgte hjelper (for mottakerens rolle), og navnene med
+    `hent_offentlige_brukere`. En slettet bruker heter «Slettet bruker» (AD-8).
+    """
+    rad = db.execute(
+        select(
+            Tilbakemelding.vurdering,
+            Tilbakemelding.kommentar,
+            Tilbakemelding.giver_id,
+            Tilbakemelding.mottaker_id,
+            Tilbakemelding.opprettet,
+            Oppdrag.valgt_hjelper_id,
+        )
+        .join(Oppdrag, Oppdrag.id == Tilbakemelding.oppdrag_id)
+        .where(Tilbakemelding.oppdrag_id == oppdrag_id, Tilbakemelding.giver_id == giver_id)
+    ).first()
+    if rad is None:
+        return None
+    navn = hent_offentlige_brukere(db, [rad.giver_id, rad.mottaker_id])
+
+    def _navn(bruker_id: int) -> str:
+        bruker = navn.get(bruker_id)
+        return bruker.visningsnavn if bruker is not None else SLETTET_BRUKER
+
+    return TilbakemeldingVisning(
+        vurdering=rad.vurdering,
+        kommentar=rad.kommentar,
+        giver=_navn(rad.giver_id),
+        mottaker=_navn(rad.mottaker_id),
+        mottaker_rolle="hjelper" if rad.mottaker_id == rad.valgt_hjelper_id else "oppdragsgiver",
+        opprettet=rad.opprettet,
+    )
+
+
 # ---------- telefonnummer (FR-16, AD-3, AD-16) ----------
 
 # Statusene der partene ser hverandres telefonnummer (FR-16).
@@ -1482,6 +1676,8 @@ HJELPEREN_TRAKK_SEG = "Hjelperen trakk seg"
 # Handlingsmerket for begge parter ved Hjelper valgt når tidspunktet er passert, ordrett fra FR-18
 # (story 4.1).
 ER_JOBBEN_GJORT = "Er jobben gjort?"
+# Handlingsmerket for begge parter ved Utført til tilbakemeldingen er gitt, ordrett fra FR-18 (story 4.2).
+GI_TILBAKEMELDING = "Gi tilbakemelding"
 # Årsakene i den nyeste raden i `tidligere_hjelper` som gir «Hjelperen trakk seg» (FR-17, FR-4).
 ARSAKER_TRAKK_SEG = frozenset({"trakk_seg", "slettet"})
 
@@ -1516,6 +1712,7 @@ def merker_lagt_ut(
     na: datetime,
     antall_interesserte: int = 0,
     hjelperen_trakk_seg: bool = False,
+    gi_tilbakemelding: bool = False,
 ) -> tuple[str, ...]:
     """Handlingsmerkene på et eget oppdrag, beregnet ved lesing (FR-8, FR-18, AD-3).
 
@@ -1526,9 +1723,10 @@ def merker_lagt_ut(
        «Velg hjelper» når tidspunktet er passert.
     4. «Er jobben gjort?»: status `hjelper_valgt` og `utgatt(tidspunkt)` (FR-19, story 4.1).
        Kan ikke stå sammen med de andre, som alle krever Åpen.
+    5. «Gi tilbakemelding»: status `utfort` og `gi_tilbakemelding` (fra `skal_gi_tilbakemelding`:
+       ikke gitt, og motparten er ikke slettet, FR-20, story 4.2). Står alene.
 
-    «Gi tilbakemelding» kommer i 4.2. Lista, gruppene, tallet i menyen og detaljene bruker alle
-    denne funksjonen, så de aldri spriker.
+    Lista, gruppene, tallet i menyen og detaljene bruker alle denne funksjonen, så de aldri spriker.
     """
     merker: list[str] = []
     if hjelperen_trakk_seg:
@@ -1540,6 +1738,8 @@ def merker_lagt_ut(
             merker.append(VELG_HJELPER)
     if status == "hjelper_valgt" and utgatt(tidspunkt, na=na):
         merker.append(ER_JOBBEN_GJORT)
+    if status == "utfort" and gi_tilbakemelding:
+        merker.append(GI_TILBAKEMELDING)
     return tuple(merker)
 
 
@@ -1644,7 +1844,10 @@ def lagt_ut_av(db: Session, bruker_id: int) -> list[OppdragRad]:
     på åpne oppdrag. Navnet på valgt hjelper står ved Hjelper valgt og Utført, hentet med
     `hent_offentlige_brukere` for alle radene samtidig (story 3.3). Ved Avbrutt står det ikke.
     Årsaken i den nyeste raden i `tidligere_hjelper` kommer fra en korrelert subquery i samme
-    spørring, og gir «Hjelperen trakk seg» gjennom `hjelperen_trakk_seg` (story 3.5).
+    spørring, og gir «Hjelperen trakk seg» gjennom `hjelperen_trakk_seg` (story 3.5). Om brukeren har
+    gitt tilbakemelding, kommer fra en korrelert `EXISTS` i samme spørring, og om hjelperen er slettet
+    fra navnene som allerede hentes, så merket «Gi tilbakemelding» (`skal_gi_tilbakemelding`) ikke gir
+    flere spørringer (story 4.2). En hjelper som mangler, regnes som slettet.
     """
     na = klokke.na()
     rader = db.execute(
@@ -1655,6 +1858,7 @@ def lagt_ut_av(db: Session, bruker_id: int) -> list[OppdragRad]:
             Oppdrag.tidspunkt,
             Oppdrag.valgt_hjelper_id,
             _nyeste_arsak().label("tidligere"),
+            _har_gitt(bruker_id).label("har_gitt"),
         )
         .where(Oppdrag.oppdragsgiver_id == bruker_id)
         .order_by(Oppdrag.tidspunkt, Oppdrag.opprettet, Oppdrag.id)
@@ -1684,6 +1888,12 @@ def lagt_ut_av(db: Session, bruker_id: int) -> list[OppdragRad]:
                 na=na,
                 antall_interesserte=antall.get(rad.id, 0),
                 hjelperen_trakk_seg=hjelperen_trakk_seg(rad.status, rad.tidligere),
+                gi_tilbakemelding=skal_gi_tilbakemelding(
+                    rad.status,
+                    har_gitt=bool(rad.har_gitt),
+                    motpart_slettet=rad.valgt_hjelper_id not in hjelpere
+                    or hjelpere[rad.valgt_hjelper_id].slettet,
+                ),
             ),
             antall_interesserte=antall.get(rad.id, 0) if rad.status == "apen" else None,
             hjelper=hjelpere[rad.valgt_hjelper_id].visningsnavn
@@ -1815,6 +2025,7 @@ def merker_hjelper(
     *,
     tidspunkt: datetime,
     na: datetime,
+    gi_tilbakemelding: bool = False,
 ) -> tuple[str, ...]:
     """Handlingsmerkene på en rad i «Oppdrag jeg hjelper med» (FR-6, FR-18, AD-3).
 
@@ -1822,10 +2033,13 @@ def merker_hjelper(
       `meldt_for_endring` (story 3.2).
     - «Er jobben gjort?»: situasjonen er «Du er valgt» (Hjelper valgt) og `utgatt(tidspunkt)`
       (FR-19, story 4.1).
+    - «Gi tilbakemelding»: situasjonen er «Utført» (valgt hjelper) og `gi_tilbakemelding` (fra
+      `skal_gi_tilbakemelding`, FR-20, story 4.2).
 
-    «Tidspunktet er passert», «Ikke valgt», «Utført» og «Avbrutt» er situasjoner og får aldri et
-    merke (FR-18). Teller i menyen fra story 3.5. «Gi tilbakemelding» kommer i 4.2. `opprettet`
-    er `None` for valgt hjelper uten interesse, og da er situasjonen aldri «Venter på svar».
+    «Tidspunktet er passert», «Ikke valgt», «Utført» og «Avbrutt» er situasjoner, ikke merker (FR-18).
+    Teller i menyen fra story 3.5. `opprettet` er `None` for valgt hjelper uten interesse, og da er
+    situasjonen aldri «Venter på svar». Detaljene kaller den uten `gi_tilbakemelding`, fordi skjemaet
+    selv står der (spec 4.2, mockupen key-tilbakemelding.html).
     """
     if (
         situasjon == VENTER_PA_SVAR
@@ -1835,6 +2049,8 @@ def merker_hjelper(
         return (ENDRET_ETTER_INTERESSE,)
     if situasjon == DU_ER_VALGT and utgatt(tidspunkt, na=na):
         return (ER_JOBBEN_GJORT,)
+    if situasjon == UTFORT and gi_tilbakemelding:
+        return (GI_TILBAKEMELDING,)
     return ()
 
 
@@ -1851,7 +2067,10 @@ def hjelper_med(db: Session, bruker_id: int) -> list[HjelperRad]:
     tidspunkt, så når oppdraget ble lagt ut, så id, så `sorter_i_grupper` kan dele dem i
     grupper (story 3.5). `klokke.na()` leses én gang. `lenke` kommer fra `kan_apnes`, og
     `merker` fra `merker_hjelper`, med `interesse.opprettet` (`NULL` uten interesse) og
-    `oppdrag.vesentlig_endret` fra samme spørring (FR-6).
+    `oppdrag.vesentlig_endret` fra samme spørring (FR-6). «Gi tilbakemelding» (story 4.2): om brukeren
+    har gitt tilbakemelding, kommer fra en korrelert `EXISTS` i samme spørring, og om oppdragsgiveren
+    er slettet fra én `hent_offentlige_brukere` for de utførte oppdragene der brukeren er valgt hjelper,
+    så antallet spørringer er fast. En oppdragsgiver som mangler, regnes som slettet.
     """
     na = klokke.na()
     nyeste = _nyeste_arsak(bruker_id)
@@ -1861,11 +2080,13 @@ def hjelper_med(db: Session, bruker_id: int) -> list[HjelperRad]:
             Oppdrag.tittel,
             Oppdrag.status,
             Oppdrag.tidspunkt,
+            Oppdrag.oppdragsgiver_id,
             Oppdrag.valgt_hjelper_id,
             Oppdrag.vesentlig_endret,
             Interesse.id.label("interesse_id"),
             Interesse.opprettet.label("meldt"),
             nyeste.label("tidligere"),
+            _har_gitt(bruker_id).label("har_gitt"),
         )
         .select_from(Oppdrag)
         .outerjoin(
@@ -1880,6 +2101,10 @@ def hjelper_med(db: Session, bruker_id: int) -> list[HjelperRad]:
         )
         .order_by(Oppdrag.tidspunkt, Oppdrag.opprettet, Oppdrag.id)
     ).all()
+    oppdragsgivere = hent_offentlige_brukere(
+        db,
+        [rad.oppdragsgiver_id for rad in rader if rad.status == "utfort" and rad.valgt_hjelper_id == bruker_id],
+    )
     ut = []
     for rad in rader:
         situasjon = situasjon_hjelper(
@@ -1902,7 +2127,17 @@ def hjelper_med(db: Session, bruker_id: int) -> list[HjelperRad]:
                     situasjon, er_valgt_hjelper=rad.valgt_hjelper_id == bruker_id, status=rad.status
                 ),
                 merker=merker_hjelper(
-                    situasjon, rad.meldt, rad.vesentlig_endret, tidspunkt=rad.tidspunkt, na=na
+                    situasjon,
+                    rad.meldt,
+                    rad.vesentlig_endret,
+                    tidspunkt=rad.tidspunkt,
+                    na=na,
+                    gi_tilbakemelding=skal_gi_tilbakemelding(
+                        rad.status,
+                        har_gitt=bool(rad.har_gitt),
+                        motpart_slettet=rad.oppdragsgiver_id not in oppdragsgivere
+                        or oppdragsgivere[rad.oppdragsgiver_id].slettet,
+                    ),
                 ),
             )
         )
