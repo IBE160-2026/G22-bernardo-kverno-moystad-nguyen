@@ -28,6 +28,8 @@ Dialogene «Fjerne … som hjelper på «…»?» og «Trekke deg fra «…»?»
 til lenken, og bekreftelsen med og uten JS, kom med story 3.4 (FR-17, NFR-7, NFR-8, AR-28, UX-DR18).
 Gruppene i «Mine oppdrag» som h2 og regioner i lese- og Tab-rekkefølge, standardfanen med tastatur og
 tilbakeknappen, og tallet 3 i menyen kom med story 3.5 (FR-18, NFR-7, NFR-11, UX-DR23).
+Dialogen «Marker som utført?» med fokus på spørsmålet, lukking med Esc og «Ikke ennå» og fokus tilbake til
+knappen, og bekreftelsen med og uten JS kom med story 4.1 (FR-19, NFR-7, NFR-8, AR-28, UX-DR18).
 """
 
 from __future__ import annotations
@@ -1574,3 +1576,71 @@ def test_trekk_meg_lenken_har_trykkflate_pa_48_px(page: Page) -> None:
     _bokhylle(page, JONAS, "?fane=hjelper")
     boks = page.get_by_role("link", name="Trekk meg fra oppdraget").bounding_box()
     assert boks is not None and boks["height"] >= 48, boks
+
+
+# ---------- markere som utført (story 4.1: FR-19, NFR-7, NFR-8, AR-28, UX-DR18) ----------
+
+SOFIE = next(t for t in TESTBRUKERE if t.epost == "sofie@eksempel.no")
+KJOLESKAP = "Bære ut gammelt kjøleskap"
+UTFORT_SPORSMAL = "Marker som utført?"
+
+
+def _kjoleskap(page: Page, bruker, fane: str) -> None:
+    _logg_inn(page, bruker)
+    page.goto(f"/mine-oppdrag{fane}")
+    page.get_by_role("link", name=KJOLESKAP, exact=True).click()
+    expect(page.get_by_role("heading", level=1)).to_have_text(KJOLESKAP)
+
+
+@pytest.mark.parametrize("bredde", [360, 1280], ids=["360px", "1280px"])
+@pytest.mark.parametrize(("bruker", "fane"), [(SOFIE, ""), (JONAS, "?fane=hjelper")], ids=["eier", "hjelper"])
+def test_utfort_dialogen_gir_fokus_og_tilbake(page: Page, bruker, fane: str, bredde: int) -> None:
+    """UX-DR18, NFR-7, NFR-8: «Marker som utført» åpner dialogen med fokus på spørsmålet, beskrevet av «Det kan
+    ikke angres.» og «Gjelder «…».». Tab går til «Ja, marker som utført», Esc og «Ikke ennå» lukker dialogen og
+    gir fokus tilbake til knappen, og ingenting er endret."""
+    page.set_viewport_size({"width": bredde, "height": 800})
+    _kjoleskap(page, bruker, fane)
+    knapp = page.get_by_role("link", name="Marker som utført")
+    knapp.click()
+    dialog = page.get_by_role("dialog", name=UTFORT_SPORSMAL)
+    expect(dialog).to_be_visible()
+    expect(dialog).to_have_accessible_description(f"Det kan ikke angres. Gjelder «{KJOLESKAP}».")
+    expect(dialog.get_by_role("heading", level=2)).to_be_focused()
+    page.keyboard.press("Tab")
+    expect(dialog.get_by_role("button", name="Ja, marker som utført")).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
+    expect(knapp).to_be_focused()
+    knapp.click()
+    dialog.get_by_role("button", name="Ikke ennå").click()
+    expect(dialog).to_be_hidden()
+    expect(knapp).to_be_focused()
+    expect(page.locator(".statusmerke")).to_contain_text("Hjelper valgt")
+
+
+@pytest.mark.parametrize("js", [True, False], ids=["med-js", "uten-js"])
+def test_utfort_bekreftelsen_gir_kvittering_i_fokus(browser, browser_context_args: dict, js: bool) -> None:
+    """FR-19, AR-28, akseptansekriterium 1: med JS i dialogen og uten JS på bekreftelsessiden gir bekreftelsen
+    kvitteringen i fokus, status Utført og telefonboksen, uten knappen. Uten JS går «Ikke ennå» tilbake til
+    detaljene først."""
+    kontekst = browser.new_context(**browser_context_args, java_script_enabled=js, viewport=MOBIL)
+    try:
+        side = kontekst.new_page()
+        _kjoleskap(side, JONAS, "?fane=hjelper")
+        side.get_by_role("link", name="Marker som utført").click()
+        if not js:
+            expect(side).to_have_title(f"{UTFORT_SPORSMAL} – Nabolagshelten")
+            expect(side.get_by_role("heading", level=1)).to_have_text(UTFORT_SPORSMAL)
+            expect(side.get_by_text(f"Gjelder «{KJOLESKAP}».")).to_be_visible()
+            side.get_by_role("link", name="Ikke ennå").click()
+            expect(side.get_by_role("heading", level=1)).to_have_text(KJOLESKAP)
+            side.get_by_role("link", name="Marker som utført").click()
+        side.get_by_role("button", name="Ja, marker som utført").click()
+        melding = side.locator("#kvittering")
+        expect(melding).to_contain_text("Oppdraget er markert som utført.")
+        expect(melding).to_be_focused()
+        expect(side.locator(".statusmerke")).to_contain_text("Utført")
+        expect(side.locator(".telefonboks")).to_have_count(1)
+        expect(side.get_by_role("link", name="Marker som utført")).to_have_count(0)
+    finally:
+        kontekst.close()

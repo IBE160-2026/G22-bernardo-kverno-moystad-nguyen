@@ -136,6 +136,42 @@ def test_utfort_oppdrag_i_databasen(db, sett_na) -> None:
     assert erfaring(db, [nora])[nora].fullforte == 1
 
 
+def test_eksempeloppdragene_har_hjelper_valgt_etter_tidspunktet() -> None:
+    """NFR-2, FR-19, story 4.1: Sofies «Bære ut gammelt kjøleskap» har Jonas som valgt hjelper og er passert.
+    Med 15 oppdrag er taket i NFR-2 nådd."""
+    eksempler = [e for e in seed.EKSEMPELOPPDRAG if e.valgt_etter_tidspunktet]
+    assert [(e.tittel, e.eier, e.valgt_etter_tidspunktet, e.kategori, e.postnummer, e.dager, e.klokka, e.belop,
+             e.lagt_ut_dager_siden) for e in eksempler] == [
+        ("Bære ut gammelt kjøleskap", "sofie@eksempel.no", "jonas@eksempel.no", "baerehjelp-flytting", "5006",
+         -1, 15, 300, 4),
+    ]
+    assert not eksempler[0].utfort_av and not eksempler[0].avbrutt and not eksempler[0].valgt
+    assert len(seed.EKSEMPELOPPDRAG) == 15
+
+
+def test_hjelper_valgt_etter_tidspunktet_i_databasen(db, sett_na) -> None:
+    """NFR-2, FR-18, AD-2, story 4.1: «Bære ut gammelt kjøleskap» er satt til Hjelper valgt med `endre_status`
+    (`versjon` 2), med Jonas som valgt hjelper, uten interesse, og tidspunktet er passert. Sofie og Jonas får
+    merket «Er jobben gjort?» og tallet 1 i menyen."""
+    from app.oppdrag.service import ER_JOBBEN_GJORT, antall_trenger_handling, hjelper_med, lagt_ut_av
+
+    sett_na(T0)
+    seed.last_eksempeldata(db)
+    db.commit()
+    jonas = db.scalar(select(Bruker.id).where(Bruker.epost == "jonas@eksempel.no"))
+    sofie = db.scalar(select(Bruker.id).where(Bruker.epost == "sofie@eksempel.no"))
+    kjoleskap = db.scalars(select(Oppdrag).where(Oppdrag.tittel == "Bære ut gammelt kjøleskap")).one()
+    assert (kjoleskap.status, kjoleskap.valgt_hjelper_id, kjoleskap.oppdragsgiver_id, kjoleskap.versjon) == (
+        "hjelper_valgt", jonas, sofie, 2,
+    )
+    assert kjoleskap.tidspunkt < T0
+    assert kjoleskap.tidspunkt.astimezone(tid.OSLO).strftime("%d.%m.%Y %H:%M") == "23.11.2026 15:00"
+    assert db.scalar(select(func.count()).select_from(Interesse).where(Interesse.oppdrag_id == kjoleskap.id)) == 0
+    assert [r.merker for r in lagt_ut_av(db, sofie) if r.id == kjoleskap.id] == [(ER_JOBBEN_GJORT,)]
+    assert [r.merker for r in hjelper_med(db, jonas) if r.id == kjoleskap.id] == [(ER_JOBBEN_GJORT,)]
+    assert antall_trenger_handling(db, sofie) == antall_trenger_handling(db, jonas) == 1
+
+
 def _tell(url: str) -> dict[str, int]:
     motor = lag_motor(url)
     try:

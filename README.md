@@ -21,7 +21,7 @@ Prosjektet er i implementasjonsfasen: Epic 1 (konto og innlogging), Epic 2 (legg
 | UX-design | Ferdig: designsystem, atferd, mockups og tilgjengelighetsgjennomgang |
 | Arkitektur | Ferdig: FastAPI + Jinja, SQLite lokalt og Supabase Postgres på Vercel (AD-1–AD-17) |
 | Epics og stories | Ferdig: [epics.md](_bmad-output/planning-artifacts/epics.md) og [sprint-status.yaml](_bmad-output/implementation-artifacts/sprint-status.yaml) |
-| Implementasjon og testing | Pågår: Epic 1 ferdig (story 1.1–1.5: skjelett, innlogging, publisering i produksjon, registrering og automatisk test av universell utforming), med retrospektiv og herding. Epic 2 ferdig (story 2.1–2.7: legge ut, to steg på mobil, oversikt og detaljer, «Mine oppdrag», redigere og avbryte, utløpt innlogging og bilde). Epic 3 ferdig (story 3.1–3.5: melde og trekke interesse, se de interesserte, velge hjelper og dele telefonnummer, fjerne hjelper eller trekke seg, og «Trenger handling» med grupper og tall i menyen) |
+| Implementasjon og testing | Pågår: Epic 1 ferdig (story 1.1–1.5: skjelett, innlogging, publisering i produksjon, registrering og automatisk test av universell utforming), med retrospektiv og herding. Epic 2 ferdig (story 2.1–2.7: legge ut, to steg på mobil, oversikt og detaljer, «Mine oppdrag», redigere og avbryte, utløpt innlogging og bilde). Epic 3 ferdig (story 3.1–3.5: melde og trekke interesse, se de interesserte, velge hjelper og dele telefonnummer, fjerne hjelper eller trekke seg, og «Trenger handling» med grupper og tall i menyen). Epic 4 pågår: story 4.1 (markere oppdraget som utført) |
 
 ## Kom i gang
 
@@ -46,7 +46,7 @@ uv run uvicorn main:app --reload
 ```
 
 - `uv sync` installerer avhengighetene i `.venv/` med de låste versjonene i `uv.lock`.
-- `uv run python -m app.seed` kjører `alembic upgrade head`. Det lager SQLite-fila `nabolagshelten.db` med tabellene og postnumrene, og legger inn de seks testbrukerne og de 14 eksempeloppdragene under. Seed kan kjøres flere ganger: brukere som finnes, røres ikke, og testbrukernes oppdrag og interessene for dem legges inn på nytt, så tidspunktene alltid er regnet fra når du kjørte seed. Oppdrag du har laget for hånd på testkontoene, forsvinner derfor når du kjører seed på nytt. Andre brukere og deres oppdrag røres ikke.
+- `uv run python -m app.seed` kjører `alembic upgrade head`. Det lager SQLite-fila `nabolagshelten.db` med tabellene og postnumrene, og legger inn de seks testbrukerne og de 15 eksempeloppdragene under. Seed kan kjøres flere ganger: brukere som finnes, røres ikke, og testbrukernes oppdrag og interessene for dem legges inn på nytt, så tidspunktene alltid er regnet fra når du kjørte seed. Oppdrag du har laget for hånd på testkontoene, forsvinner derfor når du kjører seed på nytt. Andre brukere og deres oppdrag røres ikke.
 - Åpne <http://127.0.0.1:8000/> i nettleseren og logg inn med en av testbrukerne, eller lag en ny konto under «Registrer deg» (<http://127.0.0.1:8000/registrer>). Stopp appen med Ctrl+C.
 
 ### Testbrukere (bare for lokal testing)
@@ -66,7 +66,7 @@ Etter fem feil passord på samme e-post innen 15 minutter er innloggingen sperre
 
 ### Eksempeloppdrag (bare for lokal testing)
 
-Seed legger inn 14 eksempeloppdrag (NFR-2). Bare Kari, Nora og Sofie har lagt ut oppdrag. Alle seks kategorier finnes blant de åpne oppdragene, ett er utgått (tidspunktet er passert, FR-8), ett er avbrutt, ett har valgt hjelper (Jonas), og ett er utført med Nora som hjelper. Derfor står «1 fullført oppdrag» i blokken «Lagt ut av Nora Berg» når en annen åpner Noras oppdrag (FR-9). Tidspunktene er regnet fra dagen du kjørte seed («+1» betyr i morgen), alltid på hel time mellom kl. 09 og 18 i norsk tid.
+Seed legger inn 15 eksempeloppdrag (NFR-2). Bare Kari, Nora og Sofie har lagt ut oppdrag. Alle seks kategorier finnes blant de åpne oppdragene, ett er utgått (tidspunktet er passert, FR-8), ett er avbrutt, to har valgt hjelper (Jonas), ett av dem etter tidspunktet, og ett er utført med Nora som hjelper. Derfor står «1 fullført oppdrag» i blokken «Lagt ut av Nora Berg» når en annen åpner Noras oppdrag (FR-9). Tidspunktene er regnet fra dagen du kjørte seed («+1» betyr i morgen), alltid på hel time mellom kl. 09 og 18 i norsk tid.
 
 Fire av oppdragene har et bilde som seed tegner selv (FR-27): «Måke snø i innkjørselen» (Kari, Snømåking), «Mate katten i helgen» (Nora, Dyrepass), «Flytte sofa ned i kjelleren» (Nora, Bærehjelp/flytting) og «Klippe hekken» (Sofie, Hage). Bildene vises i detaljene og øverst på kortet i oversikten, men ikke under «Mine oppdrag». `bilde.js` skalerer et valgt bilde ned i nettleseren (høyst 1 600 px, JPEG) før det sendes. Uten JavaScript sendes fila som den er, og i produksjon avviser Vercel bilder over cirka 4,5 MB (kjent begrensning, FR-27).
 
@@ -86,6 +86,7 @@ Fire av oppdragene har et bilde som seed tegner selv (FR-27): «Måke snø i inn
 | Handle og bære opp varer | Sofie | Annet | 5006 Bergen | +1 dag kl. 16 | Uten betaling | Åpen |
 | Bytte lyspære i taket | Kari | Annet | 0571 Oslo | −5 dager kl. 12 | 150 kr | Utført, med Nora som hjelper |
 | Sette sammen bokhylle | Nora | Annet | 0572 Oslo | +2 dager kl. 14 | 300 kr | Hjelper valgt, med Jonas som hjelper |
+| Bære ut gammelt kjøleskap | Sofie | Bærehjelp/flytting | 5006 Bergen | −1 dag kl. 15 | 300 kr | Hjelper valgt, med Jonas som hjelper, tidspunktet er passert |
 
 Oversikten viser åpne oppdrag som ikke er passert, i ditt postnummer og uten dine egne, sortert etter tidspunkt (FR-10). Logg inn som Ola for å se fire oppdrag i 0571 Oslo, der to av kortene har bilde. Tidspunktene er regnet fra da eksempeldataene ble lagt inn, så antallet kan endre seg etter noen dager. Kjør `uv run python -m app.seed` på nytt hvis det ikke stemmer. Du kan filtrere på kategori og skrive et annet postnummer, for eksempel 5006 (FR-11). Dine egne oppdrag finner du under «Mine oppdrag», og du kan legge ut nye med «+ Legg ut oppdrag» på oversikten (FR-5). Logg inn som Kari for å se seks oppdrag under «Mine oppdrag», delt i gruppene «Trenger handling», «Pågår» og «Ferdige» (se [«Trenger handling» og tallet i menyen](#trenger-handling-og-tallet-i-menyen-bare-for-lokal-testing)). På «Bære ved opp til tredje etasje» kan Kari prøve «Endre tidspunkt» (skjemaet åpnes med fokus i «Dato») og «Avbryt oppdrag» (en bekreftelsesdialog, eller en egen bekreftelsesside uten JavaScript). Får oppdraget et tidspunkt fram i tid, forsvinner «Tidspunktet er passert» og snarveiene, og Ola ser det i oversikten (FR-6, FR-7, FR-8). Fordi Ola er interessert, får oppdraget i stedet merket «Velg hjelper», så tallet i menyen er fortsatt 3. Åpne oppdrag kan også endres med «Rediger» i detaljene. På «Måke snø i innkjørselen» kan Kari prøve «Bytt bilde» og «Fjern bildet», og et nytt oppdrag kan få et bilde med «Bilde (valgfritt)» (JPEG, PNG eller WebP, høyst 4 MB). Kjør seed på nytt for å få eksempeloppdragene tilbake slik de var.
 
@@ -110,8 +111,19 @@ Rett etter at eksempeldataene er lastet:
 - **Kari** har tallet 3. Under «Trenger handling» står «Bære ved opp til tredje etasje» («Tidspunktet er passert»), «Måke snø i innkjørselen» og «Raking av løv i hagen» (begge «Velg hjelper»). Under «Pågår» står «Hjelp med nytt nettbrett», og under «Ferdige» «Lufte hunden mens jeg er bortreist» og «Bytte lyspære i taket». I detaljene står «Velg hjelper» rett under «N har meldt interesse».
 - **Ola** har tallet 1, og «Mine oppdrag» åpner fanen «Oppdrag jeg hjelper med», fordi det bare er der han har noe under «Trenger handling»: «Raking av løv i hagen» med «Oppdraget er endret …». De to andre står under «Ferdige».
 - **Nora** har tallet 1: «Måke trappa før helgen» står med «Hjelperen trakk seg», fordi Jonas trakk seg (se [Fjerne hjelper og trekke seg](#interesser-bare-for-lokal-testing)). Melder noen interesse og Nora velger en ny hjelper, flytter oppdraget til «Pågår».
+- **Sofie** og **Jonas** har tallet 1: «Bære ut gammelt kjøleskap» står med «Er jobben gjort?», fordi tidspunktet er passert og status fortsatt er «Hjelper valgt» (se [Markere som utført](#markere-som-utført-bare-for-lokal-testing)). Jonas har merket bare i «Oppdrag jeg hjelper med», så «Mine oppdrag» åpner den fanen for ham.
 
 Uten `?fane=` åpner «Mine oppdrag» fanen som har noe under «Trenger handling», og «Oppdrag jeg har lagt ut» hvis begge eller ingen har det. Senere kan flere oppdrag være passert, så tallene endrer seg etter noen dager. Kjør seed på nytt for å få dem tilbake.
+
+### Markere som utført (bare for lokal testing)
+
+Et oppdrag med «Hjelper valgt» avsluttes med «Marker som utført» (FR-19). Oppdragsgiveren kan markere når tidspunktet er passert, og valgt hjelper fra kl. 00:00 norsk tid på datoen for oppdraget. Begge ser da merket «Er jobben gjort?» når tidspunktet er passert (FR-18).
+
+- Logg inn som **Jonas** og åpne «Bære ut gammelt kjøleskap» fra «Mine oppdrag». Under telefonboksen med Sofies nummer står merket «Er jobben gjort?» og knappen «Marker som utført». Den åpner dialogen «Marker som utført?» med «Det kan ikke angres.» og «Gjelder «Bære ut gammelt kjøleskap».» (uten JavaScript en egen bekreftelsesside). «Ja, marker som utført» gir kvitteringen «Oppdraget er markert som utført.» og status «Utført». Telefonboksen står fortsatt, men knappene er borte. Raden står som «Utført» under «Ferdige», og tallet i menyen er borte. Sofie ser status «Utført» under «Ferdige», også uten tall.
+- Logger du i stedet inn som **Sofie**, står «Er jobben gjort?» over handlingene og «Marker som utført» først, foran «Fjern hjelper» og «Avbryt oppdrag».
+- På «Sette sammen bokhylle» (om 2 dager) ser Jonas ingen knapp, men «Du kan markere oppdraget som utført fra …» med ukedag og dato. Nora ser verken knappen eller merket før tidspunktet er passert.
+
+Kjør seed på nytt for å få «Bære ut gammelt kjøleskap» tilbake med «Hjelper valgt».
 
 ### Nytt passord for en bruker
 

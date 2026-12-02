@@ -1,6 +1,6 @@
 """Ruter for oppdrag: oversikten, «Mine oppdrag», «Nytt oppdrag», detaljene,
-redigering, avbrudd, interesse, valg av hjelper og å fjerne hjelper eller trekke seg
-(FR-5–FR-9, FR-12–FR-18, FR-21 grunnsider, NFR-11, UX-DR7, UX-DR10–UX-DR18, UX-DR23).
+redigering, avbrudd, interesse, valg av hjelper, å fjerne hjelper eller trekke seg og å markere
+som utført (FR-5–FR-9, FR-12–FR-19, FR-21 grunnsider, NFR-11, UX-DR7, UX-DR10–UX-DR18, UX-DR23).
 
 - GET `/oppdrag/ny` viser skjemaet med postnummeret fra profilen og en ny
   `skjema_id`. POST på samme sti legger ut oppdraget i `with db.begin():`. Ved
@@ -76,6 +76,14 @@ redigering, avbrudd, interesse, valg av hjelper og å fjerne hjelper eller trekk
   fjernet. Oppdraget er åpent igjen.» eller «Du har trukket deg fra oppdraget.». Oppdraget er
   da Åpent, så også den som trakk seg, kan se det. 404 for andre enn den rette parten og ved
   annen status enn Hjelper valgt.
+- GET `/oppdrag/{id}/utfort` er bekreftelsessiden «Marker som utført?» uten JS, og POST på samme sti
+  markerer oppdraget som utført (FR-19, UX-DR18, AR-28, story 4.1). Med JS åpner `dialog.js` den
+  samme bekreftelsen som `<dialog>`. Skjemaet har bare `csrf_token`. Svaret er 303 til detaljene med
+  «Oppdraget er markert som utført.». GET gir 404 når `kan_markere_utfort` sier nei. I detaljene ser
+  oppdragsgiveren «Marker som utført» (primær) først i handlingene når tidspunktet er passert, og
+  valgt hjelper ser den etter telefonboksen fra kl. 00:00 på datoen, og før det datoteksten «Du kan
+  markere oppdraget som utført fra …» (`utfort_fra`). Merket «Er jobben gjort?» kommer fra
+  `merker_lagt_ut` og `merker_hjelper`.
 - `Konflikt` gir 303 til detaljene med «Oppdraget er endret. Last siden på
   nytt.» (handleren i `core/feil.py`, §4.0).
 - Bilde (story 2.7, FR-27, AD-18): skjemaet er `multipart/form-data`. `send_ny`
@@ -143,14 +151,19 @@ from app.oppdrag.service import (
     interessen_er_endret,
     interesserte,
     interessevalg,
+    kan_markere,
+    kan_markere_utfort,
     lagt_ut_av,
     ledige_oppdrag,
+    marker_utfort,
     meld_interesse,
+    merker_hjelper,
     merker_lagt_ut,
     ny_skjema_id,
     nyeste_arsak,
     opprett_oppdrag,
     rediger_oppdrag,
+    situasjon_hjelper,
     skjemaverdier_for,
     sorter_i_grupper,
     standardfane,
@@ -158,6 +171,7 @@ from app.oppdrag.service import (
     tolk_bildevalg,
     trekk_interesse,
     trekk_seg,
+    utfort_fra,
     utgatt,
     velg_hjelper,
 )
@@ -552,7 +566,7 @@ def send_ny(
 # Skjemaene og bekreftelsene «Tilbake» i detaljene aldri skal gå til (spec 2.1 og 2.5).
 _SKJEMASTIER = re.compile(
     r"/oppdrag/(ny|[0-9]+/rediger|[0-9]+/avbryt|[0-9]+/interesse|[0-9]+/trekk-interesse|[0-9]+/velg"
-    r"|[0-9]+/fjern-hjelper|[0-9]+/trekk-meg)"
+    r"|[0-9]+/fjern-hjelper|[0-9]+/trekk-meg|[0-9]+/utfort)"
 )
 
 
@@ -565,10 +579,22 @@ def _mine_lagt_ut(request: Request) -> str:
     return f"{request.app.url_path_for('oppdrag.mine')}?fane={FANE_LAGT_UT}"
 
 
+def _mine_hjelper(request: Request) -> str:
+    """«Oppdrag jeg hjelper med» med fanen i adressen (story 4.1), som `_mine_lagt_ut` for eieren.
+
+    Uten `?fane=` velger `standardfane` fanen, og valgt hjelper som nettopp har markert som utført eller
+    trukket seg, ville ellers havnet i «lagt ut», borte fra raden.
+    """
+    return f"{request.app.url_path_for('oppdrag.mine')}?fane={FANE_HJELPER}"
+
+
 def _tilbake_fra_detaljer(request: Request, id: int, *, er_eier: bool = False) -> str:
     """`tilbake_url`, men aldri tilbake til et skjema, en bekreftelse eller detaljene selv.
 
-    Etter «Nytt oppdrag», redigering og avbrudd går «Tilbake» til «Mine oppdrag». En
+    Etter «Nytt oppdrag», redigering og avbrudd går «Tilbake» til «Mine oppdrag», på fanen
+    «Oppdrag jeg har lagt ut» for eieren (`_mine_lagt_ut`). Etter en bekreftelse for en som ikke er
+    eier («Trekk meg fra oppdraget», «Marker som utført») går den til «Oppdrag jeg hjelper med»
+    (`_mine_hjelper`, story 4.1). En
     adresse med samme sti som detaljene (for eksempel `/oppdrag/7` når siden er
     `/oppdrag/7?fokus=interesse`, eller etter «Meld interesse» og «Trekk interessen»),
     og POST-stiene `/oppdrag/7/interesse` og `/oppdrag/7/trekk-interesse` (nytt forsøk
@@ -584,7 +610,7 @@ def _tilbake_fra_detaljer(request: Request, id: int, *, er_eier: bool = False) -
     if sti in (detaljer, f"{detaljer}/interesse", f"{detaljer}/trekk-interesse"):
         url = "/"
     elif _SKJEMASTIER.fullmatch(sti):
-        return _mine_lagt_ut(request) if er_eier else str(request.app.url_path_for("oppdrag.mine"))
+        return _mine_lagt_ut(request) if er_eier else _mine_hjelper(request)
     if er_eier and url == "/":
         return _mine_lagt_ut(request)
     return url
@@ -661,6 +687,22 @@ def _vis_detaljer(
     )
     interessen_endret = valg == "meldt" and interessen_er_endret(db, oppdrag.id, innlogget.bruker_id)
     passert = bool(utgatt(oppdrag.tidspunkt, na=na))
+    # «Marker som utført» (FR-19, story 4.1): samme regel som `WHERE` i `marker_utfort`.
+    er_valgt_hjelper = not oppdrag.er_eier and oppdrag.valgt_hjelper_id == innlogget.bruker_id
+    kan_markere_utfort_ = kan_markere_utfort(
+        oppdrag.status, oppdrag.tidspunkt, er_eier=oppdrag.er_eier, er_valgt_hjelper=er_valgt_hjelper, na=na
+    )
+    # Datoteksten i stedet for knappen for valgt hjelper før datoen, og merkene fra `merker_hjelper`
+    # med situasjonen fra `situasjon_hjelper`, som i «Mine oppdrag» (FR-18, AD-3).
+    utfort_fra_ = None
+    hjelper_merker: tuple[str, ...] = ()
+    if er_valgt_hjelper:
+        if oppdrag.status == "hjelper_valgt" and not kan_markere_utfort_:
+            utfort_fra_ = utfort_fra(oppdrag.tidspunkt)
+        situasjon = situasjon_hjelper(
+            oppdrag.status, oppdrag.tidspunkt, oppdrag.valgt_hjelper_id, innlogget.bruker_id, na=na
+        )
+        hjelper_merker = merker_hjelper(situasjon, None, None, tidspunkt=oppdrag.tidspunkt, na=na)
     # Merkene til eieren fra `merker_lagt_ut`, som i «Mine oppdrag» (FR-18, AD-3). «Velg hjelper»
     # står under «N har meldt interesse», de andre der eierens merker står (story 2.5, 3.5).
     eier_merker: tuple[str, ...] = ()
@@ -698,6 +740,9 @@ def _vis_detaljer(
         kan_fjerne=valgt_hjelper is not None,
         valgt_hjelper=valgt_hjelper,
         kan_trekke_seg=kan_trekke_seg_,
+        kan_markere_utfort=kan_markere_utfort_,
+        utfort_fra=utfort_fra_,
+        hjelper_merker=hjelper_merker,
         forklaring_hjelperen_gar=FORKLARING_HJELPEREN_GAR,
         merker=tuple(merke for merke in eier_merker if merke != VELG_HJELPER),
         velg_hjelper_merke=VELG_HJELPER if VELG_HJELPER in eier_merker else None,
@@ -1076,6 +1121,61 @@ def send_trekk_meg(
         trekk_seg(db, id, hjelper_id=innlogget.bruker_id)
     svar = RedirectResponse(request.app.url_path_for("oppdrag.detaljer", id=id), status_code=303)
     sett_kvittering(request, svar, "trukket_seg")
+    return svar
+
+
+# ---------- markere som utført (FR-19, UX-DR18, story 4.1) ----------
+
+# Spørsmålet i dialogen og på bekreftelsessiden, ordrett fra FR-19 (EXPERIENCE.md § Bekreftelser).
+SPORSMAL_UTFORT = "Marker som utført?"
+
+
+@router.get("/oppdrag/{id:int}/utfort", name="oppdrag.utfort", response_class=HTMLResponse)
+def utfort(
+    request: Request,
+    id: int,
+    innlogget: Innlogget = Depends(innlogget_bruker),
+    db: Session = Depends(hent_db),
+) -> HTMLResponse:
+    """Bekreftelsessiden uten JS: «Marker som utført?» (FR-19, AR-28).
+
+    Samme innhold som dialogen: «Det kan ikke angres.», «Gjelder «…».», «Ja, marker som utført» og
+    «Ikke ennå» som lenke tilbake til detaljene. 404 når handlingen ikke er lov akkurat nå
+    (`kan_markere`): for andre enn partene, ved annen status enn Hjelper valgt og for tidlig.
+    Menyvalget er som i detaljene.
+    """
+    _sjekk_id(id)
+    oppdrag = kan_markere(db, id, bruker_id=innlogget.bruker_id)
+    return render(
+        request,
+        "oppdrag/utfort.html",
+        tittel=SPORSMAL_UTFORT,
+        aktiv_meny="mine_oppdrag" if oppdrag.er_eier else "oppdrag",
+        underside=True,
+        oppdrag=oppdrag,
+        ikke_enna_url=str(request.app.url_path_for("oppdrag.detaljer", id=id)),
+    )
+
+
+@router.post("/oppdrag/{id:int}/utfort", name="oppdrag.send_utfort", response_class=HTMLResponse)
+def send_utfort(
+    request: Request,
+    id: int,
+    innlogget: Innlogget = Depends(innlogget_bruker),
+    db: Session = Depends(hent_db),
+) -> Response:
+    """Markerer oppdraget som utført og gir 303 til detaljene med «Oppdraget er markert som utført.»
+    (FR-19, NFR-5, AD-2).
+
+    En som ikke er part, får 404 (ved Åpen `Konflikt`, som andre handlinger). En part som er for
+    tidlig, eller ved feil status (dobbeltklikk, to faner, den andre parten var først), får
+    `Konflikt`. Alt rulles tilbake (AD-17).
+    """
+    _sjekk_id(id)
+    with db.begin():
+        marker_utfort(db, id, bruker_id=innlogget.bruker_id)
+    svar = RedirectResponse(request.app.url_path_for("oppdrag.detaljer", id=id), status_code=303)
+    sett_kvittering(request, svar, "markert_utfort")
     return svar
 
 

@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app import seed
 from app.oppdrag.models import Oppdrag
 from app.oppdrag.service import (
+    ER_JOBBEN_GJORT,
     TIDSPUNKTET_ER_PASSERT,
     VELG_HJELPER,
     OppdragRad,
@@ -115,10 +116,12 @@ def test_grensen_med_sett_na_pa_begge_sider(
 def test_andre_statuser_med_passert_tidspunkt_har_ikke_merket(
     db: Session, kari, lag_bruker, lag_oppdrag, status: str
 ) -> None:
-    """FR-8: «Tidspunktet er passert» gjelder bare status Åpen."""
+    """FR-8: «Tidspunktet er passert» gjelder bare status Åpen. Ved Hjelper valgt står «Er jobben gjort?»
+    i stedet (FR-18, FR-19, story 4.1), og Utført og Avbrutt har ingen merker."""
     lag_oppdrag(oppdragsgiver=kari, status=status, tidspunkt=TIDSPUNKT, valgt_hjelper_id=lag_bruker().id)
-    assert lagt_ut_av(db, kari.id)[0].merker == ()
-    assert antall_trenger_handling(db, kari.id) == 0
+    forventet = (ER_JOBBEN_GJORT,) if status == "hjelper_valgt" else ()
+    assert lagt_ut_av(db, kari.id)[0].merker == forventet
+    assert antall_trenger_handling(db, kari.id) == len(forventet)
 
 
 def test_andres_utgatte_teller_ikke(db: Session, kari, lag_bruker, lag_oppdrag) -> None:

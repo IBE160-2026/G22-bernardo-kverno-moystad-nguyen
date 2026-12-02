@@ -2,7 +2,7 @@
 title: EXPERIENCE – Nabolagshelten
 status: final
 created: 2026-11-07
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - ../../prds/prd-G22-bernardo-kverno-moystad-nguyen-2026-11-05/prd.md
   - ../../product-brief-nabolagshelten.md
@@ -85,8 +85,8 @@ Ingen andre sider. Ingen «glemt passord» (PRD §6.2). Ingen skjulte funksjoner
 | Fjernet som valgt hjelper | Åpen | «Du er ikke lenger valgt til dette oppdraget» | Ingen (FR-12) |
 | Oppdragsgiver | Åpen, ikke passert | Overskriften «2 har meldt interesse», merket «Velg hjelper» (plassering: Component Patterns § Rader i lister), så interessertlista (FR-14) som `list-row` uten lenke: navn (`h3`), «Meldt før endring» når interessen er eldre enn siste vesentlige endring (FR-6) som en nøytral merkelapp (fet `ink` med ikon, uten flate, som `situation-label`, ikke et `action-tag`, fordi oppdragsgiveren ikke må gjøre noe), erfaring, meldingen i «…» og «Se profil». Ingen interesserte: «Ingen har meldt interesse ennå. Oppdraget vises for alle som ser på 0571 Oslo.» (uten overskrift). Lista vises bare ved status Åpen (story 3.2) | «Rediger», «Avbryt oppdrag», «Velg Amir» per interessert (alle sekundære) |
 | Oppdragsgiver | Åpen, passert | Merke «Tidspunktet er passert». Lista vises uten «Velg …», og «Velg et nytt tidspunkt for å kunne velge hjelper.» står én gang rett under overskriften «N har meldt interesse», ikke på hver rad (låst i story 3.3) | «Endre tidspunkt» (primær), «Avbryt oppdrag» |
-| Oppdragsgiver | Hjelper valgt | `{components.phone-box}` med hjelperen. Etter tidspunktet: merke «Er jobben gjort?» | «Marker som utført» (primær, bare når passert), «Fjern hjelper», «Avbryt oppdrag» |
-| Valgt hjelper | Hjelper valgt | Telefonboks med oppdragsgiveren. Før datoen: «Du kan markere oppdraget som utført fra fredag 6. nov.» [ASSUMPTION] tekst | «Marker som utført» (primær, fra kl. 00:00 på datoen), «Trekk meg fra oppdraget» (lenke) |
+| Oppdragsgiver | Hjelper valgt | `{components.phone-box}` med hjelperen. Etter tidspunktet: merke «Er jobben gjort?» sammen med de andre merkene, foran handlingene | «Marker som utført» (primær, bare når passert, først i handlingene), «Fjern hjelper», «Avbryt oppdrag» |
+| Valgt hjelper | Hjelper valgt | Telefonboks med oppdragsgiveren. Etter tidspunktet: merke «Er jobben gjort?» over knappen. Før datoen: «Du kan markere oppdraget som utført fra fredag 6. nov.» i stedet for knappen (låst i story 4.1: ukedag med liten forbokstav, år bare når det ikke er i år, aldri «i morgen») | «Marker som utført» (primær, fra kl. 00:00 på datoen, etter telefonboksen), «Trekk meg fra oppdraget» (lenke) |
 | Oppdragsgiver / valgt hjelper | Utført | Telefonboks (FR-16). Tilbakemeldingsskjema, eller egen gitt tilbakemelding når den er sendt | «Send» (primær) |
 | Oppdragsgiver / valgt hjelper | Avbrutt | Status Avbrutt, ingen telefonnumre | Ingen |
 
@@ -372,13 +372,15 @@ Eksemplene bruker oppdraget «Måke snø i innkjørselen». Der PRD-en gir spør
 | Avbryte oppdrag | «Avbryte «Måke snø i innkjørselen»? Det kan ikke angres.» [ASSUMPTION] | «Ja, avbryt oppdraget» [ASSUMPTION] | «Behold oppdraget» | FR-7 |
 | Fjerne hjelper | «Fjerne Amir som hjelper på «Måke snø i innkjørselen»?» + «Oppdraget blir åpent igjen, og telefonnumrene skjules.» | «Ja, fjern Amir» | «Nei, behold Amir» | FR-17 |
 | Trekke seg | «Trekke deg fra «Måke snø i innkjørselen»?» + «Oppdraget blir åpent igjen, og telefonnumrene skjules.» | «Ja, trekk meg» | «Nei, jeg blir» | FR-17 |
-| Markere som utført | «Marker som utført? Det kan ikke angres.» + «Gjelder «…».» | «Ja, marker som utført» [ASSUMPTION] | «Ikke ennå» | FR-19 |
+| Markere som utført | «Marker som utført? Det kan ikke angres.» + «Gjelder «…».» | «Ja, marker som utført» | «Ikke ennå» | FR-19 |
 | Slette konto | Egen side, ikke dialog: forklaringen fra FR-4 + passordfelt | «Slett kontoen min» [ASSUMPTION] | «Tilbake til profilen» [ASSUMPTION] | FR-4 |
 | Tilbakemelding | Ingen dialog: «Send» etter stjernevalg er bekreftelsen | «Send» | – | FR-20, NFR-8 |
 
 Angre-valget heter aldri «Avbryt», fordi «Avbryt oppdrag» er en handling som ikke kan angres. Teksten sier hva som skjer når brukeren angrer (besluttet 2026-11-07).
 
 **Fjerne hjelper og trekke seg** (låst i story 3.4): teksten er delt som i «Avbryt oppdrag». Spørsmålet er overskriften (`h2` i dialogen, `h1` og `<title>` med « – Nabolagshelten» på bekreftelsessiden uten JS), og «Oppdraget blir åpent igjen, og telefonnumrene skjules.» er forklaringen under. Dialogene har ingen «Gjelder «…».», fordi tittelen står i spørsmålet. Navnet er det fulle navnet, som under. «Fjern hjelper» er en sekundærknapp i handlingene for oppdragsgiveren, før «Avbryt oppdrag» og telefonboksen. «Trekk meg fra oppdraget» ser ut som en lenke (`button-text`) og står etter telefonboksen for valgt hjelper. Begge er lenker til bekreftelsessiden, som `dialog.js` åpner som dialog. Kvitteringene er «Amir er fjernet. Oppdraget er åpent igjen.» og «Du har trukket deg fra oppdraget.», på detaljene.
+
+**Markere som utført** (låst i story 4.1): spørsmålet «Marker som utført?» er overskriften (`h2` i dialogen, `h1` og `<title>` med « – Nabolagshelten» på bekreftelsessiden uten JS), «Det kan ikke angres.» er forklaringen, og «Gjelder «…».» står under. «Marker som utført» er en lenke til bekreftelsessiden (`/oppdrag/{id}/utfort`), som `dialog.js` åpner som dialog. Bekreftelsessiden gir 404 når handlingen ikke er lov akkurat nå. Kvitteringen er «Oppdraget er markert som utført.», på detaljene. Etterpå står telefonboksen, men ingen knapper.
 
 **Navnet** i «Velg Amir», «Velge Amir?», «Ja, velg Amir», kvitteringen «Du har valgt Amir. …», telefonboksen og «Hjelper: Amir» er brukerens fulle navn (for eksempel «Velg Jonas Dahl»), som i «Lagt ut av Nora Berg» og «Melding til Nora Berg (valgfritt)». «Amir» i eksemplene står for det fulle navnet (låst i story 3.3).
 

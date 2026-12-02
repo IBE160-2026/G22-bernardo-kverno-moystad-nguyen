@@ -14,8 +14,15 @@
    «Fjern hjelper» (`kan_fjerne`, story 3.4, FR-17, sekundær) og så «Avbryt oppdrag». «Fjern
    hjelper» er en lenke til bekreftelsessiden med dialogen `fjern-hjelper-dialog`: «Fjerne {navn}
    som hjelper på «…»?», «Oppdraget blir åpent igjen, og telefonnumrene skjules.», «Ja, fjern
-   {navn}» og «Nei, behold {navn}», med fullt navn (`valgt_hjelper`, `OffentligBruker`). «Marker
-   som utført» kommer i Epic 4.
+   {navn}» og «Nei, behold {navn}», med fullt navn (`valgt_hjelper`, `OffentligBruker`).
+   «Marker som utført» (story 4.1, FR-19, UX-DR18) er en primærknapp og en lenke til
+   bekreftelsessiden med dialogen `utfort-dialog`: «Marker som utført?», «Det kan ikke angres.»,
+   «Gjelder «…».», «Ja, marker som utført» og «Ikke ennå». Den står bare når `kan_markere_utfort`
+   (samme regel som serveren). For oppdragsgiveren står den først i handlingene, foran «Fjern
+   hjelper» og «Avbryt oppdrag», og merket «Er jobben gjort?» står i `merker` sammen med de
+   andre merkene. For valgt hjelper står merket fra `merker_hjelper` (`hjelper_merker`) og så
+   knappen etter telefonboksen og foran «Trekk meg fra oppdraget». Før datoen ser valgt hjelper i
+   stedet «Du kan markere oppdraget som utført fra fredag 6. nov.» (`utfort_fra`, filteret `dato_kort`).
    Telefonboksen (story 3.3, FR-16, AD-16) står etter handlingene for oppdragsgiveren og etter
    «Lagt ut av …» for valgt hjelper, ved Hjelper valgt og Utført. Malen får bare `Telefonkort`
    fra `telefon_for_motpart` (`telefon`), så nummeret aldri står i HTML til andre.
@@ -56,6 +63,14 @@
    står ingen «Velg», men «Velg et nytt tidspunkt for å kunne velge hjelper.» én gang under
    overskriften. #}
 {% block innhold %}
+{% macro utfort_knapp() %}
+<a class="knapp knapp--primar" href="{{ url_for('oppdrag.utfort', id=oppdrag.id) }}" data-dialog="utfort-dialog">Marker som utført</a>
+{% endmacro %}
+{% macro utfort_dialog() %}
+{{ m.bekreft_dialog("utfort-dialog", "Marker som utført?", "Det kan ikke angres.",
+                    url_for('oppdrag.send_utfort', id=oppdrag.id), "Ja, marker som utført", "Ikke ennå",
+                    gjelder="Gjelder «" ~ oppdrag.tittel ~ "».") }}
+{% endmacro %}
 <div class="lesebredde">
   <a class="tekstknapp" href="{{ tilbake_url }}">Tilbake</a>
   <h1>{{ oppdrag.tittel }}</h1>
@@ -88,6 +103,9 @@
   </p>
   {% endif %}
   <div class="handlinger">
+    {% if kan_markere_utfort %}
+    {{ utfort_knapp() }}
+    {% endif %}
     {% if kan_endres and passert %}
     <a class="knapp knapp--primar" href="{{ url_for('oppdrag.rediger', id=oppdrag.id) }}?fokus=tidspunkt">Endre tidspunkt</a>
     {% elif kan_endres %}
@@ -98,6 +116,9 @@
     {% endif %}
     <a class="knapp knapp--sekundar" href="{{ url_for('oppdrag.avbryt', id=oppdrag.id) }}" data-dialog="avbryt-dialog">Avbryt oppdrag</a>
   </div>
+  {% if kan_markere_utfort %}
+  {{ utfort_dialog() }}
+  {% endif %}
   {% if kan_fjerne %}
   {{ m.bekreft_dialog("fjern-hjelper-dialog",
                       "Fjerne " ~ valgt_hjelper.visningsnavn ~ " som hjelper på «" ~ oppdrag.tittel ~ "»?",
@@ -173,6 +194,24 @@
   {% endif %}
   {% if telefon and not oppdrag.er_eier %}
   {{ m.telefonboks(telefon) }}
+  {% endif %}
+  {% if not oppdrag.er_eier %}
+  {% if hjelper_merker %}
+  <p class="merkelinje handlinger__merker">
+    {% for merke in hjelper_merker %}
+    {{ m.handlingsmerke(merke) }}
+    {% endfor %}
+  </p>
+  {% endif %}
+  {% if kan_markere_utfort %}
+  <div class="handlinger">
+    {{ utfort_knapp() }}
+  </div>
+  {{ utfort_dialog() }}
+  {% elif utfort_fra %}
+  {% set dato = utfort_fra|dato_kort %}
+  <p class="utfort-fra">Du kan markere oppdraget som utført fra {{ dato }}{% if not dato.endswith(".") %}.{% endif %}</p>
+  {% endif %}
   {% endif %}
   {% if kan_trekke_seg %}
   <p class="trekk-meg"><a class="tekstknapp" href="{{ url_for('oppdrag.trekk_meg', id=oppdrag.id) }}" data-dialog="trekk-meg-dialog">Trekk meg fra oppdraget</a></p>

@@ -294,9 +294,10 @@ def test_tallet_i_begge_menyene_pa_alle_sider(som, db: Session, side: str) -> No
 
 
 def test_tallet_0_uten_merker(som) -> None:
-    """NFR-11: Amir, Jonas og Sofie har ingen rader med merker i noen fane, og får verken tall, skjult
-    tekst eller linje (story 3.5: situasjonene er ikke merker)."""
-    for navn in ("amir", "jonas", "sofie"):
+    """NFR-11: Amir har ingen rader med merker i noen fane, og får verken tall, skjult tekst eller linje
+    (story 3.5: situasjonene er ikke merker). Jonas og Sofie har «Er jobben gjort?» på «Bære ut gammelt
+    kjøleskap» fra story 4.1 (se test_utfort.py)."""
+    for navn in ("amir",):
         html = som(navn).get("/mine-oppdrag").text
         assert menytall(html, "topp") == menytall(html, "bunn") == (None, None), navn
         assert "trenger handling</span>" not in html and forklaring(html) is None, navn

@@ -1,0 +1,22 @@
+{% extends "core/base.html" %}
+{% import "core/makroer.html" as m with context %}
+{# Bekreftelsessiden for «Marker som utført» uten JS (story 4.1, FR-19, NFR-8, AR-28, UX-DR18). Samme
+   innhold som dialogen `utfort-dialog` fra `bekreft_dialog` i detaljene: spørsmålet «Marker som
+   utført?» (her `h1`, `tittel` fra ruta), «Det kan ikke angres.», «Gjelder «…».», POST-knappen
+   «Ja, marker som utført» (primær) og «Ikke ennå» som lenke tilbake til detaljene. Skjemaet har
+   bare `csrf_token` (AD-7). Tittelen vises som tekst (NFR-12). #}
+{% block innhold %}
+<div class="lesebredde">
+  <h1>{{ tittel }}</h1>
+  {{ m.meldinger() }}
+  <p>Det kan ikke angres.</p>
+  <p>Gjelder «{{ oppdrag.tittel }}».</p>
+  <form method="post" action="{{ url_for('oppdrag.send_utfort', id=oppdrag.id) }}">
+    {{ m.csrf_felt() }}
+    <div class="skjema__knapper">
+      <button class="knapp knapp--primar" type="submit">Ja, marker som utført</button>
+      <a class="tekstknapp" href="{{ ikke_enna_url }}">Ikke ennå</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

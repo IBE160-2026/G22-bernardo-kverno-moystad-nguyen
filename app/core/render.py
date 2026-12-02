@@ -108,6 +108,13 @@ def _tidspunkt(verdi: datetime) -> str:
     return vis_tidspunkt(verdi)
 
 
+def _dato_kort(verdi: datetime) -> str:
+    """«fredag 6. nov.» fra `vis_dato` (story 4.1). Importeres her av samme grunn som over."""
+    from app.core.tid import vis_dato
+
+    return vis_dato(verdi)
+
+
 miljo = _lag_miljo()
 _maler = Jinja2Templates(env=miljo)
 miljo.globals["url_for"] = _url_for
@@ -116,6 +123,7 @@ miljo.globals["filterlenke"] = _filterlenke
 # «Last siden på nytt» bare ved konflikten, ikke ved «Tidspunktet er passert.» (story 3.1).
 miljo.globals["har_last_pa_nytt"] = har_last_pa_nytt
 miljo.filters["tidspunkt"] = _tidspunkt
+miljo.filters["dato_kort"] = _dato_kort
 miljo.filters["kr"] = domene.kr
 miljo.filters["kategori_tekst"] = domene.kategori_tekst
 miljo.filters["status_tekst"] = domene.status_tekst

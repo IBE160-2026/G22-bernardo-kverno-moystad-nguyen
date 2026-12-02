@@ -542,7 +542,7 @@ def test_antall_interesserte(db, lag_oppdrag, lag_interesse, lag_bruker) -> None
 )
 def test_merker_hjelper(situasjon, opprettet, endret, forventet) -> None:
     """FR-18: merket bare når situasjonen er «Venter på svar» og interessen er eldre enn endringen."""
-    assert merker_hjelper(situasjon, opprettet, endret) == forventet
+    assert merker_hjelper(situasjon, opprettet, endret, tidspunkt=T0 - TIME, na=T0) == forventet
     assert ENDRET_ETTER_INTERESSE == "Oppdraget er endret etter at du meldte interesse"
 
 

@@ -18,6 +18,10 @@ Story 3.4 (FR-17): Nora fjerner hjelperen og hjelperen trekker seg samtidig. Den
 første, og da endrer dens `UPDATE` 0 rader (status er Åpen, og hjelperen står ikke lenger i `WHERE`),
 og det gir `Konflikt`. Nøyaktig én rad i `tidligere_hjelper`.
 
+Story 4.1 (FR-19): oppdragsgiveren og valgt hjelper markerer oppdraget som utført samtidig. Den andre
+venter på den første, og da endrer dens `UPDATE` 0 rader (status er ikke lenger Hjelper valgt), og det gir
+`Konflikt`. Nøyaktig én overgang, og `versjon` er økt én gang.
+
 Radene committes og slettes i `finally`, interessene og radene i `tidligere_hjelper` før oppdraget
 (ingen `ON DELETE CASCADE`), og `valgt_hjelper_id` nullstilles før hjelperne slettes. Kjøres mot SQLite lokalt og mot Postgres i jobben `test-postgres` i CI
 (`TEST_DATABASE_URL`).
@@ -42,6 +46,7 @@ from app.oppdrag.models import Interesse, Oppdrag, TidligereHjelper
 from app.oppdrag.service import (
     avbryt_oppdrag,
     fjern_hjelper,
+    marker_utfort,
     meld_interesse,
     rediger_oppdrag,
     trekk_seg,
@@ -162,6 +167,10 @@ def _fjern(oppdrag_id: int, eier_id: int) -> Callable[[Session], None]:
 
 def _trekk_seg(oppdrag_id: int, hjelper_id: int) -> Callable[[Session], None]:
     return lambda db: trekk_seg(db, oppdrag_id, hjelper_id=hjelper_id)
+
+
+def _marker(oppdrag_id: int, bruker_id: int) -> Callable[[Session], None]:
+    return lambda db: marker_utfort(db, oppdrag_id, bruker_id=bruker_id)
 
 
 def _velg(oppdrag_id: int, eier_id: int, hjelper_id: int) -> Callable[[Session], None]:
@@ -337,3 +346,32 @@ def test_fjerne_og_trekke_seg_samtidig_gir_en_rad_og_en_konflikt(
     assert interesser == {annen}
     assert valgt is None
     assert les(motor, oppdrag_id) == ("apen", 3, "Måke snø i innkjørselen")
+
+
+@pytest.mark.parametrize("forst", ["eier", "hjelper"])
+def test_begge_parter_markerer_utfort_samtidig_gir_en_overgang_og_en_konflikt(
+    motor: Engine, oppdrag_i_egen_tilkobling, to_hjelpere_med_interesse, forst: str
+) -> None:
+    """AD-2, FR-19, NFR-5, §4.0 (matriseraden «Samtidig»): oppdragsgiveren og valgt hjelper markerer samtidig
+    (begge rekkefølger) etter tidspunktet. Den første teller, og den andre gir `Konflikt`. Status `utfort`,
+    hjelperen er fortsatt valgt, og `versjon` er økt én gang etter valget. Kjøres mot SQLite lokalt og mot
+    Postgres i `test-postgres`."""
+    oppdrag_id, eier_id = oppdrag_i_egen_tilkobling
+    hjelper, _ = to_hjelpere_med_interesse
+    with Session(motor) as db, db.begin():
+        velg_hjelper(db, oppdrag_id, eier_id=eier_id, hjelper_id=hjelper)
+        # Tidspunktet er passert, så begge kan markere (`velg_hjelper` krever at det ikke er det).
+        db.execute(
+            update(Oppdrag)
+            .where(Oppdrag.id == oppdrag_id)
+            .values(tidspunkt=datetime.now(timezone.utc) - timedelta(hours=1))
+        )
+    eier, valgt = _marker(oppdrag_id, eier_id), _marker(oppdrag_id, hjelper)
+    utfall, ventetid = kjor_samtidig(motor, *((eier, valgt) if forst == "eier" else (valgt, eier)))
+    assert ventetid >= HOLD * 0.8, ventetid  # transaksjonene overlappet
+    assert utfall[0] == "ok", utfall
+    assert isinstance(utfall[1], Konflikt), utfall
+    with Session(motor) as db:
+        valgt_id = db.scalar(select(Oppdrag.valgt_hjelper_id).where(Oppdrag.id == oppdrag_id))
+    assert valgt_id == hjelper
+    assert les(motor, oppdrag_id) == ("utfort", 3, "Måke snø i innkjørselen")

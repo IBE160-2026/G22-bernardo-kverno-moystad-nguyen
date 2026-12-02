@@ -43,6 +43,11 @@ Story 3.5 la til gruppene «Trenger handling», «Pågår» og «Ferdige» som h
 grupper) og «mine-oppdrag-hjelper» (Ola, to grupper), tallet 3 og 1 i menyen, og «Mine oppdrag» hos
 Nora med «Hjelperen trakk seg» (FR-18, NFR-11, UX-DR23). De tomme fanene har ingen grupper.
 
+Story 4.1 la til detaljene med «Er jobben gjort?» og «Marker som utført» hos oppdragsgiveren (Sofie) og hos
+valgt hjelper (Jonas), datoteksten «Du kan markere oppdraget som utført fra …» (Jonas på «Sette sammen
+bokhylle»), bekreftelsessiden og dialogen «Marker som utført?», og kvitteringen etter markeringen (FR-18,
+FR-19).
+
 Ingen regler slås av, og ingen side utelates. Senere stories legger sine nye
 sider og tilstander inn i `SIDER` (Definition of Done).
 """
@@ -732,6 +737,61 @@ def mine_oppdrag_hjelper_tidligere(page: Page, h: dict) -> None:
     expect(page.get_by_role("link", name=TRAPPA, exact=True)).to_be_visible()
 
 
+# ---------- markere som utført (story 4.1, FR-18, FR-19) ----------
+
+KJOLESKAP = "Bære ut gammelt kjøleskap"
+
+
+def _kjoleskap(page: Page, h: dict, bruker, fane: str) -> None:
+    h["logg_inn_som"](page, bruker)
+    page.goto(f"/mine-oppdrag{fane}")
+    page.get_by_role("link", name=KJOLESKAP, exact=True).click()
+    expect(page.get_by_role("heading", level=1)).to_have_text(KJOLESKAP)
+
+
+def utfort_eier(page: Page, h: dict) -> None:
+    """Sofie på «Bære ut gammelt kjøleskap»: «Er jobben gjort?» og «Marker som utført» først i handlingene."""
+    _kjoleskap(page, h, SOFIE, "")
+    expect(page.locator(".handlinger__merker")).to_contain_text("Er jobben gjort?")
+    expect(page.get_by_role("link", name="Marker som utført")).to_be_visible()
+
+
+def utfort_hjelper(page: Page, h: dict) -> None:
+    """Jonas på «Bære ut gammelt kjøleskap»: telefonboksen, merket og «Marker som utført»."""
+    _kjoleskap(page, h, JONAS, "?fane=hjelper")
+    expect(page.locator(".handlinger__merker")).to_contain_text("Er jobben gjort?")
+    expect(page.get_by_role("link", name="Marker som utført")).to_be_visible()
+
+
+def utfort_dato(page: Page, h: dict) -> None:
+    """Jonas på «Sette sammen bokhylle»: datoteksten i stedet for knappen."""
+    _jonas_bokhylle(page, h)
+    expect(page.locator(".utfort-fra")).to_contain_text("Du kan markere oppdraget som utført fra ")
+    expect(page.get_by_role("link", name="Marker som utført")).to_have_count(0)
+
+
+def utfort_bekreft(page: Page, h: dict) -> None:
+    """Bekreftelsessiden uten JS (GET), åpnet direkte fra lenken «Marker som utført»."""
+    _kjoleskap(page, h, JONAS, "?fane=hjelper")
+    page.goto(page.get_by_role("link", name="Marker som utført").get_attribute("href"))
+    expect(page.get_by_role("heading", level=1)).to_have_text("Marker som utført?")
+
+
+def utfort_dialog(page: Page, h: dict) -> None:
+    """Dialogen «Marker som utført?» åpen over detaljene hos Sofie."""
+    _kjoleskap(page, h, SOFIE, "")
+    page.get_by_role("link", name="Marker som utført").click()
+    expect(page.get_by_role("dialog", name="Marker som utført?")).to_be_visible()
+
+
+def markert_utfort(page: Page, h: dict) -> None:
+    """«Ja, marker som utført»: kvitteringen, status Utført og telefonboksen."""
+    utfort_dialog(page, h)
+    page.get_by_role("button", name="Ja, marker som utført").click()
+    expect(page.locator("#kvittering")).to_contain_text("Oppdraget er markert som utført.")
+    expect(page.locator(".statusmerke")).to_contain_text("Utført")
+
+
 SIDER: dict[str, Callable[[Page, dict], None]] = {
     "logg-inn": logg_inn_tom,
     "logg-inn-tom-innsending": logg_inn_tom_innsending,
@@ -811,6 +871,13 @@ SIDER: dict[str, Callable[[Page, dict], None]] = {
     # Story 3.5 (også «mine-oppdrag», «mine-oppdrag-hjelper» og de tomme fanene, med gruppene)
     "mine-oppdrag-trakk-seg": mine_oppdrag_trakk_seg,
     "oppdrag-detaljer-trakk-seg": oppdrag_detaljer_trakk_seg,
+    # Story 4.1
+    "utfort-eier": utfort_eier,
+    "utfort-hjelper": utfort_hjelper,
+    "utfort-dato": utfort_dato,
+    "utfort-bekreft": utfort_bekreft,
+    "utfort-dialog": utfort_dialog,
+    "markert-utfort": markert_utfort,
 }
 
 # «Nytt oppdrag» på én skjerm ved 768 px (nettbrett): de samme tilstandene som i to steg.

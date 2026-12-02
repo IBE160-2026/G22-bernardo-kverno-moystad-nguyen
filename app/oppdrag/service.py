@@ -36,6 +36,11 @@
   kaller den, og FR-4 kaller den med `slettet` i Epic 4. `kan_fjerne` og `kan_trekke_seg` gir
   bekreftelsessidene med de samme 404-reglene. `er_fjernet` er eneste regel for «fjernet»
   (FR-12, AD-3), brukt av `meld_interesse` og av `interessevalg` gjennom ruta.
+- `marker_utfort` (FR-19, AD-2, story 4.1): `endre_status(hjelper_valgt → utfort)` med hvem og
+  når i `WHERE` (`ekstra_vilkar`): oppdragsgiveren når tidspunktet er passert (`utgatt`), og valgt
+  hjelper fra kl. 00:00 norsk tid på datoen (`hjelper_kan_markere`, `tid.neste_midnatt`). Avvisninger
+  går gjennom `_avvis` med `bruker_id`. `kan_markere_utfort` er den samme regelen for visningen,
+  `utfort_fra` gir datoteksten, og `kan_markere` gir bekreftelsessiden med 404-reglene.
 - `telefon_for_motpart` (FR-16, AD-3, AD-16): eneste vei til et telefonnummer i en
   mal, som `Telefonkort`, bare for oppdragsgiveren og valgt hjelper ved Hjelper valgt
   og Utført. `telefon_visning` gir «410 00 003».
@@ -55,12 +60,14 @@
   fødselsdato (AD-16), og aldri binærdata.
 - `utgatt`: eneste definisjon av «tidspunktet er passert» (FR-8, AD-3). Brukes
   av `endre_status`, `meld_interesse`, `trekk_interesse`, `interessevalg`,
-  `situasjon_hjelper`, `ledige_oppdrag` og `merker_lagt_ut`.
+  `situasjon_hjelper`, `ledige_oppdrag`, `merker_lagt_ut`, `merker_hjelper` og
+  `marker_utfort`.
 - `lagt_ut_av`: radene i «Mine oppdrag» med merkene fra `merker_lagt_ut`, antallet
   interesserte på åpne oppdrag og navnet på hjelperen ved Hjelper valgt og Utført (FR-18).
   `merker_lagt_ut` gir «Hjelperen trakk seg» (regelen `hjelperen_trakk_seg`, nyeste rad i
   `tidligere_hjelper`), «Velg hjelper» og «Tidspunktet er passert», i den rekkefølgen
-  (story 3.5).
+  (story 3.5), og «Er jobben gjort?» ved Hjelper valgt når tidspunktet er passert (story 4.1).
+  `merker_hjelper` gir det samme merket til valgt hjelper («Du er valgt»).
 - Gruppene (FR-18, story 3.5): `gruppe_lagt_ut` og `gruppe_hjelper` gir «Trenger handling»,
   «Pågår» eller «Ferdige» (radenes `gruppe`), `sorter_i_grupper` gir `Gruppe`-ene i den
   rekkefølgen uten tomme grupper, og `standardfane` velger fanen uten `?fane=`.
@@ -82,7 +89,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import ColumnElement, case, delete, func, literal, not_, or_, select, update
+from sqlalchemy import ColumnElement, and_, case, delete, func, literal, not_, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -238,12 +245,17 @@ def endre_status(
     valgt_hjelper_id: int | None = None,
     valgt_hjelper: int | None = None,
     nullstill_valgt_hjelper: bool = False,
+    ekstra_vilkar: ColumnElement[bool] | None = None,
+    bruker_id: int | None = None,
 ) -> None:
     """Endrer status med én betinget `UPDATE` og øker `versjon` (AD-2).
 
     `WHERE` har `id`, `status IN fra`, eier når `oppdragsgiver_id` er gitt,
-    `valgt_hjelper_id = valgt_hjelper` når `valgt_hjelper` er gitt (story 3.4), og
-    `NOT utgatt(tidspunkt)` når `ikke_passert` er sann. Med `valgt_hjelper_id` settes
+    `valgt_hjelper_id = valgt_hjelper` når `valgt_hjelper` er gitt (story 3.4),
+    `NOT utgatt(tidspunkt)` når `ikke_passert` er sann, og `ekstra_vilkar` når det er gitt
+    (hvem som kan markere utført og når, story 4.1). `bruker_id` er brukeren som handler, og
+    går til `_avvis`, så en som ikke er part, får `FinnesIkke` når status ikke er Åpen
+    (FR-9). Uten de to er alt som før. Med `valgt_hjelper_id` settes
     hjelperen i samme `UPDATE` (FR-15, story 3.3), og med `nullstill_valgt_hjelper` settes
     den til `NULL` (FR-17, story 3.4). Uten noen av dem røres ikke kolonnen, så et
     avbrudd fra Hjelper valgt beholder hjelperen (FR-7). En overgang som ikke står i
@@ -271,6 +283,8 @@ def endre_status(
         vilkar.append(Oppdrag.valgt_hjelper_id == valgt_hjelper)
     if ikke_passert:
         vilkar.append(ikke_utgatt(na))
+    if ekstra_vilkar is not None:
+        vilkar.append(ekstra_vilkar)
     verdier: dict[str, Any] = {"status": til, "versjon": Oppdrag.versjon + 1}
     if valgt_hjelper_id is not None:
         verdier["valgt_hjelper_id"] = valgt_hjelper_id
@@ -289,6 +303,7 @@ def endre_status(
         oppdrag_id,
         na=na,
         eier_id=oppdragsgiver_id,
+        bruker_id=bruker_id,
         hjelper_id=valgt_hjelper if oppdragsgiver_id is None else None,
         ikke_passert=ikke_passert,
     )
@@ -706,6 +721,97 @@ def trekk_seg(db: Session, oppdrag_id: int, *, hjelper_id: int) -> None:
     (dobbeltklikk, to faner, fjernet i mellomtiden) får `Konflikt`.
     """
     hjelperen_gar(db, oppdrag_id, hjelper_id=hjelper_id, arsak="trakk_seg")
+
+
+# ---------- markere som utført (FR-19, AD-2, AD-3, AD-9) ----------
+
+
+def hjelper_kan_markere(tidspunkt: Any, *, na: datetime) -> Any:
+    """Om valgt hjelper kan markere ut fra tiden: `tidspunkt < neste_midnatt(na)` (FR-19, AD-9).
+
+    Altså fra kl. 00:00 norsk tid på datoen for tidspunktet. Som `utgatt` gir den `bool` med en
+    `datetime` og et SQL-uttrykk med kolonnen `Oppdrag.tidspunkt`, så `WHERE` i `marker_utfort`
+    og `kan_markere_utfort` bruker samme grense.
+    """
+    return tidspunkt < tid.neste_midnatt(na)
+
+
+def utfort_fra(tidspunkt: datetime) -> datetime:
+    """Kl. 00:00 norsk tid på datoen for tidspunktet, når valgt hjelper kan markere (FR-19, AD-9).
+
+    Gir datoteksten «Du kan markere oppdraget som utført fra fredag 6. nov.». `utfort_fra(t) <= na`
+    er det samme som `hjelper_kan_markere(t, na=na)`.
+    """
+    return tid.midnatt(tidspunkt)
+
+
+def kan_markere_utfort(
+    status: str, tidspunkt: datetime, *, er_eier: bool, er_valgt_hjelper: bool, na: datetime
+) -> bool:
+    """Om brukeren kan markere oppdraget som utført akkurat nå (FR-19, AD-3).
+
+    Bare ved Hjelper valgt. Oppdragsgiveren når tidspunktet er passert (`utgatt`), og valgt
+    hjelper fra kl. 00:00 norsk tid på datoen (`hjelper_kan_markere`). Den samme regelen som
+    `WHERE` i `marker_utfort`, så knappen og serveren aldri spriker.
+    """
+    if status != "hjelper_valgt":
+        return False
+    return bool(
+        (er_eier and utgatt(tidspunkt, na=na))
+        or (er_valgt_hjelper and hjelper_kan_markere(tidspunkt, na=na))
+    )
+
+
+def _kan_markere_vilkar(bruker_id: int, na: datetime) -> ColumnElement[bool]:
+    """Vilkåret i `WHERE` for `marker_utfort`: hvem som kan markere, og når (FR-19, AD-2)."""
+    return or_(
+        and_(Oppdrag.oppdragsgiver_id == bruker_id, utgatt(Oppdrag.tidspunkt, na=na)),
+        and_(Oppdrag.valgt_hjelper_id == bruker_id, hjelper_kan_markere(Oppdrag.tidspunkt, na=na)),
+    )
+
+
+def marker_utfort(db: Session, oppdrag_id: int, *, bruker_id: int) -> None:
+    """Markerer oppdraget som utført (FR-19, NFR-5, AD-2).
+
+    `endre_status(hjelper_valgt → utfort)` med hvem og når i samme betingede `UPDATE`
+    (`_kan_markere_vilkar`): oppdragsgiveren når tidspunktet er passert, og valgt hjelper fra
+    kl. 00:00 norsk tid på datoen. Endres 0 rader, svarer `_avvis` med `bruker_id`: `FinnesIkke`
+    for en som ikke er part når status ikke er Åpen, og ellers `Konflikt` (for tidlig, feil
+    status, eller den andre parten var først). Samtidige markeringer gir derfor én overgang.
+    `valgt_hjelper_id` beholdes, så erfaringen teller (FR-21). «database is locked» i SQLite
+    gir `Konflikt`.
+    """
+    na = klokke.na()
+    with laas_gir_konflikt(KONFLIKT, detaljer_url(oppdrag_id)):
+        endre_status(
+            db,
+            oppdrag_id,
+            fra="hjelper_valgt",
+            til="utfort",
+            ekstra_vilkar=_kan_markere_vilkar(bruker_id, na),
+            bruker_id=bruker_id,
+        )
+
+
+def kan_markere(db: Session, oppdrag_id: int, *, bruker_id: int) -> OppdragVisning:
+    """Oppdraget til bekreftelsessiden «Marker som utført?» (FR-19, FR-9).
+
+    Gir `FinnesIkke` (404) når oppdraget ikke finnes, når brukeren ikke kan se det, og når
+    `kan_markere_utfort` sier nei akkurat nå, som `kan_trekke_seg`.
+    """
+    try:
+        oppdrag = hent_for_visning(db, oppdrag_id, bruker_id)
+    except IngenTilgang:
+        raise FinnesIkke from None
+    if not kan_markere_utfort(
+        oppdrag.status,
+        oppdrag.tidspunkt,
+        er_eier=oppdrag.er_eier,
+        er_valgt_hjelper=not oppdrag.er_eier and oppdrag.valgt_hjelper_id == bruker_id,
+        na=klokke.na(),
+    ):
+        raise FinnesIkke
+    return oppdrag
 
 
 # ---------- telefonnummer (FR-16, AD-3, AD-16) ----------
@@ -1373,6 +1479,9 @@ def avbryt_oppdrag(db: Session, oppdrag_id: int, *, oppdragsgiver_id: int) -> No
 # Handlingsmerkene hos oppdragsgiveren, ordrett fra FR-18 (EXPERIENCE.md § Merker, story 3.5).
 VELG_HJELPER = "Velg hjelper"
 HJELPEREN_TRAKK_SEG = "Hjelperen trakk seg"
+# Handlingsmerket for begge parter ved Hjelper valgt når tidspunktet er passert, ordrett fra FR-18
+# (story 4.1).
+ER_JOBBEN_GJORT = "Er jobben gjort?"
 # Årsakene i den nyeste raden i `tidligere_hjelper` som gir «Hjelperen trakk seg» (FR-17, FR-4).
 ARSAKER_TRAKK_SEG = frozenset({"trakk_seg", "slettet"})
 
@@ -1415,9 +1524,11 @@ def merker_lagt_ut(
     2. «Velg hjelper»: status `apen`, tidspunktet ikke passert, og minst én interessert.
     3. «Tidspunktet er passert»: status `apen` og `utgatt(tidspunkt)`. Står i stedet for
        «Velg hjelper» når tidspunktet er passert.
+    4. «Er jobben gjort?»: status `hjelper_valgt` og `utgatt(tidspunkt)` (FR-19, story 4.1).
+       Kan ikke stå sammen med de andre, som alle krever Åpen.
 
-    «Er jobben gjort?» og «Gi tilbakemelding» kommer i Epic 4. Lista, gruppene og tallet i
-    menyen bruker alle denne funksjonen, så de aldri spriker.
+    «Gi tilbakemelding» kommer i 4.2. Lista, gruppene, tallet i menyen og detaljene bruker alle
+    denne funksjonen, så de aldri spriker.
     """
     merker: list[str] = []
     if hjelperen_trakk_seg:
@@ -1427,6 +1538,8 @@ def merker_lagt_ut(
             merker.append(TIDSPUNKTET_ER_PASSERT)
         elif antall_interesserte > 0:
             merker.append(VELG_HJELPER)
+    if status == "hjelper_valgt" and utgatt(tidspunkt, na=na):
+        merker.append(ER_JOBBEN_GJORT)
     return tuple(merker)
 
 
@@ -1696,15 +1809,23 @@ def situasjon_hjelper(
 
 
 def merker_hjelper(
-    situasjon: str, opprettet: datetime | None, vesentlig_endret: datetime | None
+    situasjon: str,
+    opprettet: datetime | None,
+    vesentlig_endret: datetime | None,
+    *,
+    tidspunkt: datetime,
+    na: datetime,
 ) -> tuple[str, ...]:
     """Handlingsmerkene på en rad i «Oppdrag jeg hjelper med» (FR-6, FR-18, AD-3).
 
-    Foreløpig bare «Oppdraget er endret etter at du meldte interesse»: situasjonen er
-    «Venter på svar» og `meldt_for_endring`. «Tidspunktet er passert», «Ikke valgt» og
-    «Avbrutt» får aldri merket (FR-18). Teller i menyen fra story 3.5. «Er jobben gjort?» og
-    «Gi tilbakemelding» kommer i Epic 4. `opprettet` er `None` for valgt hjelper uten
-    interesse, og da er situasjonen aldri «Venter på svar».
+    - «Oppdraget er endret etter at du meldte interesse»: situasjonen er «Venter på svar» og
+      `meldt_for_endring` (story 3.2).
+    - «Er jobben gjort?»: situasjonen er «Du er valgt» (Hjelper valgt) og `utgatt(tidspunkt)`
+      (FR-19, story 4.1).
+
+    «Tidspunktet er passert», «Ikke valgt», «Utført» og «Avbrutt» er situasjoner og får aldri et
+    merke (FR-18). Teller i menyen fra story 3.5. «Gi tilbakemelding» kommer i 4.2. `opprettet`
+    er `None` for valgt hjelper uten interesse, og da er situasjonen aldri «Venter på svar».
     """
     if (
         situasjon == VENTER_PA_SVAR
@@ -1712,6 +1833,8 @@ def merker_hjelper(
         and meldt_for_endring(opprettet, vesentlig_endret)
     ):
         return (ENDRET_ETTER_INTERESSE,)
+    if situasjon == DU_ER_VALGT and utgatt(tidspunkt, na=na):
+        return (ER_JOBBEN_GJORT,)
     return ()
 
 
@@ -1778,7 +1901,9 @@ def hjelper_med(db: Session, bruker_id: int) -> list[HjelperRad]:
                 lenke=kan_apnes(
                     situasjon, er_valgt_hjelper=rad.valgt_hjelper_id == bruker_id, status=rad.status
                 ),
-                merker=merker_hjelper(situasjon, rad.meldt, rad.vesentlig_endret),
+                merker=merker_hjelper(
+                    situasjon, rad.meldt, rad.vesentlig_endret, tidspunkt=rad.tidspunkt, na=na
+                ),
             )
         )
     return ut
