@@ -22,3 +22,21 @@ Bygg story 4.3 med `bmad-build`. Flett først inn 4.2, som leverer tilbakemeldin
 ### Åpne punkter
 
 Ingen.
+
+## 2026-12-02 kl. 18:10 — Heidi
+
+### Oppgave
+
+Opprett PR for 4.3 mot `main`. Flett og sett sprintstatus til `done` etter grønn CI og godkjent PR.
+
+### Plan
+
+- Opprett PR og sjekk status for CI og godkjenning før fletting.
+
+### Resultat
+
+- [PR #22](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/22) er opprettet mot `main`. Storyen står i `review` mens PR-en er åpen.
+
+### Åpne punkter
+
+Ingen nye produktpunkter.
