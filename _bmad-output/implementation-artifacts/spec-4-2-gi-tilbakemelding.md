@@ -2,7 +2,7 @@
 title: 'Story 4.2: Gi tilbakemelding'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-review'
+status: 'done'
 baseline_commit: '03cc239f8a38f42a77510cb6c5fed6c2d0a407af'
 route: 'dispatch'
 review_loop_iteration: 0
