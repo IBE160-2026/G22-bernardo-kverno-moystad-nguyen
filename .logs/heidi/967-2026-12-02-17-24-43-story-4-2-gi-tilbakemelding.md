@@ -22,3 +22,21 @@ Fortsett story 4.2 med bmad-build fra lokale endringer. Fullfør flyten for FR-1
 ### Åpne punkter
 
 - Manuell tastatursjekk av stjernene, fokusringen, kommentarfeltet og «Send» er utsatt til 6.1 som avtalt i spesifikasjonen.
+
+## 2026-12-02 kl. 18:18 — Heidi
+
+### Oppgave
+
+Start de mislykkede jobbene i Deploy-kjøring 46931407081 på nytt.
+
+### Plan
+
+- Kjør `gh run rerun 46931407081 --failed` og sjekk status.
+
+### Resultat
+
+- GitHub aksepterte kommandoen. [Deploy-kjøringen](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/actions/runs/46931407081) viste status `queued` ved første kontroll.
+
+### Åpne punkter
+
+Ingen nye produktpunkter.

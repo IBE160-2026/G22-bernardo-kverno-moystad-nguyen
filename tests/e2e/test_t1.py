@@ -172,12 +172,25 @@ def min_profil(page: Page, h: dict) -> None:
     h["logg_inn_som_kari"](page)
     page.goto("/profil")
     expect(page.get_by_role("button", name="Logg ut")).to_be_visible()
+    expect(page.get_by_role("button", name="Rediger profil")).to_be_disabled()
+    expect(page.get_by_text("4,0 av 5, 1 vurdering", exact=True)).to_be_visible()
 
 
 def andres_profil(page: Page, h: dict) -> None:
     h["logg_inn_som_kari"](page)
     page.goto(f"/profil/{h['bruker_id']('ola@eksempel.no')}")
     expect(page.get_by_role("heading", level=1)).to_have_text("Ola Hansen")
+    expect(page.get_by_text("Ingen vurderinger ennå", exact=True)).to_be_visible()
+    expect(page.get_by_text("Ingen fullførte oppdrag ennå", exact=True)).to_be_visible()
+
+
+def profil_med_erfaring(page: Page, h: dict) -> None:
+    min_profil(page, h)
+    page.get_by_role("link", name="Nora Berg", exact=True).click()
+    expect(page.get_by_role("heading", level=1)).to_have_text("Nora Berg")
+    expect(page.get_by_text("5,0 av 5, 1 vurdering", exact=True)).to_be_visible()
+    expect(page.get_by_text("Nora kom presis og byttet lyspæren.")).to_be_visible()
+    expect(page.get_by_text("Annet (1)", exact=True)).to_be_visible()
 
 
 def fant_ikke_siden(page: Page, h: dict) -> None:
@@ -827,6 +840,7 @@ SIDER: dict[str, Callable[[Page, dict], None]] = {
     "mine-oppdrag": mine_oppdrag,
     "profil": min_profil,
     "profil-andre": andres_profil,
+    "profil-erfaring": profil_med_erfaring,
     "404": fant_ikke_siden,
     "401": logg_inn_igjen_401,
     # Story 2.1
@@ -932,6 +946,40 @@ def alvorlige_brudd(page: Page) -> list[str]:
 
 
 RULLING = "() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]"
+
+
+def test_tilbakemelding_vises_pa_profilen(page: Page, hjelpere: dict) -> None:
+    """FR-20, FR-21: en ny tilbakemelding oppdaterer mottakerens profil."""
+    sti = f"/profil/{hjelpere['bruker_id']('sofie@eksempel.no')}"
+    hjelpere["logg_inn_som"](page, JONAS)
+    page.goto(sti)
+    expect(page.get_by_text("Ingen vurderinger ennå", exact=True)).to_be_visible()
+    page.goto("/mine-oppdrag?fane=hjelper")
+    page.get_by_role("link", name="Sette opp skriver", exact=True).click()
+    page.get_by_role("radio", name="4 av 5 stjerner", exact=True).check()
+    page.get_by_label("Kommentar (valgfritt)").fill("Godt samarbeid om skriveren.")
+    page.get_by_role("button", name="Send", exact=True).click()
+    expect(page.locator("#kvittering")).to_be_visible()
+    page.goto(sti)
+    snitt = page.get_by_text("4,0 av 5, 1 vurdering", exact=True)
+    expect(snitt).to_be_visible()
+    expect(snitt).to_have_css("font-weight", "700")
+    stjernerad = page.locator(".profilstjerner").first
+    expect(stjernerad).to_have_css("column-gap", "4px")
+    stjerner = stjernerad.locator("svg")
+    expect(stjerner).to_have_count(5)
+    stiler = stjerner.evaluate_all(
+        "(stjerner) => stjerner.map((stjerne) => {"
+        "const stil = getComputedStyle(stjerne); return [stil.fill, stil.stroke];"
+        "})"
+    )
+    fyll, strek = stiler[0]
+    assert fyll == strek and fyll != "none"
+    assert stiler[:4] == [[fyll, strek]] * 4
+    assert stiler[4][0] == "none"
+    assert stiler[4][1] != strek
+    expect(page.get_by_text("Godt samarbeid om skriveren.", exact=True)).to_be_visible()
+    expect(page.get_by_role("link", name="Jonas Dahl", exact=True)).to_be_visible()
 
 
 def test_axe_og_rulling_fanger_bevisst_brudd(page: Page) -> None:

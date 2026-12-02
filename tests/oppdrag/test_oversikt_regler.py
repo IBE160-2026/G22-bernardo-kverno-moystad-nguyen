@@ -10,7 +10,7 @@ import dataclasses
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import event, select
 
 from app.core.domene import Erfaring
 from app.core.feil import Konflikt
@@ -143,21 +143,38 @@ def test_oppdragkort_har_ingen_personfelt() -> None:
 # ---------- erfaring (FR-21, AR-13) ----------
 
 
-def test_erfaring(db, lag_bruker, lag_oppdrag) -> None:
-    """FR-21: utførte oppdrag der brukeren var valgt hjelper, per kategori, i rekkefølgen i KATEGORIER."""
+def test_erfaring(db, lag_bruker, lag_oppdrag, lag_tilbakemelding) -> None:
+    """FR-21, AR-13: kategoritall og alle mottatte vurderinger, i én batchet spørring."""
     amir, nora, jonas = lag_bruker(), lag_bruker(), lag_bruker()
-    lag_oppdrag(status="utfort", valgt_hjelper_id=amir.id, kategori="hage")
+    hage = lag_oppdrag(oppdragsgiver=nora, status="utfort", valgt_hjelper_id=amir.id, kategori="hage")
     lag_oppdrag(status="utfort", valgt_hjelper_id=amir.id, kategori="snomaking")
     lag_oppdrag(status="utfort", valgt_hjelper_id=amir.id, kategori="hage")
     lag_oppdrag(status="hjelper_valgt", valgt_hjelper_id=amir.id, kategori="annet")  # ikke utført
     lag_oppdrag(status="avbrutt", valgt_hjelper_id=amir.id, kategori="annet")  # avbrutt
     lag_oppdrag(status="utfort", valgt_hjelper_id=nora.id, kategori="dyrepass")
-    lag_oppdrag(oppdragsgiver=jonas, status="utfort", valgt_hjelper_id=nora.id)  # Jonas som eier teller ikke
-    resultat = erfaring(db, [amir.id, nora.id, jonas.id, amir.id])
+    sno = lag_oppdrag(oppdragsgiver=jonas, status="utfort", valgt_hjelper_id=nora.id)
+    lag_tilbakemelding(hage.id, nora.id, amir.id, vurdering=5)
+    lag_tilbakemelding(hage.id, amir.id, nora.id, vurdering=2)
+    lag_tilbakemelding(sno.id, jonas.id, nora.id, vurdering=5)
+    lag_tilbakemelding(sno.id, nora.id, jonas.id, vurdering=3)
+
+    sporringer = []
+
+    def registrer_sporring(_conn, _cursor, statement, _params, _context, _executemany):
+        sporringer.append(statement)
+
+    brukere = [amir.id, nora.id, jonas.id, amir.id]
+    tilkobling = db.connection()
+    event.listen(tilkobling, "before_cursor_execute", registrer_sporring)
+    try:
+        resultat = erfaring(db, brukere)
+    finally:
+        event.remove(tilkobling, "before_cursor_execute", registrer_sporring)
+    assert len(sporringer) == 1
     assert resultat == {
-        amir.id: Erfaring(3, (("snomaking", 1), ("hage", 2)), None, 0),
-        nora.id: Erfaring(2, (("snomaking", 1), ("dyrepass", 1)), None, 0),
-        jonas.id: Erfaring(0, (), None, 0),
+        amir.id: Erfaring(3, (("snomaking", 1), ("hage", 2)), 5.0, 1),
+        nora.id: Erfaring(2, (("snomaking", 1), ("dyrepass", 1)), 3.5, 2),
+        jonas.id: Erfaring(0, (), 3.0, 1),
     }
 
 

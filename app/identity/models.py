@@ -1,7 +1,7 @@
 """Tabellene `bruker`, `sesjon` og `innloggingsforsok`, eid av identity (AD-1, AD-4, AD-8, NFR-9).
 
-`bruker` har bare navn, e-post, passord-hash, telefon, postnummer, fødselsdato
-og tidspunkter, aldri adresse (NFR-9). Personfeltene kan være NULL, fordi en
+`bruker` har navn, e-post, passord-hash, telefon, postnummer, fødselsdato,
+«om meg» og tidspunkter, aldri adresse (NFR-9). Personfeltene kan være NULL, fordi en
 slettet bruker blir en gravstein med samme id (AD-8).
 
 `innloggingsforsok` har ett mislykket forsøk per rad, knyttet til normalisert
@@ -30,6 +30,7 @@ class Bruker(Base):
     telefon: Mapped[str | None] = mapped_column(String(8))
     postnummer: Mapped[str | None] = mapped_column(String(4), ForeignKey("postnummer.nummer"))
     fodselsdato: Mapped[date | None] = mapped_column(Date)
+    om_meg: Mapped[str | None] = mapped_column(String(500))
     opprettet: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
     slettet_tidspunkt: Mapped[datetime | None] = mapped_column(UtcDateTime)
 

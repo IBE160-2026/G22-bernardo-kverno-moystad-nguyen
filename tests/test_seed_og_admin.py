@@ -16,6 +16,7 @@ from app.core.postnummer import finnes
 from app.identity.models import Bruker, Innloggingsforsok, Sesjon
 from app.identity.service import logg_inn, sjekk_passord
 from app.oppdrag.models import Interesse, Oppdrag, Oppdragsbilde, TidligereHjelper, Tilbakemelding
+from app.oppdrag.service import erfaring
 
 from .conftest import ROT, STANDARD_PASSORD
 
@@ -75,7 +76,7 @@ def test_eksempeloppdragene_oppfyller_nfr2() -> None:
     eksempler = seed.EKSEMPELOPPDRAG
     assert 10 <= len(eksempler) <= 15
     assert {e.eier for e in eksempler} == EIERE
-    apne_fram_i_tid = [e for e in eksempler if not e.avbrutt and e.dager > 0]
+    apne_fram_i_tid = [e for e in eksempler if not e.avbrutt and not e.valgt and e.dager > 0]
     assert {e.kategori for e in apne_fram_i_tid} == KATEGORIKODER
     assert any(e.dager < 0 and not e.avbrutt for e in eksempler)  # utgått (FR-8)
     assert any(e.avbrutt for e in eksempler)
@@ -83,6 +84,50 @@ def test_eksempeloppdragene_oppfyller_nfr2() -> None:
     assert all(9 <= e.klokka <= 18 for e in eksempler)
     assert all(finnes(e.postnummer) for e in eksempler)
     assert len({e.tittel for e in eksempler}) == len(eksempler)
+
+
+def test_lastede_eksempeldata_oppfyller_nfr2(db, sett_na) -> None:
+    """NFR-2, FR-21: lastede eksempeldata dekker oppdrags- og profiltilstandene."""
+    sett_na(T0)
+    seed.last_eksempeldata(db)
+    brukere = {b.epost: b for b in db.scalars(select(Bruker))}
+    assert len(brukere) >= 6
+    assert 2 <= len({b.postnummer for b in brukere.values()}) <= 3
+
+    oppdrag = db.scalars(select(Oppdrag)).all()
+    assert 10 <= len(oppdrag) <= 15
+    apne = [o for o in oppdrag if o.status == "apen" and o.tidspunkt > T0]
+    assert {o.kategori for o in apne} == KATEGORIKODER
+    flere_interesserte = set(db.scalars(
+        select(Interesse.oppdrag_id).group_by(Interesse.oppdrag_id).having(func.count() > 1)
+    ))
+    assert any(o.id in flere_interesserte for o in apne)
+    valgte = [o for o in oppdrag if o.status == "hjelper_valgt" and o.valgt_hjelper_id is not None]
+    assert any(o.tidspunkt > T0 for o in valgte)
+    assert any(o.tidspunkt < T0 for o in valgte)
+    utforte = [o for o in oppdrag if o.status == "utfort" and o.valgt_hjelper_id is not None]
+    givere_per_oppdrag: dict[int, set[int]] = {}
+    for oppdrag_id, giver_id in db.execute(select(Tilbakemelding.oppdrag_id, Tilbakemelding.giver_id)):
+        givere_per_oppdrag.setdefault(oppdrag_id, set()).add(giver_id)
+    assert any(
+        givere_per_oppdrag.get(o.id) == {o.oppdragsgiver_id, o.valgt_hjelper_id} for o in utforte
+    )
+    assert any(o.id not in givere_per_oppdrag for o in utforte)
+    assert any(o.status == "avbrutt" for o in oppdrag)
+    assert any(o.status == "apen" and o.tidspunkt < T0 for o in oppdrag)
+
+    resultat = erfaring(db, (b.id for b in brukere.values()))
+    nora = resultat[brukere["nora@eksempel.no"].id]
+    assert (nora.fullforte, nora.per_kategori, nora.snitt, nora.antall_vurderinger) == (
+        1, (("annet", 1),), 5.0, 1,
+    )
+    kari = resultat[brukere["kari@eksempel.no"].id]
+    assert (kari.fullforte, kari.snitt, kari.antall_vurderinger) == (0, 4.0, 1)
+    jonas = resultat[brukere["jonas@eksempel.no"].id]
+    assert (jonas.fullforte, jonas.snitt, jonas.antall_vurderinger) == (1, None, 0)
+    for epost in ("ola@eksempel.no", "amir@eksempel.no"):
+        tom = resultat[brukere[epost].id]
+        assert (tom.fullforte, tom.snitt, tom.antall_vurderinger) == (0, None, 0)
 
 
 def test_eksempeloppdragene_i_databasen(db, sett_na) -> None:

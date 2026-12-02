@@ -11,6 +11,8 @@ from fastapi.testclient import TestClient
 
 from app.core import klokke
 from app.core.sesjon import alle_ruter
+from app.oppdrag.models import Tilbakemelding
+from app.profil import service as profil_service
 
 
 @pytest.fixture
@@ -46,6 +48,7 @@ def test_min_profil(klient: TestClient, kari, logg_inn_som) -> None:
     skjema = re.search(r'<form[^>]*action="/logg-ut"[^>]*>(.*?)</form>', svar.text, re.S)
     assert skjema and 'method="post"' in skjema.group(0)
     assert 'name="csrf_token"' in skjema.group(1)
+    assert '<button class="knapp knapp--sekundar" type="button" disabled>Rediger profil</button>' in skjema.group(1)
     assert '<button class="knapp knapp--sekundar" type="submit">Logg ut</button>' in skjema.group(1)
 
 
@@ -59,6 +62,94 @@ def test_andres_profil(klient: TestClient, kari, amir, logg_inn_som) -> None:
     assert "<span>0572 Oslo</span>" in svar.text
     assert "aria-current" not in svar.text
     assert "Logg ut" not in svar.text
+    assert "Rediger profil" not in svar.text
+    assert "Ingen vurderinger ennå" in svar.text
+    assert "Ingen fullførte oppdrag ennå" in svar.text
+    assert "Om meg" not in svar.text
+    assert "Fullførte oppdrag og tilbakemeldinger er registrert av brukere i Nabolagshelten og er ikke verifisert." in svar.text
+
+
+def test_profil_med_tilbakemeldinger(klient, kari, amir, db, lag_bruker, lag_oppdrag,
+                                    lag_tilbakemelding, logg_inn_som) -> None:
+    """FR-21, AR-24: begge roller, stabil rekkefølge, giverlenke, dato og trygg fritekst."""
+    amir.om_meg = "<i>Om Amir</i>"
+    db.commit()
+    slettet = lag_bruker(navn="Tidligere giver", slettet_tidspunkt=klokke.na())
+    nyere = datetime(2026, 11, 13, 23, 30, tzinfo=timezone.utc)
+    eldre = nyere - timedelta(days=1)
+    oppdrag = lag_oppdrag(oppdragsgiver=kari, status="utfort", valgt_hjelper_id=amir.id)
+    lag_tilbakemelding(oppdrag.id, kari.id, amir.id, vurdering=4,
+                       kommentar="<b>Eldste</b>", opprettet=eldre)
+    oppdrag = lag_oppdrag(oppdragsgiver=amir, status="utfort", valgt_hjelper_id=kari.id)
+    lag_tilbakemelding(oppdrag.id, kari.id, amir.id, vurdering=5,
+                       kommentar="Ved samme tidspunkt, først lagret", opprettet=nyere)
+    oppdrag = lag_oppdrag(oppdragsgiver=slettet, status="utfort", valgt_hjelper_id=amir.id,
+                          kategori="hage")
+    lag_tilbakemelding(oppdrag.id, slettet.id, amir.id, vurdering=5,
+                       kommentar="Ved samme tidspunkt, sist lagret", opprettet=nyere)
+    logg_inn_som(klient, kari)
+    svar = klient.get(f"/profil/{amir.id}")
+    assert svar.status_code == 200
+    html = svar.text
+    assert "&lt;i&gt;Om Amir&lt;/i&gt;" in html
+    assert "<i>Om Amir</i>" not in html
+    assert "2 fullførte oppdrag" in html
+    assert "Snømåking <span>(1)</span>" in html
+    assert "Hage <span>(1)</span>" in html
+    assert "4,7 av 5, 3 vurderinger" in html
+    assert "4 av 5 stjerner" in html
+    assert html.index("sist lagret") < html.index("først lagret") < html.index("&lt;b&gt;Eldste&lt;/b&gt;")
+    assert "<b>Eldste</b>" not in html
+    assert f'<a href="/profil/{kari.id}">Kari Nordmann</a>' in html
+    assert f'href="/profil/{slettet.id}"' not in html
+    assert "Fra Slettet bruker" in html
+    assert "Tidligere giver" not in html
+    assert re.search(r"14\. nov\.(?: 2026)? · Amir Haddad var hjelper", html)
+    assert re.search(r"14\. nov\.(?: 2026)? · Amir Haddad var oppdragsgiver", html)
+
+
+@pytest.mark.parametrize(("firere", "femmere", "snitt", "fylte"), [
+    (3, 2, "4,4", 4), (1, 9, "4,9", 5), (1, 1, "4,5", 5),
+])
+def test_snitt_og_fylte_stjerner(klient, kari, amir, lag_oppdrag, lag_tilbakemelding,
+                                logg_inn_som, firere, femmere, snitt, fylte) -> None:
+    for vurdering in [4] * firere + [5] * femmere:
+        oppdrag = lag_oppdrag(oppdragsgiver=kari, status="utfort", valgt_hjelper_id=amir.id)
+        lag_tilbakemelding(oppdrag.id, kari.id, amir.id, vurdering=vurdering)
+    logg_inn_som(klient, kari)
+    svar = klient.get(f"/profil/{amir.id}")
+    assert svar.status_code == 200
+    stjerner = re.search(r'<span class="profilstjerner" aria-hidden="true">(.*?)</span>', svar.text, re.S)
+    assert stjerner and stjerner.group(1).count('<svg class="stjerne') == 5
+    assert stjerner.group(1).count('stjerne--fylt') == fylte
+    assert f"{snitt} av 5, {firere + femmere} vurderinger" in svar.text
+
+
+def test_profilsnitt_og_liste_bruker_samme_rader(
+    klient, kari, amir, lag_oppdrag, lag_tilbakemelding, logg_inn_som, monkeypatch,
+) -> None:
+    """FR-21: snittet følger listen når en ny vurdering blir synlig etter aggregeringen."""
+    forste = lag_oppdrag(oppdragsgiver=kari, status="utfort", valgt_hjelper_id=amir.id)
+    andre = lag_oppdrag(oppdragsgiver=kari, status="utfort", valgt_hjelper_id=amir.id)
+    lag_tilbakemelding(forste.id, kari.id, amir.id, vurdering=2)
+    opprinnelig_erfaring = profil_service.erfaring
+
+    def erfaring_med_ny_vurdering(db, bruker_ids):
+        resultat = opprinnelig_erfaring(db, bruker_ids)
+        assert resultat[amir.id].antall_vurderinger == 1
+        db.add(Tilbakemelding(
+            oppdrag_id=andre.id, giver_id=kari.id, mottaker_id=amir.id,
+            vurdering=5, kommentar="Ny vurdering fra Kari.", opprettet=klokke.na(),
+        ))
+        db.flush()
+        return resultat
+
+    monkeypatch.setattr(profil_service, "erfaring", erfaring_med_ny_vurdering)
+    logg_inn_som(klient, kari)
+    svar = klient.get(f"/profil/{amir.id}")
+    assert svar.status_code == 200
+    assert "Ny vurdering fra Kari." in svar.text
+    assert "3,5 av 5, 2 vurderinger" in svar.text
 
 
 def test_egen_id_sendes_til_min_profil(klient: TestClient, kari, logg_inn_som) -> None:
@@ -125,7 +216,8 @@ def personopplysninger(*brukere) -> list[str]:
 
 
 def test_ar24_ingen_get_rute_viser_telefon_epost_eller_fodselsdato(
-    app: FastAPI, klient: TestClient, kari, amir, logg_inn_som, lag_oppdrag, lag_bilde, lag_interesse
+    app: FastAPI, klient: TestClient, kari, amir, logg_inn_som, lag_oppdrag, lag_bilde,
+    lag_interesse, lag_tilbakemelding,
 ) -> None:
     """AR-24, AD-16: alle GET-ruter rendret for innlogget bruker, også `/profil/{annen id}`
     og detaljene for et oppdrag Amir har lagt ut (story 2.1). Redigering og bekreftelsessiden
@@ -148,6 +240,9 @@ def test_ar24_ingen_get_rute_viser_telefon_epost_eller_fodselsdato(
     amirs_med_kari = lag_oppdrag(oppdragsgiver=amir, status="hjelper_valgt", valgt_hjelper_id=kari.id)
     karis_passert = lag_oppdrag(oppdragsgiver=kari, status="hjelper_valgt", valgt_hjelper_id=amir.id,
                                 tidspunkt=klokke.na() - timedelta(hours=1))
+    karis_utforte = lag_oppdrag(oppdragsgiver=kari, status="utfort", valgt_hjelper_id=amir.id,
+                               tidspunkt=klokke.na() - timedelta(hours=1))
+    lag_tilbakemelding(karis_utforte.id, kari.id, amir.id, kommentar="Takk for hjelpen.")
     id_for_rute = {
         "oppdrag.utfort": karis_passert.id,
         "oppdrag.fjern_hjelper": karis_med_amir.id,
@@ -170,6 +265,9 @@ def test_ar24_ingen_get_rute_viser_telefon_epost_eller_fodselsdato(
         sti += sporring_for_rute.get(rute.name, "")
         svar = klient.get(sti)
         assert svar.status_code == 200, (sti, svar.status_code)
+        if rute.name == "profil.vis":
+            assert "Takk for hjelpen." in svar.text
+            assert f'<a href="/profil/{kari.id}">Kari Nordmann</a>' in svar.text
         for verdi in personopplysninger(kari, amir):
             assert verdi not in svar.text, (sti, verdi)
         sider += 1

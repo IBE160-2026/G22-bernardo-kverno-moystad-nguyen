@@ -1,8 +1,4 @@
-"""Profilsidene: egen profil og andres profil (FR-21 grunnversjon, AD-16, AR-24).
-
-Malene får bare `OffentligBruker`, aldri ORM-objektet, så telefon, e-post og
-fødselsdato aldri havner i HTML. Erfaring og tilbakemeldinger kommer i story 4.3.
-"""
+"""Egen profil og andres profil (FR-21, AD-16, AR-24)."""
 
 from __future__ import annotations
 
@@ -16,7 +12,7 @@ from app.core.db import hent_db
 from app.core.feil import FinnesIkke
 from app.core.render import render
 from app.core.sesjon import Innlogget, innlogget_bruker
-from app.identity.service import hent_offentlig_bruker
+from app.profil.service import hent_profil
 
 router = APIRouter()
 
@@ -29,11 +25,10 @@ def min_profil(
     innlogget: Innlogget = Depends(innlogget_bruker),
     db: Session = Depends(hent_db),
 ) -> HTMLResponse:
-    """Egen profil: navn, postnummer med poststed og «Logg ut» (FR-21, FR-2)."""
-    bruker = hent_offentlig_bruker(db, innlogget.bruker_id)
-    if bruker is None:
+    profil = hent_profil(db, innlogget.bruker_id, egen=True)
+    if profil is None:
         raise FinnesIkke
-    return render(request, "profil/min.html", tittel="Min profil", aktiv_meny="profil", bruker=bruker)
+    return render(request, "profil/vis.html", tittel="Min profil", aktiv_meny="profil", profil=profil)
 
 
 @router.get("/profil/{bruker_id:int}", name="profil.vis", response_class=HTMLResponse)
@@ -43,18 +38,18 @@ def vis_profil(
     innlogget: Innlogget = Depends(innlogget_bruker),
     db: Session = Depends(hent_db),
 ) -> Response:
-    """Andres profil: navn og postnummer med poststed (FR-21). Ukjent eller slettet id gir 404."""
+    """Ukjent eller slettet id gir 404."""
     if not 1 <= bruker_id <= MAKS_ID:
         raise FinnesIkke  # før databasekallet, så store tall ikke gir OverflowError
     if bruker_id == innlogget.bruker_id:
         return RedirectResponse(request.app.url_path_for("profil.min"), status_code=303)
-    bruker = hent_offentlig_bruker(db, bruker_id)
-    if bruker is None or bruker.slettet:
+    profil = hent_profil(db, bruker_id)
+    if profil is None:
         raise FinnesIkke
     return render(
         request,
         "profil/vis.html",
-        tittel=f"{bruker.visningsnavn} – profil",
+        tittel=f"{profil.opplysninger.bruker.visningsnavn} – profil",
         aktiv_meny=None,
-        bruker=bruker,
+        profil=profil,
     )
