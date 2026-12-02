@@ -60,3 +60,27 @@ Start CI på PR #22. Flett etter grønn CI og fullfør statusføringen for story
 ### Åpne punkter
 
 Ingen nye produktpunkter.
+
+## 2026-12-02 kl. 19:04 — Heidi
+
+### Oppgave
+
+Bruke `bmad-help` til å finne neste steg, og så rydde opp: få 4.2 ut i produksjon, få CI til å kjøre på PR #22, flette når den er grønn og sette 4.2 og 4.3 til `done`. Underveis ba Heidi om en egen worktree for story 4.4.
+
+### Plan
+
+- Kartla tilstanden med `bmad-help`. Deploy på `main` etter 4.2 (run 46931407081) feilet fordi gitleaks-bildet ikke kunne hentes fra ghcr.io (nettverks-EOF), og PR #22 hadde ingen CI-kjøring.
+- Startet Deploy på nytt og lukket og gjenåpnet PR #22. Årsaken viste seg å være et stort avbrudd i GitHub Actions og webhooks («major outage» på githubstatus.com).
+- Satte 4.3 til `done` i sprintstatus. 4.2 sto allerede som `done` i både sprintstatus og spesifikasjon på grenen.
+
+### Resultat
+
+- `447a7f8`: sprintstatus for 4.3 satt til `done`.
+- CI for PR #22 (run 46934743957 på `49bc4d4`) var grønn i alle fire jobbene. Resten av commitene fram til `447a7f8` endret bare logg- og statusfiler i `.logs/` og `_bmad-output/`, og ingen tester leser dem.
+- PR #22 er flettet til `main` som `46ce2dd`, med vanlig merge-commit. Grenen er beholdt fordi 4.4 bygger på den.
+- Deploy 46935177100 var grønn: CI, migrering (0007 og 0008), deploy og røyktest. 4.2 og 4.3 er i produksjon. Den gamle omkjøringen 46931407081 ble erstattet i samme concurrency-gruppe.
+- Worktreen `../g22-4-4` er laget på grenen `story/4-4-redigere-egen-profil` fra `447a7f8`. `.env.local` og BMad-filene `config.user.toml` er kopiert inn, og `uv sync` er kjørt. Den lokale databasen er ikke kopiert.
+
+### Åpne punkter
+
+Ingen nye produktpunkter. Før PR for 4.4 må grenen rebases på `origin/main`.
