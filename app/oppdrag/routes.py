@@ -23,7 +23,9 @@ redigering, avbrudd, interesse, valg av hjelper og å fjerne hjelper eller trekk
   interessen meldt før en vesentlig endring, står merket «Oppdraget er endret etter
   at du meldte interesse» mellom teksten og knappen (story 3.2, FR-6).
   Oppdragsgiveren ser i stedet lista over interesserte fra `interesserte` når status
-  er Åpen, også etter tidspunktet, eller tomtilstanden (story 3.2, FR-14). Hver rad har
+  er Åpen, også etter tidspunktet, eller tomtilstanden (story 3.2, FR-14). Merket «Velg
+  hjelper» står rett under overskriften «N har meldt interesse», og de andre merkene fra
+  `merker_lagt_ut` der de stod i 2.5 (story 3.5, FR-18). Hver rad har
   «Velg {navn}» (`kan_velge`) før tidspunktet, og etter tidspunktet står «Velg et nytt
   tidspunkt for å kunne velge hjelper.» én gang under overskriften (story 3.3, FR-15). Ved
   Hjelper valgt og Utført viser detaljene telefonboksen fra `telefon_for_motpart` for de
@@ -42,10 +44,12 @@ redigering, avbrudd, interesse, valg av hjelper og å fjerne hjelper eller trekk
   URL-en. Et ugyldig postnummer gir 200 med feilen ved feltet, og lista står
   uendret.
 - GET `/mine-oppdrag` har fanene «Oppdrag jeg har lagt ut» og «Oppdrag jeg hjelper
-  med» med antall (`?fane=lagt-ut|hjelper`, alt annet gir «lagt ut», story 3.1,
-  UX-DR23). «Lagt ut» viser lenkerader med statusmerke, handlingsmerker og
-  tidspunkt, sortert etter tidspunkt, og linja «N oppdrag trenger at du gjør
-  noe.» med tallet fra menyen (FR-8, FR-18, UX-DR9, UX-DR26). Åpne oppdrag har linja
+  med» med antall (`?fane=lagt-ut|hjelper`, story 3.1, UX-DR23). Uten gyldig `fane` åpnes
+  fanen med «Trenger handling», «lagt ut» når begge har det (`standardfane`, story 3.5).
+  Begge fanene viser radene i gruppene «Trenger handling», «Pågår» og «Ferdige» som `h2`
+  med lister (`sorter_i_grupper`, FR-18, story 3.5), og linja «N oppdrag trenger at du gjør
+  noe.» med tallet fra menyen (FR-8, FR-18, UX-DR9, UX-DR26). «Lagt ut» viser lenkerader
+  med statusmerke, handlingsmerker og tidspunkt. Åpne oppdrag har linja
   «N har meldt interesse» eller «Ingen har meldt interesse ennå» (story 3.2). Rader med merket
   «Tidspunktet er passert» har snarveiene «Endre tidspunkt» og «Avbryt oppdrag»
   under en skillelinje (story 2.5). «Hjelper med» viser én situasjon per oppdrag.
@@ -110,12 +114,15 @@ from app.oppdrag.bilde import miniatyr_data_url, til_beholdt
 from app.oppdrag.service import (
     AVBRYTBAR,
     ENDRET_ETTER_INTERESSE,
+    FANE_HJELPER,
+    FANE_LAGT_UT,
     INGEN_BILDEVALG,
     KONFLIKT,
     REDIGERBAR,
     SKRIV_BESKRIVELSE,
     SKRIV_TITTEL,
     TIDSPUNKTET_ER_PASSERT,
+    VELG_HJELPER,
     VELG_KATEGORI,
     Bildevalg,
     OppdragVisning,
@@ -132,6 +139,7 @@ from app.oppdrag.service import (
     har_interesse,
     hent_for_visning,
     hjelper_med,
+    hjelperen_trakk_seg,
     interessen_er_endret,
     interesserte,
     interessevalg,
@@ -140,9 +148,12 @@ from app.oppdrag.service import (
     meld_interesse,
     merker_lagt_ut,
     ny_skjema_id,
+    nyeste_arsak,
     opprett_oppdrag,
     rediger_oppdrag,
     skjemaverdier_for,
+    sorter_i_grupper,
+    standardfane,
     telefon_for_motpart,
     tolk_bildevalg,
     trekk_interesse,
@@ -274,8 +285,6 @@ def oversikt(
 
 
 # Fanene i «Mine oppdrag» (EXPERIENCE.md § tabs, UX-DR23). Nøkkelen er verdien av `?fane=`.
-FANE_LAGT_UT = "lagt-ut"
-FANE_HJELPER = "hjelper"
 FANENAVN = {FANE_LAGT_UT: "Oppdrag jeg har lagt ut", FANE_HJELPER: "Oppdrag jeg hjelper med"}
 
 
@@ -287,21 +296,21 @@ def mine_oppdrag(
 ) -> HTMLResponse:
     """«Mine oppdrag» med fanene «Oppdrag jeg har lagt ut» og «Oppdrag jeg hjelper med» (FR-18, UX-DR23).
 
-    `fane` er `lagt-ut` eller `hjelper`. Alt annet, også ingen verdi, gir «lagt ut»,
-    fordi hjelper-fanen ikke har merker før 3.2, og 3.5 kobler standardfanen til
-    merkene. Fanene er lenker med egen adresse, og begge viser antallet. Den aktive
-    fanen har `aria-current="page"`, så menyvalget har `"true"` (`underside=True`).
+    `fane` er `lagt-ut` eller `hjelper`, og velger alltid fanen. Alt annet, også ingen verdi,
+    gir `standardfane`: fanen med «Trenger handling», «lagt ut» når begge har det, og ellers
+    «lagt ut» (story 3.5). Fanene er lenker med egen adresse, og begge viser antallet. Den
+    aktive fanen har `aria-current="page"`, så menyvalget har `"true"` (`underside=True`).
     `<title>` følger fanen (EXPERIENCE.md § Sidetitler).
 
-    «Lagt ut»: merkene kommer fra `lagt_ut_av` (AD-3). Linja «N oppdrag trenger at du
-    gjør noe.» bruker `meny_antall`, så linja og menyen viser samme tall. Rader med
-    merket «Tidspunktet er passert» får snarveiene og en dialog hver (2.5).
-    «Hjelper med»: radene fra `hjelper_med`, med situasjonen fra `situasjon_hjelper`.
-    Gruppene og de andre merkene kommer i 3.5.
+    Begge fanene viser radene i gruppene fra `sorter_i_grupper` («Trenger handling», «Pågår»,
+    «Ferdige», uten tomme), med merkene fra `lagt_ut_av` og `hjelper_med` (AD-3). Linja «N
+    oppdrag trenger at du gjør noe.» bruker `meny_antall`, så linja og menyen viser samme tall.
+    Rader med merket «Tidspunktet er passert» får snarveiene og en dialog hver (2.5).
     """
-    fane = FANE_HJELPER if request.query_params.get("fane") == FANE_HJELPER else FANE_LAGT_UT
     lagt_ut = lagt_ut_av(db, innlogget.bruker_id)
     hjelper = hjelper_med(db, innlogget.bruker_id)
+    valgt = request.query_params.get("fane")
+    fane = valgt if valgt in FANENAVN else standardfane(lagt_ut, hjelper)
     return render(
         request,
         "oppdrag/mine.html",
@@ -313,8 +322,7 @@ def mine_oppdrag(
             (FANE_LAGT_UT, FANENAVN[FANE_LAGT_UT], len(lagt_ut)),
             (FANE_HJELPER, FANENAVN[FANE_HJELPER], len(hjelper)),
         ],
-        oppdrag=lagt_ut,
-        hjelper_rader=hjelper,
+        grupper=sorter_i_grupper(lagt_ut if fane == FANE_LAGT_UT else hjelper),
         # Rader med dette merket får snarveiene «Endre tidspunkt» og «Avbryt oppdrag» (FR-8).
         passert_merke=TIDSPUNKTET_ER_PASSERT,
     )
@@ -548,6 +556,15 @@ _SKJEMASTIER = re.compile(
 )
 
 
+def _mine_lagt_ut(request: Request) -> str:
+    """«Oppdrag jeg har lagt ut» med fanen i adressen (story 3.5).
+
+    Uten `?fane=` velger `standardfane` fanen, og en eier som nettopp har tatt bort det siste
+    merket i «lagt ut», ville ellers havnet i hjelper-fanen, borte fra raden og kvitteringen.
+    """
+    return f"{request.app.url_path_for('oppdrag.mine')}?fane={FANE_LAGT_UT}"
+
+
 def _tilbake_fra_detaljer(request: Request, id: int, *, er_eier: bool = False) -> str:
     """`tilbake_url`, men aldri tilbake til et skjema, en bekreftelse eller detaljene selv.
 
@@ -557,7 +574,8 @@ def _tilbake_fra_detaljer(request: Request, id: int, *, er_eier: bool = False) -
     og POST-stiene `/oppdrag/7/interesse` og `/oppdrag/7/trekk-interesse` (nytt forsøk
     etter 422, innlogging på 401-siden), regnes som siden selv, og da faller «Tilbake» tilbake til oversikten, eller til
     «Mine oppdrag» på eget oppdrag. Det samme gjelder når `tilbake_url` faller
-    tilbake til `/` på eget oppdrag (avbrudd eller `Konflikt` fra dialogen).
+    tilbake til `/` på eget oppdrag (avbrudd eller `Konflikt` fra dialogen). På eget oppdrag
+    er målet fanen «Oppdrag jeg har lagt ut» (`_mine_lagt_ut`, story 3.5).
     """
     url = tilbake_url(request)
     sti = urlsplit(url).path
@@ -566,9 +584,9 @@ def _tilbake_fra_detaljer(request: Request, id: int, *, er_eier: bool = False) -
     if sti in (detaljer, f"{detaljer}/interesse", f"{detaljer}/trekk-interesse"):
         url = "/"
     elif _SKJEMASTIER.fullmatch(sti):
-        return str(request.app.url_path_for("oppdrag.mine"))
+        return _mine_lagt_ut(request) if er_eier else str(request.app.url_path_for("oppdrag.mine"))
     if er_eier and url == "/":
-        return str(request.app.url_path_for("oppdrag.mine"))
+        return _mine_lagt_ut(request)
     return url
 
 
@@ -643,6 +661,19 @@ def _vis_detaljer(
     )
     interessen_endret = valg == "meldt" and interessen_er_endret(db, oppdrag.id, innlogget.bruker_id)
     passert = bool(utgatt(oppdrag.tidspunkt, na=na))
+    # Merkene til eieren fra `merker_lagt_ut`, som i «Mine oppdrag» (FR-18, AD-3). «Velg hjelper»
+    # står under «N har meldt interesse», de andre der eierens merker står (story 2.5, 3.5).
+    eier_merker: tuple[str, ...] = ()
+    if oppdrag.er_eier:
+        eier_merker = merker_lagt_ut(
+            oppdrag.status,
+            oppdrag.tidspunkt,
+            na=na,
+            antall_interesserte=len(interesserte_ or ()),
+            # `status == "apen"` først bare for å spare spørringen; regelen er `hjelperen_trakk_seg`.
+            hjelperen_trakk_seg=oppdrag.status == "apen"
+            and hjelperen_trakk_seg(oppdrag.status, nyeste_arsak(db, oppdrag.id)),
+        )
     return render(
         request,
         "oppdrag/detaljer.html",
@@ -668,7 +699,8 @@ def _vis_detaljer(
         valgt_hjelper=valgt_hjelper,
         kan_trekke_seg=kan_trekke_seg_,
         forklaring_hjelperen_gar=FORKLARING_HJELPEREN_GAR,
-        merker=merker_lagt_ut(oppdrag.status, oppdrag.tidspunkt, na=na) if oppdrag.er_eier else (),
+        merker=tuple(merke for merke in eier_merker if merke != VELG_HJELPER),
+        velg_hjelper_merke=VELG_HJELPER if VELG_HJELPER in eier_merker else None,
         interessevalg=valg,
         interessen_endret=interessen_endret,
         endret_merke=ENDRET_ETTER_INTERESSE,
@@ -1071,11 +1103,7 @@ def avbryt(
     _sjekk_id(id)
     oppdrag = hent_eget_oppdrag(db, id, innlogget.bruker_id, statuser=AVBRYTBAR)
     fra = _fra(request.query_params.get("fra"))
-    behold = (
-        request.app.url_path_for("oppdrag.mine")
-        if fra
-        else request.app.url_path_for("oppdrag.detaljer", id=id)
-    )
+    behold = _mine_lagt_ut(request) if fra else request.app.url_path_for("oppdrag.detaljer", id=id)
     return render(
         request,
         "oppdrag/avbryt.html",
@@ -1106,11 +1134,7 @@ def send_avbryt(
     fra = _fra(request.state.skjema.get("fra"))
     with db.begin():
         avbryt_oppdrag(db, id, oppdragsgiver_id=innlogget.bruker_id)
-    til = (
-        request.app.url_path_for("oppdrag.mine")
-        if fra
-        else request.app.url_path_for("oppdrag.detaljer", id=id)
-    )
-    svar = RedirectResponse(til, status_code=303)
+    til = _mine_lagt_ut(request) if fra else request.app.url_path_for("oppdrag.detaljer", id=id)
+    svar = RedirectResponse(str(til), status_code=303)
     sett_kvittering(request, svar, "oppdrag_avbrutt")
     return svar

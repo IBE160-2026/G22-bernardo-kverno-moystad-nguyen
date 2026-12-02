@@ -570,7 +570,7 @@ def test_invariant_2_5_konflikt_og_avbrudd_via_401(
     side = send_multipart(klient, f"/oppdrag/{annet.id}/avbryt", {"csrf_token": utlopt["csrf"], "fra": "mine"})
     svar = logg_inn_pa_401(klient, side.text, KARI_EPOST, STANDARD_PASSORD)
     assert svar.status_code == 303
-    assert svar.headers["location"] == "/mine-oppdrag"
+    assert svar.headers["location"] == "/mine-oppdrag?fane=lagt-ut"
     assert "Oppdraget er avbrutt." in klient.get("/mine-oppdrag").text
     db.expire_all()
     assert db.get(Oppdrag, annet.id).status == "avbrutt"

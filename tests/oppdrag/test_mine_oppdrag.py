@@ -3,7 +3,9 @@
 FR-8, FR-9, FR-18, NFR-2, NFR-11, NFR-12, AD-1, AD-3, AD-16, UX-DR3, UX-DR9, UX-DR10,
 UX-DR21, UX-DR26. Klokka står fast på tirsdag 24.11.2026 kl. 13:00 norsk tid, og
 databasen har testbrukerne og eksempeloppdragene fra seed. Kari har seks oppdrag, og
-ett av dem («Bære ved opp til tredje etasje») er utgått. Ola har ingen.
+ett av dem («Bære ved opp til tredje etasje») er utgått. Ola har ingen. Fra story 3.5 står radene i
+gruppene, og menytallet teller begge fanene: Kari 3 (to «Velg hjelper» og «Tidspunktet er
+passert»), Ola 1 og Nora 1 (test_trenger_handling.py har resten av matrisen i spec 3.5).
 
 Tallet i menyen testes med en spion gitt til `lag_app(menykrok=…)`: den kalles bare når
 noen er innlogget, med forespørselens sesjon, og aldri fra feilsiden.
@@ -32,15 +34,16 @@ from .test_legge_ut import send
 T0 = datetime(2026, 11, 24, 12, 0, tzinfo=timezone.utc)
 
 KARIS_SEKS = [
-    # (tittel, status, merker, tidspunkt) i rekkefølgen etter tidspunkt
-    ("Bytte lyspære i taket", "Utført", [], "Torsdag 19. nov. kl. 12:00"),
+    # (tittel, status, merker, tidspunkt) i gruppene fra story 3.5: «Trenger handling» og «Pågår»
+    # med tidligste tidspunkt først, så «Ferdige» med nyeste først (FR-18)
     ("Bære ved opp til tredje etasje", "Åpen", ["Tidspunktet er passert"], "Søndag 22. nov. kl. 10:00"),
-    ("Måke snø i innkjørselen", "Åpen", [], "I morgen kl. 09:00"),
-    ("Raking av løv i hagen", "Åpen", [], "Lørdag 28. nov. kl. 11:00"),
+    ("Måke snø i innkjørselen", "Åpen", ["Velg hjelper"], "I morgen kl. 09:00"),
+    ("Raking av løv i hagen", "Åpen", ["Velg hjelper"], "Lørdag 28. nov. kl. 11:00"),
     ("Hjelp med nytt nettbrett", "Åpen", [], "Mandag 30. nov. kl. 14:00"),
     ("Lufte hunden mens jeg er bortreist", "Avbrutt", [], "Fredag 4. des. kl. 16:00"),
+    ("Bytte lyspære i taket", "Utført", [], "Torsdag 19. nov. kl. 12:00"),
 ]
-FORKLARING = "1 oppdrag trenger at du gjør noe."
+FORKLARING = "3 oppdrag trenger at du gjør noe."
 
 
 @pytest.fixture(autouse=True)
@@ -155,7 +158,7 @@ def forklaring(html: str) -> str | None:
 
 
 def test_kari_ser_seks_lenkerader_etter_tidspunkt(som, db: Session) -> None:
-    """FR-8, FR-18, UX-DR9: title, h1, fanene og én lenkerad per eget oppdrag, etter tidspunkt.
+    """FR-8, FR-18, UX-DR9: title, h1, fanene og én lenkerad per eget oppdrag, i gruppene (story 3.5).
 
     Det avbrutte og det utførte står med, og andres oppdrag vises ikke.
     """
@@ -201,7 +204,7 @@ def test_raden_har_bare_tittelen_som_lenke(som) -> None:
         hoved, _, handlinger = blokk.partition('<div class="listerad__handlinger">')
         assert hoved.count("<a ") == 1
         assert "<button" not in hoved and "<form" not in hoved
-        assert bool(handlinger) is bool(rad["merker"])
+        assert bool(handlinger) is ("Tidspunktet er passert" in rad["merker"])
         assert '<svg class="listerad__pil" aria-hidden="true" focusable="false"' in blokk
         fakta = re.search(r'<p class="listerad__fakta">(.*?)</p>', blokk, re.S).group(1)
         assert '<svg class="ikon" aria-hidden="true"' in fakta
@@ -212,20 +215,21 @@ def test_raden_har_bare_tittelen_som_lenke(som) -> None:
         '<span class="skjult-tekst">.</span></span>'
     ) in bare["blokk"]
     assert bare["blokk"].index("statusmerke") < bare["blokk"].index("handlingsmerke")
-    assert html.count("handlingsmerke") == 1  # bare én rad har merket
+    assert html.count("handlingsmerke") == 3  # tre rader har ett merke hver (story 3.5)
 
 
 def test_tom_viser_fanene_og_tomtilstanden(som) -> None:
     """FR-18, UX-DR21, UX-DR23: Ola har ingen egne oppdrag: fanene, tomtilstanden og lenken, uten
-    liste og uten linje. Fanen «Oppdrag jeg hjelper med» har likevel tallet 3 (story 3.1)."""
-    html = som("ola").get("/mine-oppdrag").text
+    liste, grupper og linje. Fanen «Oppdrag jeg hjelper med» har likevel tallet 3 (story 3.1). Fra
+    story 3.5 åpner Ola hjelper-fanen uten `fane`, så lagt ut-fanen hentes med `?fane=lagt-ut`."""
+    html = som("ola").get("/mine-oppdrag?fane=lagt-ut").text
     fane = '<a class="faner__fane" href="/mine-oppdrag?fane=lagt-ut" aria-current="page">Oppdrag jeg har lagt ut (0)</a>'
     assert fane in html
     assert '<a class="faner__fane" href="/mine-oppdrag?fane=hjelper">Oppdrag jeg hjelper med (3)</a>' in html
     assert "Du har ikke lagt ut noen oppdrag." in html
     assert '<a class="tekstknapp tomtilstand__lenke" href="/oppdrag/ny">Legg ut oppdrag</a>' in html
-    assert "listerad" not in html
-    assert forklaring(html) is None
+    assert "listerad" not in html and "<h2" not in html
+    assert forklaring(html) == "1 oppdrag trenger at du gjør noe."
     assert html.index(fane) < html.index("Du har ikke lagt ut noen oppdrag.")
 
 
@@ -253,26 +257,26 @@ def test_ingen_personopplysninger(som, db: Session) -> None:
 
 
 def test_forklaringslinja_star_rett_under_h1(som) -> None:
-    """FR-18, UX-DR26: «1 oppdrag trenger at du gjør noe.» rett under h1, med samme tall som menyen."""
+    """FR-18, UX-DR26: «3 oppdrag trenger at du gjør noe.» rett under h1, med samme tall som menyen."""
     html = som("kari").get("/mine-oppdrag").text
     assert forklaring(html) == FORKLARING
     assert re.search(r'<h1>Mine oppdrag</h1>\s*<p class="handlingslinje">\s*<svg class="ikon" aria-hidden="true"',
                      html)
-    assert menytall(html, "topp") == ("1", ", 1 trenger handling")
+    assert menytall(html, "topp") == ("3", ", 3 trenger handling")
     assert html.count(FORKLARING) == 1
 
 
 def test_forklaringslinja_folger_tallet(som, db: Session, lag_oppdrag) -> None:
-    """To utgåtte gir «2 oppdrag trenger at du gjør noe.» og 2 i menyen."""
+    """Ett utgått til gir «4 oppdrag trenger at du gjør noe.» og 4 i menyen."""
     lag_oppdrag(oppdragsgiver=hent_testbruker(db, "kari"), tidspunkt=T0 - timedelta(hours=1), tittel="Passert nå")
     html = som("kari").get("/mine-oppdrag").text
-    assert forklaring(html) == "2 oppdrag trenger at du gjør noe."
-    assert menytall(html, "bunn") == ("2", ", 2 trenger handling")
+    assert forklaring(html) == "4 oppdrag trenger at du gjør noe."
+    assert menytall(html, "bunn") == ("4", ", 4 trenger handling")
 
 
 @pytest.mark.parametrize("side", ["/", "/mine-oppdrag", "/profil", "detaljer", "/oppdrag/ny", "422"])
 def test_tallet_i_begge_menyene_pa_alle_sider(som, db: Session, side: str) -> None:
-    """NFR-11, UX-DR3: «1» (aria-hidden) og «, 1 trenger handling» ved «Mine oppdrag» i begge menyene."""
+    """NFR-11, UX-DR3: «3» (aria-hidden) og «, 3 trenger handling» ved «Mine oppdrag» i begge menyene."""
     klient = som("kari")
     if side == "detaljer":
         svar = klient.get(f"/oppdrag/{oppdrag_med_tittel(db, 'Måke snø i innkjørselen').id}")
@@ -283,28 +287,27 @@ def test_tallet_i_begge_menyene_pa_alle_sider(som, db: Session, side: str) -> No
         svar = klient.get(side)
     html = svar.text
     for variant in ("topp", "bunn"):
-        assert menytall(html, variant) == ("1", ", 1 trenger handling"), variant
+        assert menytall(html, variant) == ("3", ", 3 trenger handling"), variant
         assert [t for _, _, t in menyvalg(html, variant)] == ["Oppdrag", "Mine oppdrag", "Profil"]
     assert html.count('class="menytall"') == 2
     assert "aria-live" not in re.search(r'<nav class="meny meny--bunn".*?</nav>', html, re.S).group(0)
 
 
-def test_tallet_0_uten_utgatte(som, sett_na) -> None:
-    """NFR-11: Ola, og Kari før alle tidspunktene, får verken tall, skjult tekst eller linje."""
-    html = som("ola").get("/").text
-    assert menytall(html, "topp") == menytall(html, "bunn") == (None, None)
-    sett_na(T0 - timedelta(days=10))
-    html = som("kari").get("/mine-oppdrag").text
-    assert menytall(html, "topp") == menytall(html, "bunn") == (None, None)
-    assert "trenger handling" not in html and forklaring(html) is None
-    assert all(r["merker"] == [] for r in rader(html))
+def test_tallet_0_uten_merker(som) -> None:
+    """NFR-11: Amir, Jonas og Sofie har ingen rader med merker i noen fane, og får verken tall, skjult
+    tekst eller linje (story 3.5: situasjonene er ikke merker)."""
+    for navn in ("amir", "jonas", "sofie"):
+        html = som(navn).get("/mine-oppdrag").text
+        assert menytall(html, "topp") == menytall(html, "bunn") == (None, None), navn
+        assert "trenger handling</span>" not in html and forklaring(html) is None, navn
 
 
 def test_andres_utgatte_teller_ikke(som, db: Session, lag_oppdrag) -> None:
-    """NFR-11: Noras utgåtte oppdrag teller hos Nora, ikke hos Kari."""
+    """NFR-11: Noras utgåtte oppdrag teller hos Nora, ikke hos Kari. Nora har fra før «Hjelperen trakk
+    seg» på «Måke trappa før helgen» (story 3.4 og 3.5)."""
     lag_oppdrag(oppdragsgiver=hent_testbruker(db, "nora"), tidspunkt=T0 - timedelta(days=1), tittel="Noras utgåtte")
-    assert menytall(som("kari").get("/").text, "topp") == ("1", ", 1 trenger handling")
-    assert menytall(som("nora").get("/").text, "topp") == ("1", ", 1 trenger handling")
+    assert menytall(som("kari").get("/").text, "topp") == ("3", ", 3 trenger handling")
+    assert menytall(som("nora").get("/").text, "topp") == ("2", ", 2 trenger handling")
 
 
 # ---------- menykroken (AD-1, AD-3, spinen § Rendring) ----------
@@ -321,7 +324,7 @@ def test_kroken_far_foresporselens_sesjon(spion_app, db: Session) -> None:
     html = klient.get(f"/oppdrag/{oppdrag.id}").text
     assert len(sesjoner) == 2
     assert spion.kall == [(sesjoner[1], hent_testbruker(db, "kari").id)]
-    assert menytall(html, "topp") == ("1", ", 1 trenger handling")
+    assert menytall(html, "topp") == ("3", ", 3 trenger handling")
 
 
 def test_kroken_kalles_ikke_fra_feilsiden(spion_app, db: Session, lag_oppdrag) -> None:

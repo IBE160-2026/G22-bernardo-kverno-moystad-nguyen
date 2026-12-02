@@ -230,7 +230,7 @@ def test_kari_velger_fra_bekreftelsessiden_uten_js(som, db: Session) -> None:
     referer = f"http://testserver/oppdrag/{make.id}/velg?hjelper={nora.id}"
     html = klient.get(svar.headers["location"], headers={"referer": referer}).text
     assert kvittering(html) == "Du har valgt Nora Berg. Avtal detaljene direkte."
-    assert '<a class="tekstknapp" href="/mine-oppdrag">Tilbake</a>' in html
+    assert '<a class="tekstknapp" href="/mine-oppdrag?fane=lagt-ut">Tilbake</a>' in html
     assert les(db, make.id).valgt_hjelper_id == nora.id
 
 
@@ -569,19 +569,21 @@ def test_hvert_skjema_har_unike_navn_uten_understrek(som, db: Session) -> None:
 
 
 def test_tallene_for_kari_og_ola_er_som_i_3_2(som, db: Session) -> None:
-    """Invariant 3.1/3.2: Kari har seks oppdrag og tallet 1 i menyen, og Ola tre interesser med de samme
-    situasjonene og merket. Amir har ingen interesser."""
+    """Invariant 3.1/3.2: Kari har seks oppdrag, og Ola tre interesser med de samme situasjonene og
+    merket. Amir har ingen interesser. Fra story 3.5 er Karis menytall 3 («Velg hjelper» to ganger og
+    «Tidspunktet er passert») og Olas 1, og Olas rader står i gruppene (FR-18, NFR-11)."""
     from .test_mine_oppdrag import menytall
 
     html = som("kari").get("/mine-oppdrag").text
-    assert "Oppdrag jeg har lagt ut (6)" in html and menytall(html, "topp") == ("1", ", 1 trenger handling")
+    assert "Oppdrag jeg har lagt ut (6)" in html and menytall(html, "topp") == ("3", ", 3 trenger handling")
     html = som("ola").get("/mine-oppdrag?fane=hjelper").text
     assert [(r["tittel"], r["skjult"]) for r in hjelper_rader(html)] == [
-        (BAERE, "Tidspunktet er passert"),
         ("Raking av løv i hagen", "Venter på svar"),
         (LUFTE, "Avbrutt"),
+        (BAERE, "Tidspunktet er passert"),
     ]
     assert html.count("Må gjøres: </span>Oppdraget er endret etter at du meldte interesse") == 1
+    assert menytall(html, "topp") == ("1", ", 1 trenger handling")
     assert "Oppdrag jeg hjelper med (0)" in som("amir").get("/mine-oppdrag").text
 
 

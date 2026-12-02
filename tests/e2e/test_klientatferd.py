@@ -26,6 +26,8 @@ Dialogen «Velge …?» med fokus på spørsmålet og tilbake til knappen, «Ja,
 og `tel:`-lenken på minst 48 px kom med story 3.3 (FR-15, FR-16, NFR-7, NFR-8, AR-28, UX-DR18).
 Dialogene «Fjerne … som hjelper på «…»?» og «Trekke deg fra «…»?» med fokus på spørsmålet og tilbake
 til lenken, og bekreftelsen med og uten JS, kom med story 3.4 (FR-17, NFR-7, NFR-8, AR-28, UX-DR18).
+Gruppene i «Mine oppdrag» som h2 og regioner i lese- og Tab-rekkefølge, standardfanen med tastatur og
+tilbakeknappen, og tallet 3 i menyen kom med story 3.5 (FR-18, NFR-7, NFR-11, UX-DR23).
 """
 
 from __future__ import annotations
@@ -794,8 +796,8 @@ def test_handlingsmerket_brytes_uten_a_klippes(page: Page) -> None:
     _logg_inn(page, KARI)
     page.goto("/mine-oppdrag")
     page.add_style_tag(content=".handlingsmerke { font-size: 2rem; }")
-    merke = page.locator(".handlingsmerke")
-    rad = page.locator(".listerad").filter(has=merke)
+    rad = page.locator(".listerad").filter(has_text="Bære ved opp til tredje etasje")
+    merke = rad.locator(".handlingsmerke")
     m, r = merke.bounding_box(), rad.bounding_box()
     assert m is not None and r is not None
     assert m["height"] > 60  # mer enn én linje
@@ -811,7 +813,8 @@ RULLING_HTML = "() => [document.documentElement.scrollWidth, document.documentEl
     ("bredde", "meny"), [(360, ".meny--bunn"), (1280, ".meny--topp")], ids=["360px-bunnmeny", "1280px-topplinje"]
 )
 def test_tallet_i_menyen_syns_og_leses_opp(page: Page, bredde: int, meny: str) -> None:
-    """NFR-11, UX-DR3, SM-5: «1» syns ved «Mine oppdrag», og lenken heter «Mine oppdrag, 1 trenger handling».
+    """NFR-11, UX-DR3, SM-5: «3» syns ved «Mine oppdrag», og lenken heter «Mine oppdrag, 3 trenger handling»
+    (story 3.5: to «Velg hjelper» og «Tidspunktet er passert»).
 
     I bunnmenyen står tallet øverst til høyre på ikonet, i topplinjen etter teksten.
     """
@@ -819,10 +822,10 @@ def test_tallet_i_menyen_syns_og_leses_opp(page: Page, bredde: int, meny: str) -
     _logg_inn(page, KARI)
     tall = page.locator(f"{meny} .menytall")
     expect(tall).to_be_visible()
-    expect(tall).to_have_text("1")
+    expect(tall).to_have_text("3")
     hovedmeny = page.get_by_role("navigation", name="Hovedmeny")
     # Mellomrommet før kommaet kommer fra navneberegningen rundt skjult tekst (se over).
-    lenke = hovedmeny.get_by_role("link", name=re.compile(r"^Mine oppdrag\s?, 1 trenger handling$"))
+    lenke = hovedmeny.get_by_role("link", name=re.compile(r"^Mine oppdrag\s?, 3 trenger handling$"))
     expect(lenke).to_have_count(1)
     lenkeboks, tallboks = lenke.bounding_box(), tall.bounding_box()
     assert lenkeboks is not None and tallboks is not None
@@ -980,7 +983,8 @@ def test_endre_tidspunkt_gir_fokus_i_dato(page: Page, bredde: int) -> None:
 
 def test_nytt_tidspunkt_gir_oppdraget_tilbake(page: Page) -> None:
     """Akseptansekriterium 1 (FR-8): «Endre tidspunkt», dato i morgen og «Lagre endringer» gir
-    «Endringene er lagret.», merket og tallet i menyen er borte, og Ola ser oppdraget."""
+    «Endringene er lagret.», «Tidspunktet er passert» er borte, og Ola ser oppdraget. Fra story 3.5
+    blir merket «Velg hjelper» (Ola er interessert), og tallet i menyen er fortsatt 3 (FR-18)."""
     _logg_inn(page, KARI)
     page.goto("/mine-oppdrag")
     page.get_by_role("link", name="Endre tidspunkt").click()
@@ -988,11 +992,12 @@ def test_nytt_tidspunkt_gir_oppdraget_tilbake(page: Page) -> None:
     page.get_by_role("button", name="Lagre endringer").click()
     expect(page.locator("#kvittering")).to_contain_text("Endringene er lagret.")
     expect(page.locator("#kvittering")).to_be_focused()
-    expect(page.locator(".handlingsmerke")).to_have_count(0)
-    expect(page.locator(".menytall")).to_have_count(0)
+    expect(page.locator(".handlingsmerke")).to_contain_text(["Velg hjelper"])
+    expect(page.locator(".menytall:visible")).to_have_text("3")
     page.get_by_role("link", name="Tilbake").click()
     expect(page.get_by_role("heading", level=1)).to_have_text("Mine oppdrag")
-    expect(page.locator(".handlingslinje")).to_have_count(0)
+    expect(page.locator(".handlingslinje")).to_have_text("3 oppdrag trenger at du gjør noe.")
+    expect(page.locator(".listerad__handlinger")).to_have_count(0)
     page.context.clear_cookies()
     _logg_inn(page, OLA)
     expect(page.get_by_role("link", name=BAERE)).to_be_visible()
@@ -1344,32 +1349,63 @@ def test_meld_interesse_far_aria_disabled_under_sending(page: Page) -> None:
 
 def test_fanene_med_tastatur_og_tilbakeknappen(page: Page) -> None:
     """UX-DR23, NFR-7: fanene er lenker i Tab-rekkefølgen, Enter bytter fane og adresse, den aktive
-    leses som gjeldende side, og tilbakeknappen gir forrige fane."""
+    leses som gjeldende side, og tilbakeknappen gir forrige fane. Ola har merke bare i hjelper-fanen,
+    så den åpnes uten `fane` (story 3.5)."""
     _logg_inn(page, OLA)
     page.goto("/mine-oppdrag")
     lagt_ut = page.get_by_role("link", name="Oppdrag jeg har lagt ut (0)")
     hjelper = page.get_by_role("link", name="Oppdrag jeg hjelper med (3)")
-    expect(lagt_ut).to_have_attribute("aria-current", "page")
-    hjelper.focus()
-    expect(hjelper).to_be_focused()
-    page.keyboard.press("Enter")
-    expect(page).to_have_url(re.compile(r"/mine-oppdrag\?fane=hjelper$"))
+    expect(hjelper).to_have_attribute("aria-current", "page")
     expect(page).to_have_title("Mine oppdrag: Oppdrag jeg hjelper med – Nabolagshelten")
-    expect(page.get_by_role("link", name="Oppdrag jeg hjelper med (3)")).to_have_attribute("aria-current", "page")
     rad = page.get_by_role("link", name=RAKING, exact=True)
     # Story 3.2 (FR-6): merket står i merkelinja, så lenken beskrives også av det.
     expect(rad).to_have_accessible_description(re.compile(
         r"^Status: Åpen\s*\.\s*Din situasjon: Venter på svar\s*\.\s*"
         r"Må gjøres: Oppdraget er endret etter at du meldte interesse\s*\.\s*Lørdag 28\. nov\. kl\. 11:00$"
     ))
-    page.go_back()
+    lagt_ut.focus()
+    expect(lagt_ut).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(page).to_have_url(re.compile(r"/mine-oppdrag\?fane=lagt-ut$"))
     expect(page).to_have_title("Mine oppdrag: Oppdrag jeg har lagt ut – Nabolagshelten")
     expect(page.get_by_role("link", name="Oppdrag jeg har lagt ut (0)")).to_have_attribute("aria-current", "page")
+    page.go_back()
+    expect(page).to_have_title("Mine oppdrag: Oppdrag jeg hjelper med – Nabolagshelten")
+    expect(page.get_by_role("link", name="Oppdrag jeg hjelper med (3)")).to_have_attribute("aria-current", "page")
     for bredde in (320, 360):
         page.set_viewport_size({"width": bredde, "height": 800})
         for fane in page.locator(".faner__fane").all():
             boks = fane.bounding_box()
             assert boks is not None and boks["height"] >= 48
+
+
+@pytest.mark.parametrize("bredde", [360, 1280], ids=["360px", "1280px"])
+def test_gruppene_er_overskrifter_og_regioner(page: Page, bredde: int) -> None:
+    """FR-18, NFR-7, UX-DR23: gruppene er h2 rett etter fanene, i rekkefølgen «Trenger handling»,
+    «Pågår», «Ferdige», og hver er en region med navnet fra overskriften. Den som hopper mellom
+    overskrifter, lander på gruppen før radene, og Tab går fra fanene til første rad i «Trenger
+    handling»."""
+    page.set_viewport_size({"width": bredde, "height": 800})
+    _logg_inn(page, KARI)
+    page.goto("/mine-oppdrag")
+    overskrifter = page.get_by_role("heading", level=2)
+    expect(overskrifter).to_have_text(["Trenger handling", "Pågår", "Ferdige"])
+    for navn, antall in (("Trenger handling", 3), ("Pågår", 1), ("Ferdige", 2)):
+        region = page.get_by_role("region", name=navn)
+        expect(region).to_have_count(1)
+        expect(region.locator(".listerad")).to_have_count(antall)
+        expect(region.locator(".listerad").first).to_be_visible()
+    # Overskriftene og radene i leserekkefølge (DOM): hver h2 står før sine rader.
+    rekkefolge = page.evaluate("""() => Array.from(document.querySelectorAll(
+        "main h2.gruppe__overskrift, main .listerad__tittel")).map(e => e.textContent.trim())""")
+    assert rekkefolge == [
+        "Trenger handling", "Bære ved opp til tredje etasje", "Måke snø i innkjørselen", "Raking av løv i hagen",
+        "Pågår", "Hjelp med nytt nettbrett",
+        "Ferdige", "Lufte hunden mens jeg er bortreist", "Bytte lyspære i taket",
+    ]
+    page.get_by_role("link", name="Oppdrag jeg hjelper med (0)").focus()
+    page.keyboard.press("Tab")
+    expect(page.get_by_role("link", name="Bære ved opp til tredje etasje", exact=True)).to_be_focused()
 
 
 # ---------- velge hjelper (story 3.3: FR-15, FR-16, NFR-7, NFR-8, AR-28, UX-DR18) ----------

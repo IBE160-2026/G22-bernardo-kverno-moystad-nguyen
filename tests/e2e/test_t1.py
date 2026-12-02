@@ -39,6 +39,10 @@ etter fjerningen, bekreftelsessiden og dialogen «Trekke deg fra «…»?» og k
 med «Du er ikke lenger valgt til dette oppdraget» (Sofie) og hjelper-fanen med «Du trakk deg» (Jonas)
 (FR-12, FR-17, FR-18).
 
+Story 3.5 la til gruppene «Trenger handling», «Pågår» og «Ferdige» som h2 i «mine-oppdrag» (Kari, tre
+grupper) og «mine-oppdrag-hjelper» (Ola, to grupper), tallet 3 og 1 i menyen, og «Mine oppdrag» hos
+Nora med «Hjelperen trakk seg» (FR-18, NFR-11, UX-DR23). De tomme fanene har ingen grupper.
+
 Ingen regler slås av, og ingen side utelates. Senere stories legger sine nye
 sider og tilstander inn i `SIDER` (Definition of Done).
 """
@@ -146,16 +150,17 @@ def oppdrag_detaljer_andre(page: Page, h: dict) -> None:
 
 
 def mine_oppdrag(page: Page, h: dict) -> None:
-    """Kari med seks lenkerader, merket «Tidspunktet er passert» og tallet 1 i menyen (story 2.4), og
-    antallet interesserte på de fire åpne (story 3.2)."""
+    """Kari med seks lenkerader i tre grupper (story 3.5): «Trenger handling» med «Tidspunktet er
+    passert» og to «Velg hjelper», «Pågår» og «Ferdige», tallet 3 i menyen, og antallet interesserte
+    på de fire åpne (story 3.2)."""
     h["logg_inn_som_kari"](page)
     page.goto("/mine-oppdrag")
     expect(page.get_by_role("heading", level=1)).to_have_text("Mine oppdrag")
+    expect(page.get_by_role("heading", level=2)).to_have_text(["Trenger handling", "Pågår", "Ferdige"])
     expect(page.locator(".listerad")).to_have_count(6)
     expect(page.locator(".listerad__fakta--interesse")).to_have_count(4)
-    expect(page.locator(".handlingsmerke")).to_have_count(1)
-    expect(page.locator(".handlingsmerke")).to_contain_text("Tidspunktet er passert")
-    expect(page.locator(".menytall:visible")).to_have_text("1")
+    expect(page.locator(".handlingsmerke")).to_contain_text(["Tidspunktet er passert", "Velg hjelper", "Velg hjelper"])
+    expect(page.locator(".menytall:visible")).to_have_text("3")
 
 
 def min_profil(page: Page, h: dict) -> None:
@@ -255,10 +260,11 @@ def oppdrag_detaljer(page: Page, h: dict) -> None:
 
 
 def mine_oppdrag_tom(page: Page, h: dict) -> None:
-    """Ola har ikke lagt ut noen oppdrag (seed)."""
+    """Ola har ikke lagt ut noen oppdrag (seed). Uten `fane` åpner han hjelper-fanen (story 3.5)."""
     h["logg_inn_som"](page, OLA)
-    page.goto("/mine-oppdrag")
+    page.goto("/mine-oppdrag?fane=lagt-ut")
     expect(page.get_by_text("Du har ikke lagt ut noen oppdrag.")).to_be_visible()
+    expect(page.get_by_role("heading", level=2)).to_have_count(0)
 
 
 MAKE = "Måke snø i innkjørselen"
@@ -500,11 +506,35 @@ def interesse_trukket(page: Page, h: dict) -> None:
 
 def mine_oppdrag_hjelper(page: Page, h: dict) -> None:
     """Ola: tre rader med «Tidspunktet er passert», «Venter på svar» og «Avbrutt», og merket «Oppdraget
-    er endret etter at du meldte interesse» på «Raking» (story 3.2)."""
+    er endret etter at du meldte interesse» på «Raking» (story 3.2), i gruppene «Trenger handling» og
+    «Ferdige» med tallet 1 i menyen (story 3.5)."""
     _ola_hjelper(page, h)
+    expect(page.get_by_role("heading", level=2)).to_have_text(["Trenger handling", "Ferdige"])
     expect(page.locator(".listerad")).to_have_count(3)
     expect(page.locator(".situasjon")).to_have_count(2)
     expect(page.locator(".handlingsmerke")).to_have_count(1)
+    expect(page.locator(".menytall:visible")).to_have_text("1")
+
+
+def mine_oppdrag_trakk_seg(page: Page, h: dict) -> None:
+    """Nora åpner «Mine oppdrag» (story 3.5): «Måke trappa før helgen» under «Trenger handling» med
+    «Hjelperen trakk seg», og tallet 1 i menyen."""
+    h["logg_inn_som"](page, NORA)
+    page.goto("/mine-oppdrag")
+    expect(page.get_by_role("heading", level=2)).to_have_text(["Trenger handling", "Pågår"])
+    rad = page.locator(".listerad").filter(has_text=TRAPPA)
+    expect(rad.locator(".handlingsmerke")).to_contain_text("Hjelperen trakk seg")
+    expect(page.locator(".menytall:visible")).to_have_text("1")
+
+
+def oppdrag_detaljer_trakk_seg(page: Page, h: dict) -> None:
+    """Nora i detaljene til «Måke trappa før helgen» med merket «Hjelperen trakk seg» foran handlingene,
+    og ingen interesserte (story 3.5, FR-17, FR-18)."""
+    h["logg_inn_som"](page, NORA)
+    page.goto("/mine-oppdrag")
+    page.get_by_role("link", name=TRAPPA, exact=True).click()
+    expect(page.get_by_role("heading", level=1)).to_have_text(TRAPPA)
+    expect(page.locator(".handlinger__merker .handlingsmerke")).to_contain_text("Hjelperen trakk seg")
 
 
 def mine_oppdrag_hjelper_tom(page: Page, h: dict) -> None:
@@ -523,6 +553,8 @@ def oppdrag_detaljer_interesserte(page: Page, h: dict) -> None:
     """Kari på «Måke snø»: «2 har meldt interesse» med Nora (melding) og Jonas, og «Se profil»."""
     _kari_detaljer(page, h, MAKE)
     expect(page.get_by_role("heading", level=2, name="2 har meldt interesse")).to_be_visible()
+    # Story 3.5 (FR-18): merket «Velg hjelper» rett under overskriften.
+    expect(page.locator(".interesserte__merke .handlingsmerke")).to_contain_text("Velg hjelper")
     expect(page.get_by_role("heading", level=3)).to_have_count(2)
     expect(page.get_by_role("link", name="Se profil")).to_have_count(2)
 
@@ -776,6 +808,9 @@ SIDER: dict[str, Callable[[Page, dict], None]] = {
     "trukket-seg": trukket_seg,
     "ikke-lenger-valgt": ikke_lenger_valgt,
     "mine-oppdrag-hjelper-tidligere": mine_oppdrag_hjelper_tidligere,
+    # Story 3.5 (også «mine-oppdrag», «mine-oppdrag-hjelper» og de tomme fanene, med gruppene)
+    "mine-oppdrag-trakk-seg": mine_oppdrag_trakk_seg,
+    "oppdrag-detaljer-trakk-seg": oppdrag_detaljer_trakk_seg,
 }
 
 # «Nytt oppdrag» på én skjerm ved 768 px (nettbrett): de samme tilstandene som i to steg.

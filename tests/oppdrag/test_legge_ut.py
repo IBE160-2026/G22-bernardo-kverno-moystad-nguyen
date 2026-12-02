@@ -248,7 +248,7 @@ def test_eget_oppdrag_markerer_mine_oppdrag_og_tilbake_gar_dit(kari_klient: Test
     assert [(h, c) for h, c, _ in menyvalg(html, "topp")] == [
         ("/", None), ("/mine-oppdrag", "true"), ("/profil", None),
     ]
-    assert '<a class="tekstknapp" href="/mine-oppdrag">Tilbake</a>' in html
+    assert '<a class="tekstknapp" href="/mine-oppdrag?fane=lagt-ut">Tilbake</a>' in html
     html = kari_klient.get(url, headers={"referer": "http://testserver/mine-oppdrag"}).text
     assert '<a class="tekstknapp" href="/mine-oppdrag">Tilbake</a>' in html
 
