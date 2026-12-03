@@ -63,7 +63,7 @@ FEILMELDINGER: dict[str, str] = {
     "konto_ikke_slettet": "Noe ble endret mens kontoen ble slettet. Kontoen er ikke slettet. Prøv igjen.",
 }
 
-# Feilmeldingene som får knappen «Last siden på nytt» (EXPERIENCE.md § Meldinger).
+# Feilmeldingene som får knappen «Last siden på nytt» (EXPERIENCE.md § Kvitteringer og feil).
 LAST_PA_NYTT: frozenset[str] = frozenset({"konflikt"})
 
 

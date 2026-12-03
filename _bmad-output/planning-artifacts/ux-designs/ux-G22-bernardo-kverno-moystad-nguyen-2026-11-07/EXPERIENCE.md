@@ -2,7 +2,7 @@
 title: EXPERIENCE – Nabolagshelten
 status: final
 created: 2026-11-07
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - ../../prds/prd-G22-bernardo-kverno-moystad-nguyen-2026-11-05/prd.md
   - ../../product-brief-nabolagshelten.md
@@ -39,7 +39,7 @@ Hvordan appen virker: struktur, tekster, tilstander, samhandling, tilgjengelighe
 
 ## Information Architecture
 
-**Meny (NFR-11):** tre valg i fast rekkefølge – **Oppdrag · Mine oppdrag · Profil**. Under 768 px: `{components.bottom-nav}` fast nederst. Fra 768 px: i `{components.topbar}`. Menyen vises på alle sider etter innlogging, også i skjema og detaljer. Aktivt valg har `aria-current="page"`; på Mine oppdrag har fanen `"page"` og menyvalget `"true"` (se `{components.tabs}`).
+**Meny (NFR-11):** fire valg i fast rekkefølge – **Oppdrag · Mine oppdrag · Meldinger · Profil** (fjerde valg lagt til 2026-12-03, FR-29). Under 768 px: `{components.bottom-nav}` fast nederst. Fra 768 px: i `{components.topbar}`. Menyen vises på alle sider etter innlogging, også i skjema og detaljer. Aktivt valg har `aria-current="page"`; på Mine oppdrag har fanen `"page"` og menyvalget `"true"` (se `{components.tabs}`).
 
 **Aktivt menyvalg på undersider.** En underside markerer menyvalget den hører til, med samme utseende som på menysiden (fet + strek), og `aria-current="true"` i stedet for `"page"`. [ASSUMPTION] ARIA-verdien.
 
@@ -50,9 +50,12 @@ Hvordan appen virker: struktur, tekster, tilstander, samhandling, tilgjengelighe
 | Oppdragsdetaljer for **andres** oppdrag (også når brukeren har meldt interesse eller er hjelper) | «Oppdrag» |
 | Andres profil | Ingen |
 | Rediger profil, slett konto [ASSUMPTION] | «Profil» |
+| Samtale (også fra lenkene «Skriv til …» i detaljer) | «Meldinger» |
 | Feilside, slettet bruker [ASSUMPTION] | Ingen |
 
 **Antall ved «Mine oppdrag»** (`{components.nav-badge}`): antall oppdrag som står under «Trenger handling» i de to fanene til sammen, altså oppdrag med et av merkene i FR-18. Ikke «nytt siden sist», og ingen lagring av hva brukeren har sett. Regnes ut på nytt ved hver sidelasting. Vises ikke når tallet er 0. Skjermleser: «Mine oppdrag, 2 trenger handling». [ASSUMPTION] Ordlyden for skjermleser. Svar på skisse-spørsmål 3; regelen står nå i FR-18 og NFR-11 (PRD v1.2). Et oppdrag med flere merker telles én gang.
+
+**Antall ved «Meldinger»** (`{components.nav-badge}`): antall uleste meldinger fra motparter i alle samtalene til brukeren (FR-29). Her lagres det hva brukeren har sett: en melding er lest når samtalen er åpnet (AD-19). Regnes ut ved hver sidelasting og vises ikke når tallet er 0. Skjermleser: «Meldinger, 2 uleste».
 
 | Flate | Nås fra | Innhold og handlinger | Krav |
 |---|---|---|---|
@@ -70,9 +73,11 @@ Hvordan appen virker: struktur, tekster, tilstander, samhandling, tilgjengelighe
 | Rediger profil | «Rediger profil» | Navn, e-post og fødselsdato som tekst (kan ikke endres); Om meg, Postnummer, Telefonnummer; «Lagre endringer». | FR-22 |
 | Slett konto | «Slett konto» på egen profil | Forklaring av hva som skjer, Passord, «Slett kontoen min». Egen side; siden er bekreftelsen. | FR-4 |
 | Slettet bruker | Direkte lenke til en slettet profil | Forståelig melding, lenke til oversikten. | FR-4 |
+| Meldinger | Meny | Overskrift «Meldinger». Når noe er ulest, linja «Du har 2 uleste meldinger.» / «Du har 1 ulest melding.» under overskriften. Én `samtale-rad` per samtale, sortert som i FR-29. Tomtilstand: «Du har ingen samtaler ennå. En samtale starter når noen melder interesse for et oppdrag ditt, eller når du melder interesse for et oppdrag.» med lenken «Se ledige oppdrag». | FR-29, FR-27 |
+| Samtale | Rad i Meldinger; «Skriv til Kari» / «Skriv til Amir» i detaljer | `h1` = oppdragets tittel. Under: «Samtale med Amir», lenkene «Se oppdraget» (bare når brukeren ser detaljene) og «Se profil», og lenken «Skriv en melding» (hopper til feltet) når det kan skrives. Meldingene eldste først (`melding`), så skrivefeltet eller grunnen til at det ikke kan skrives (Component Patterns § Samtaler). | FR-28 |
 | Feilside | Ingen tilgang, finnes ikke, uventet feil | Forståelig melding og vei videre, aldri teknisk feil. | FR-9, NFR-10 |
 
-Ingen andre sider. Ingen «glemt passord» (PRD §6.2). Ingen skjulte funksjoner (se Interaction Primitives § Ikke tillatt).
+Ingen andre sider («Meldinger» og «Samtale» kom til 2026-12-03). Ingen «glemt passord» (PRD §6.2). Ingen skjulte funksjoner (se Interaction Primitives § Ikke tillatt).
 
 ### Oppdragsdetaljer etter rolle og status
 
@@ -91,6 +96,8 @@ Ingen andre sider. Ingen «glemt passord» (PRD §6.2). Ingen skjulte funksjoner
 | Oppdragsgiver / valgt hjelper | Avbrutt | Status Avbrutt, ingen telefonnumre | Ingen |
 
 **Bildet** (FR-27) står under tittelen for alle som ser detaljene, med bildeteksten som `alt`, med `width` og `height` og uten lenke. Oppdrag uten bilde har ingen plassholder.
+
+**Lenker til samtalen** (FR-28): den interesserte og valgt hjelper har lenken «Skriv til Kari» under teksten om interessen eller under telefonboksen. Hos oppdragsgiveren står «Skriv til Amir» ved hver interessert, ved siden av «Se profil», og ved telefonboksen når hjelperen er valgt. Når det ikke lenger kan skrives (FR-28), heter lenken «Se samtalen med …». Lenkene er sekundære og står aldri inne i en annen lenke.
 
 Andre brukere får ikke åpne oppdrag som ikke er Åpne (FR-9); de ser feilsiden. Fra «Mine oppdrag» er rader med «bare tittel og status» ikke lenker.
 
@@ -185,6 +192,13 @@ Alle er [ASSUMPTION] og må godkjennes av gruppen før de låses i stories.
 | Tom fane, lagt ut | «Du har ikke lagt ut noen oppdrag.» + lenke «Legg ut oppdrag» | FR-18 |
 | Tom fane, hjelper med | «Du har ikke meldt interesse for noen oppdrag.» + lenke «Se ledige oppdrag» | FR-18 |
 | Ikke verifisert (profil) | «Fullførte oppdrag og tilbakemeldinger er registrert av brukere i Nabolagshelten og er ikke verifisert.» | FR-21 |
+| Melding sendt (skjermleser, fokus på meldingen) | Meldingen leses med avsender «Du» og tidspunkt; ingen egen kvittering | FR-28 |
+| Tom melding / for lang melding (ved feltet) | «Skriv en melding.» / «Teksten kan ha høyst 1000 tegn. Nå har den 1012.» | FR-28 |
+| Kan ikke skrive, til hjelperen | «Du har trukket interessen. Meld interesse igjen for å skrive.» / «Kari valgte en annen hjelper.» / «Du er ikke lenger hjelper på dette oppdraget.» / «Oppdraget er avbrutt.» | FR-28 |
+| Kan ikke skrive, til oppdragsgiveren | «Amir har trukket interessen.» / «Du valgte en annen hjelper.» / «Amir er ikke lenger hjelper på oppdraget.» / «Oppdraget er avbrutt.» | FR-28 |
+| Rad i Meldinger | «2 nye meldinger» / «1 ny melding» (skjult «Ulest: » foran), «Du: …», «Ingen meldinger ennå.» | FR-29 |
+| Ulest melding i samtalen | «Ny» | FR-29 |
+| Tekst før sletting av konto (tillegg) | «Samtalene dine slettes, også meldingene fra den andre.» | FR-4, FR-28 |
 
 ### Feiltekster ved felt
 
@@ -214,7 +228,7 @@ Hver feil sier hva som er galt og hvordan det rettes, med et eksempel der format
 
 ## Component Patterns
 
-Atferd. Utseendet står i DESIGN.md § Components; navnene er de samme. Komponenter med lengre regler står i underavsnittene etter tabellen: filtrene i oversikten, skjemafelt, stjerner, rader i lister og meldinger. Hvor fokus går og hva som leses opp, står samlet i Interaction Primitives § Fokus og opplesning.
+Atferd. Utseendet står i DESIGN.md § Components; navnene er de samme. Komponenter med lengre regler står i underavsnittene etter tabellen: filtrene i oversikten, skjemafelt, stjerner, rader i lister, kvitteringer og feil, og samtaler. Hvor fokus går og hva som leses opp, står samlet i Interaction Primitives § Fokus og opplesning.
 
 | Komponent | Brukes | Atferdsregler |
 |---|---|---|
@@ -231,7 +245,7 @@ Atferd. Utseendet står i DESIGN.md § Components; navnene er de samme. Komponen
 | `{components.category-chip}` | Kort, detaljer, forhåndsvisning | Bare visning. Beige flate med tynn kant (DESIGN.md). |
 | `{components.topbar}` | Alle sider | Logo lenker til oversikten. Fra 768 px har den menyen. |
 | `{components.bottom-nav}` | Under 768 px | Fast nederst ved vanlig bruk, men nederst i sideflyten når skjermen er lav (liggende telefon, stor zoom, skjermtastatur) eller teksten er stor (regel i DESIGN.md § Layout). Et felt med fokus havner aldri bak menyen, men det er ikke krav om at menyen skal synes over skjermtastaturet. |
-| `{components.nav-badge}` | «Mine oppdrag» i menyen | Viser antallet «Trenger handling» (regelen står i Information Architecture). Er en del av lenkens navn for skjermleser. |
+| `{components.nav-badge}` | «Mine oppdrag» og «Meldinger» i menyen | Viser antallet «Trenger handling» og antallet uleste meldinger (reglene står i Information Architecture). Er en del av lenkens navn for skjermleser. |
 | `{components.tabs}` | Mine oppdrag | To lenker med egen adresse (f.eks. `?fane=hjelper`), ikke ARIA-`tablist`, og tilbake-knappen i nettleseren virker; aktiv fane har `aria-current="page"`, og menyvalget «Mine oppdrag» har da `aria-current="true"`, så siden bare har én `"page"`. [ASSUMPTION] Fanen som åpnes først, er den med «Trenger handling»-oppdrag («Oppdrag jeg har lagt ut» hvis begge har), ellers «Oppdrag jeg har lagt ut». |
 | `{components.dialog}` | Bekreftelser (NFR-8) | Native `<dialog>` åpnet med `showModal()`: bakgrunnen blir utilgjengelig, Tab holdes inne, Esc angrer, og bare én dialog er åpen om gangen. Hver dialog nevner oppdragstittelen, og blir dialogen høyere enn skjermen (stor zoom, liggende skjerm), ruller innholdet inne i dialogen, så begge knappene alltid kan nås. |
 | `{components.ki-suggestion-box}` | Under feltet forslaget gjelder | Én per felt (beskrivelse, tittel, kategori): «Bruk» fyller feltet og fjerner boksen, «Ikke bruk» fjerner boksen, og feltet kan redigeres etterpå (FR-24). Et nytt trykk på «Få forslag» erstatter alle bokser, og teksten vises som ren tekst (FR-25, NFR-12). |
@@ -288,11 +302,18 @@ Atferd. Utseendet står i DESIGN.md § Components; navnene er de samme. Komponen
 - **Merker** (`{components.action-tag}`): skjult tekst foran, for eksempel «Må gjøres: Gi tilbakemelding.» Teksten forkortes aldri og brytes over så mange linjer som trengs (normalt høyst to på 360 px ved 100 % zoom); aldri `line-clamp`, ellipse eller skjult overflyt.
 - **«Velg hjelper» i detaljer:** for oppdragsgiver står merket rett under overskriften «N har meldt interesse», i samme rekkefølge i koden, så den som hopper mellom overskrifter, hører merket.
 
-### Meldinger
+### Kvitteringer og feil
 
 - **Feiloppsummering** (`{components.message-error}`): øverst i skjemaet, rett etter `h1`, når innsending gir feil. Overskrift «Skjemaet har 2 feil» og én lenke per feil («Skriv en tittel.»), som fører til feltet. Oppsummeringen har `tabindex="-1"`. `<title>` får «Feil: » foran. I to steg lister oppsummeringen feil fra begge steg, og appen viser steget med første feil; en lenke til et felt i det andre steget bytter steg.
 - **Kvittering** (`{components.message-success}`): rett etter `h1` på siden brukeren havner på, med `tabindex="-1"`. Blir stående til neste sidelasting – forsvinner ikke av seg selv.
 - **Feilmelding** (`{components.message-error}`): konflikt, KI-feil og uventet feil. Blir stående til brukeren gjør noe nytt. Ved konflikt har meldingen knappen «Last siden på nytt». Avvises en handling fordi tidspunktet er passert (melde eller trekke interesse, velge hjelper), er feilmeldingen «Tidspunktet er passert.» uten knappen, fordi en ny lasting ikke hjelper (story 3.1).
+
+### Samtaler (FR-28, FR-29)
+
+- **`samtale-rad`** (Meldinger): lenkerad som `list-row`, med miniatyren av oppdragsbildet til venstre (72 × 72 px, `object-fit: cover`, `alt=""`, `loading="lazy"`, `width` og `height`) når oppdraget har bilde og brukeren ser detaljene (FR-27, FR-9). Ellers ingen bilde og ingen plassholder. Tittelen er lenken og `h2`. Linjene under er motpartens navn, «2 nye meldinger» som `action-tag` (skjult «Ulest: » foran), starten av siste melding («Du: …» eller «Ingen meldinger ennå.», kuttet på serveren ved 120 tegn med «…», og brutt over linjer, aldri skjult overflyt) og tidspunktet. Lenken får `aria-describedby` til linjene under, så den som tabber, hører «Måke snø i innkjørselen, Amir, 2 nye meldinger».
+- **`melding`** (Samtale): ett `li` i en `<ol>`, eldste først. Øverst avsender («Du» eller navnet, `body-strong`) og tidspunkt (`ink-muted`), så «Ny» som `action-tag` på uleste, så teksten med linjeskiftene beholdt. Egne meldinger og motpartens skilles med flate (DESIGN.md), og avsenderen står alltid som tekst, så fargen er aldri eneste forskjell. Begge står i full bredde, også på smal skjerm.
+- **Skrivefeltet:** etikett «Ny melding til Amir», teller (1 000), hjelpeteksten «Ikke del adresse eller telefonnummer før hjelperen er valgt.», knappen «Send» (primær) og lenken «Se etter nye meldinger» (`button-text`, laster siden på nytt). Skjult engangsfelt mot dobbel innsending. Når det ikke kan skrives, står grunnen (Voice and Tone) som vanlig tekst i stedet for feltet. Ingen polling (AD-19).
+- **Lenkene «Skriv til …»** i detaljene er `button-secondary` som lenke, og står aldri inne i en annen lenke.
 
 ## State Patterns
 
@@ -353,7 +374,7 @@ Like tidspunkt sorteres som i FR-10 (eldste utlagte først). En gruppe uten oppd
 | Sender | Alle skjema og handlinger | Knappen er deaktivert til svaret kommer (se Interaction Primitives § Sending). | §4.0 |
 | KI henter | Nytt oppdrag | Knappen viser «Lager forslag …» (opplesning: se Interaction Primitives § Fokus og opplesning). Resten av skjemaet kan fortsatt brukes. | FR-23 |
 | KI-feil / tidsavbrudd 10 s / kvote | Nytt oppdrag | `{components.message-error}` der forslagene ellers ville kommet: rett under «Få forslag» og KI-teksten. Den erstatter forslagsområdet – ingen forslagsbokser vises, heller ikke gamle. Skjemaet beholder alt. Et nytt trykk på «Få forslag» fjerner meldingen. | FR-23, FR-25 |
-| Valideringsfeil | Alle skjema | Feil ved hvert felt, og feiloppsummeringen «Skjemaet har 2 feil» rett etter `h1`. Atferden, også i to steg, står i Component Patterns § Meldinger. | §4.0, NFR-7, NFR-10 |
+| Valideringsfeil | Alle skjema | Feil ved hvert felt, og feiloppsummeringen «Skjemaet har 2 feil» rett etter `h1`. Atferden, også i to steg, står i Component Patterns § Kvitteringer og feil. | §4.0, NFR-7, NFR-10 |
 | Samtidighetskonflikt | Detaljer, dialoger | «Oppdraget er endret. Last siden på nytt.» + knappen «Last siden på nytt». Dialogen lukkes. | §4.0, FR-15 |
 | Ingen tilgang / finnes ikke | Detaljer, profil | Feilside med tekst og lenke til oversikten. | FR-9, FR-4 |
 | Innlogging utløpt | Alle | Lenke eller side (GET): til innlogging, og etter innlogging tilbake til siden brukeren ville til. Skjema (POST, f.eks. «Publiser»): 401-siden «Du må logge inn igjen.» på samme adresse beholder alt utfylt som skjulte felt, og brukeren logger inn på siden; da behandles innsendingen. Et nytt bilde kan ikke beholdes: siden sier «Velg bildet på nytt etter innlogging.» (story 2.6, AD-7). | FR-2, FR-3, FR-27 |
@@ -409,6 +430,9 @@ Hvor fokus går og hva skjermleseren leser (NFR-7); de andre avsnittene viser hi
 | «Endre tidspunkt» | Feltet «Dato» i gruppen «Når?» | – |
 | «Meld interesse» (sidelasting, ingen kvittering) | Teksten «Du har meldt interesse. Under Mine oppdrag ser du om … har valgt deg.», som erstatter knappen og har `tabindex="-1"` (`?fokus=interesse`, story 3.1) | Teksten, fordi den får fokus |
 | «Hopp til innholdet» | `main`, som har `tabindex="-1"` | – |
+| «Send» i en samtale (sidelasting, `?fokus=ny`) | Den nye meldingen (`li` med `tabindex="-1"`), rett over skrivefeltet | Meldingen, fordi den får fokus |
+| «Skriv en melding» (øverst i samtalen) | Feltet «Ny melding til …» | – |
+| «Skriv til …» eller rad i Meldinger | `h1` er ikke fokusmål; siden lastes som vanlig | – |
 | Konflikt, KI-feil eller uventet feil uten sidelasting | – | `{components.message-error}` med `role="alert"` |
 | Samme feil med sidelasting | Meldingen, som kvitteringen | Meldingen, fordi den får fokus |
 | Klienten henter data selv (State Patterns, «Laster») | – | «Laster …» med `role="status"` |
@@ -481,13 +505,15 @@ Også: én `h1` per side, overskrifter i riktig rekkefølge; landemerker `header
 | Rediger profil, slett konto | «Rediger profil – Nabolagshelten» / «Slett konto – Nabolagshelten» |
 | Registrering, innlogging | «Registrering – Nabolagshelten» / «Logg inn – Nabolagshelten» |
 | Feil i skjema | «Feil: Registrering – Nabolagshelten» osv. |
+| Meldinger | «Meldinger – Nabolagshelten» |
+| Samtale | «Måke snø i innkjørselen – samtale med Amir – Nabolagshelten» |
 | Feilside, slettet bruker | «Fant ikke siden – Nabolagshelten» / «Slettet bruker – Nabolagshelten» [ASSUMPTION] |
 
 **Testes ved** (NFR-7, SM-5). T1 kjøres automatisk med axe, T2–T6 manuelt; alle seks dokumenteres som tester (sensorveiledningen, kriterium 3). Kolonnen «Testes ved» over viser hvilket NFR-7-punkt hver test dekker.
 
-1. **T1 Automatisk, axe:** ingen «serious» eller «critical» på oppdragsoversikt (med treff, tom og med bilde), nytt oppdrag steg 1 og steg 2 (mobil) og som én skjerm (nettbrett), nytt oppdrag med bildefeil, KI-forslag vist og KI-feil, oppdragsdetaljer for oppdragsgiver (med og uten interesserte), for interessert og for valgt hjelper, oppdragsdetaljer med bilde, tilbakemelding med stjerner, Mine oppdrag (begge faner og tom fane), profil, registrering, innlogging, rediger profil, et skjema med valideringsfeil, feilside, slettet bruker og hver bekreftelsesdialog (fem dialoger + slett konto-siden). Den samme testen sjekker at det ikke er vannrett rulling ved 320 px (SM-5). axe finner ikke manglende `autocomplete`, så felttypene sjekkes mot tabellen i T2.
-2. **T2 Tastatur:** UJ-1 og UJ-2 uten mus, og støtteflytene (registrering, innlogging, rediger profil, slett konto). Kontrollpunkter: «Hopp til innholdet», synlig fokus på alt, dato og klokkeslett, kategorifilter og kategoriknapper, stjerner, alle dialoger, fokus tilbake etter dialog, felttyper og `autocomplete`. Tekststørrelse og trykkflater måles i DevTools.
-3. **T3 Skjermleser** (NVDA på Windows eller VoiceOver på iPad/Mac): UJ-1, UJ-2 steg 3–6 (antallet etter filtervalg), ett skjema med feil (feiloppsummeringen leses, lenkene fører til feltene) og en kvittering etter sidelasting.
+1. **T1 Automatisk, axe:** ingen «serious» eller «critical» på oppdragsoversikt (med treff, tom og med bilde), nytt oppdrag steg 1 og steg 2 (mobil) og som én skjerm (nettbrett), nytt oppdrag med bildefeil, KI-forslag vist og KI-feil, oppdragsdetaljer for oppdragsgiver (med og uten interesserte), for interessert og for valgt hjelper, oppdragsdetaljer med bilde, tilbakemelding med stjerner, Mine oppdrag (begge faner og tom fane), profil, registrering, innlogging, rediger profil, et skjema med valideringsfeil, Meldinger (med samtaler, med uleste og tom), samtale (der det kan skrives, der det ikke kan skrives, og med feil), feilside, slettet bruker og hver bekreftelsesdialog (fem dialoger + slett konto-siden). Den samme testen sjekker at det ikke er vannrett rulling ved 320 px (SM-5). axe finner ikke manglende `autocomplete`, så felttypene sjekkes mot tabellen i T2.
+2. **T2 Tastatur:** UJ-1 og UJ-2 uten mus, og støtteflytene (registrering, innlogging, rediger profil, slett konto). Kontrollpunkter: «Hopp til innholdet», synlig fokus på alt, dato og klokkeslett, kategorifilter og kategoriknapper, stjerner, alle dialoger, fokus tilbake etter dialog, felttyper og `autocomplete`. Tekststørrelse og trykkflater måles i DevTools. Tilleggsrunde (Epic 7): sende en melding, «Skriv en melding», «Se etter nye meldinger» og åpne en samtale fra Meldinger.
+3. **T3 Skjermleser** (NVDA på Windows eller VoiceOver på iPad/Mac): UJ-1, UJ-2 steg 3–6 (antallet etter filtervalg), ett skjema med feil (feiloppsummeringen leses, lenkene fører til feltene) og en kvittering etter sidelasting. Tilleggsrunde (Epic 7): tallet ved «Meldinger», en `samtale-rad`, en sendt melding (fokus) og «Ny» på uleste.
 4. **T4 Bredder og zoom:** UJ-1 og UJ-2 ved 360, 768 og 1280 px med skjermbilder (NFR-6); 320 px (400 % zoom på 1280 px) uten vannrett rulling; 200 % zoom; tekstavstand etter WCAG 1.4.12 (bokmerke); 200 % tekststørrelse i operativsystemet; liggende telefon med bunnmenyen og et felt med fokus.
 5. **T5 Kontrast og farge:** kontrasttabellen i DESIGN.md er regnet ut fra tokens; stikkprøver i appen med fargevelger, også kanter, fokusring og tilstander (WCAG 1.4.11), som axe ikke sjekker. Én gjennomgang i gråtoner eller med tvungne farger.
 6. **T6 Brukertest SM-4:** to personer utenfor gruppen, minst én over 60 eller lite app-vant, legger ut et oppdrag på under to minutter på mobil eller nettbrett. Notér ord de ikke forstår.
@@ -589,6 +615,7 @@ Ingen referanseprodukter er valgt. Avvist i Discovery (`.memlog.md`):
 | FR-20, FR-21, FR-22 | Interaction Primitives § Tilbakemelding, Information Architecture (Profil, Rediger profil), Component Patterns § Stjerner (`star-rating` visning) og § Rader i lister |
 | FR-23–FR-26 | Interaction Primitives § KI-forslag, `ki-suggestion-box` |
 | FR-27 | Component Patterns § Skjemafelt (Bilde, «Hva viser bildet?», beholdt bilde) og `card`, Information Architecture § Oppdragsdetaljer etter rolle og status og Rediger oppdrag, Interaction Primitives § To steg i nytt oppdrag, Voice and Tone § Feiltekster ved felt |
+| FR-28, FR-29 | Information Architecture (Meldinger, Samtale, antall ved «Meldinger»), § Oppdragsdetaljer etter rolle og status (lenker til samtalen), Component Patterns § Samtaler, Voice and Tone, Interaction Primitives § Fokus og opplesning |
 | NFR-6, NFR-7, NFR-8, NFR-9, NFR-10, NFR-11, NFR-12 | Responsive & Platform, Accessibility Floor og Interaction Primitives § Fokus og opplesning, Voice and Tone og § Bekreftelser, hjelpetekst, State Patterns, Information Architecture, ren tekst i `ki-suggestion-box` |
 
 ## Endringer fra skissene
@@ -624,6 +651,7 @@ Lista dekker punktene i PRD §8 og avstemmingen mot PRD v1.1 og v1.2, også ordl
 | 25 | KI-teksten «Teksten sendes til en ekstern tjeneste …» må si «ekstern KI-tjeneste» (ordlyden står i Voice and Tone § Tekster som mangler i kildene – forslag). | FR-23 |
 | 26 | «Trekk meg» (UJ-2) / «Trekk meg fra oppdraget» (skisse 3c): knappen heter «Trekk meg fra oppdraget», dialogknappen «Ja, trekk meg». | FR-17 |
 | 27 | Bilde av oppdraget (2026-11-27): ikke i skissene eller mockupene, og mockupene oppdateres ikke. Teksten her og i DESIGN.md gjelder. | FR-27 |
+| 28 | Meldinger (2026-12-03): fjerde menyvalg, samtaler per oppdrag og hjelper, og tall for uleste. Utsatt i briefen og skissene, og mockupene oppdateres ikke. Teksten her og i DESIGN.md gjelder. | FR-28, FR-29, NFR-11 |
 
 ## Åpne punkter
 

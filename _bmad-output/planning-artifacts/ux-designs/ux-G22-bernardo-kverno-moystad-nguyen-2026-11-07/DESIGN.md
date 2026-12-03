@@ -2,7 +2,7 @@
 title: DESIGN – Nabolagshelten
 status: final
 created: 2026-11-07
-updated: 2026-11-27
+updated: 2026-12-03
 name: Nabolagshelten
 description: Responsiv webapp for småjobber i nabolaget. Ett lyst fargetema «Salvie og sand», ingen mørk modus. Bygget for Kari (72) og Amir (21).
 sources:
@@ -53,7 +53,7 @@ colors:
   status-cancelled-bg: '#D2CABD' # greige
   status-cancelled-fg: '#5E5347' # taupe, mørk (nyanse)
   status-cancelled-border: '#5E5347'
-  # Meldinger
+  # Kvitteringer og feil
   error: '#81432C'               # terrakotta, mørk
   success: '#47553F'             # salviegrønn, mørk
 typography:
@@ -302,6 +302,8 @@ Hvilken knappetype hver handling får, står i EXPERIENCE.md.
   - *Lenkerad:* hele raden over skillelinjen er én lenke (trykkflaten dekker den), med pil › (24 px strekikon i `{colors.link}`) til høyre på tittellinja; tittelen holder 40 px fri plass til pila, resten av raden bruker hele bredden. Hover: 2 px `{colors.primary}`-kant. Fokus: kant og fokusring, som `card`.
   - *Ikke-lenkerad:* ingen pil, ingen hover. Kan inneholde egne lenker og knapper (f.eks. «Se profil», «Velg Amir», navnet på den som ga tilbakemeldingen).
   - Knapper står aldri inne i lenken. [ASSUMPTION] Mål og oppbygning er satt etter mockupene.
+- **samtale-rad** (FR-29) – Som en lenkerad (`list-row`), men med miniatyren til venstre: 72 × 72 px, `{rounded.md}`, `object-fit: cover`, 16 px til teksten. Uten bilde starter teksten helt til venstre. Under 360 px står miniatyren over teksten. Tittel i `body-strong`, motpart i `body`, «2 nye meldinger» som `action-tag`, siste melding i `body` og tidspunkt i `ink-muted`. Ingen nye farger.
+- **melding** (FR-28) – Kort med 1 px `{colors.border}` og `{rounded.lg}`, innvendig 16 px og 12 px mellom meldingene. Motpartens meldinger har flaten `{colors.surface-card}`, og egne har `{colors.surface-input}` med 4 px stripe til venstre i `{colors.primary}`, så forskjellen også synes i tvungne farger. Avsender i `body-strong`, tidspunkt i `ink-muted`, tekst i `body` med `white-space: pre-line`.
 - **Forhåndsvisning** – Den synlige teksten «Slik vises oppdraget for andre.» i `{typography.label}`, så et `card` uten hover og uten pil, med 1,5 px stiplet `{colors.border}` i stedet for heltrukken kant, så det ikke ser ut som et kort man kan trykke på. [ASSUMPTION] Stiplet kant.
 
 ### Merker
@@ -320,7 +322,7 @@ Hvilken knappetype hver handling får, står i EXPERIENCE.md.
   - *Når?*: gruppeetiketten «Når?» i `{typography.label}`, så «Dato» og «Klokkeslett» **under hverandre under 768 px**, så feiltekstene får full bredde (besluttet 2026-11-07); side om side fra 768 px (dato ca. 10,5em, klokkeslett ca. 7em, 12 px mellomrom). Formatet står som hjelpetekst over hvert felt («dd.mm.åååå, for eksempel 14.11.2026»), ikke som plassholdertekst. Ingen kalenderikon. En feil som gjelder hele tidspunktet, står én gang under begge feltene.
   - *Hva tilbyr du?*: to radioknapper under hverandre, «Beløp» og «Uten betaling». Feltet «Beløp i kr» står innrykket 36 px under «Beløp» (på linje med etiketteksten), ca. 8em bredt, med «kr» etter feltet.
 
-### Meldinger
+### Kvitteringer og feil
 
 - **message-error / message-success** – Kvitteringer og feil etter innsending: `{colors.surface-card}`, 1 px kant og 6 px stripe til venstre i `{colors.error}` / `{colors.success}`, ikon (varseltrekant / hake) og tekst i samme farge.
 - **Feiloppsummering** – `message-error` med overskrift «Skjemaet har 2 feil» i `heading-3` og en punktliste med lenker i `{colors.link}`, understreket, én per feil. Står rett etter `h1`.
@@ -329,9 +331,9 @@ Hvilken knappetype hver handling får, står i EXPERIENCE.md.
 
 - **Hopp til innholdet** – Når lenken har fokus, står den øverst til venstre over topplinjen som en `button-primary` med fokusring i `{colors.topbar-focus}` (blush), siden den står mot den grønne topplinjen.
 - **topbar** – `{colors.topbar}` med logo i `{colors.brand-icon}` til venstre. Fra 768 px ligger menyvalgene til høyre: tekst `{colors.topbar-text}` (`{typography.option}`), 48 px høye, aktivt valg fet (`{typography.label}`) med 3 px strek i `{colors.nav-indicator}` under. Undersider markerer menyvalget de hører til på samme måte (regel i EXPERIENCE.md § Information Architecture).
-- **bottom-nav** – Brukes under 768 px. `{colors.topbar}`, tre like brede valg (`grid-template-columns: repeat(3, minmax(0, 1fr))`) med ikon over tekst. 56 px er **minstehøyde**: teksten får bryte linje (`white-space: normal`, `overflow-wrap: break-word`), og menyen blir høyere ved stor tekst i stedet for å klippe eller rulle sidelengs. Aktivt valg fet med 3 px strek i `{colors.nav-indicator}` øverst; undersider som i topplinjen. [ASSUMPTION] Farge og oppbygning følger topplinjen; fargeprøven viste bare topplinjen.
+- **bottom-nav** – Brukes under 768 px. `{colors.topbar}`, fire like brede valg (`grid-template-columns: repeat(4, minmax(0, 1fr))`, fra 2026-12-03) med ikon over tekst. Ikonet for «Meldinger» er en snakkeboble. 56 px er **minstehøyde**: teksten får bryte linje (`white-space: normal`, `overflow-wrap: break-word`), og menyen blir høyere ved stor tekst i stedet for å klippe eller rulle sidelengs. Aktivt valg fet med 3 px strek i `{colors.nav-indicator}` øverst; undersider som i topplinjen. [ASSUMPTION] Farge og oppbygning følger topplinjen; fargeprøven viste bare topplinjen.
   - *Fast eller i sideflyten:* menyen er fast nederst. Når skjermen er lav (`@media (max-height: 30em)`: liggende telefon, stor zoom, skjermtastatur) eller teksten er så stor at menyen blir høyere enn 56 px, er menyen `position: static` nederst i sideflyten i stedet for fast. Plassen den faste menyen reserverer, står i § Layout & Spacing. [ASSUMPTION] Hvordan «stor tekst» oppdages (f.eks. `min-height` målt i `em`) avgjøres i koden.
-- **nav-badge** – Antall ved «Mine oppdrag» i menyen: pille i `{colors.badge-bg}` / `{colors.badge-fg}`, 16 px fet, viser bare tallet («2»).
+- **nav-badge** – Antall ved «Mine oppdrag» og «Meldinger» i menyen: pille i `{colors.badge-bg}` / `{colors.badge-fg}`, 16 px fet, viser bare tallet («2»).
 - **tabs** – De to fanene i «Mine oppdrag»: like brede, minst 48 px, tekst kan brytes over to linjer på 360 px. Aktiv fane: fet (`{typography.label}`), 4 px `{colors.primary}`-strek under. Inaktiv: `ink` i `{typography.option}`, 1 px `{colors.border}` under.
 
 ### Andre komponenter
