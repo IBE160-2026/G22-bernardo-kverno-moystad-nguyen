@@ -49,6 +49,12 @@ uv run uvicorn main:app --reload
 - `uv run python -m app.seed` kjører `alembic upgrade head`. Det lager SQLite-fila `nabolagshelten.db` med tabellene og postnumrene, og legger inn de seks testbrukerne og de 15 eksempeloppdragene under. Seed kan kjøres flere ganger: brukere som finnes, røres ikke, og testbrukernes oppdrag og interessene for dem legges inn på nytt, så tidspunktene alltid er regnet fra når du kjørte seed. Oppdrag du har laget for hånd på testkontoene, forsvinner derfor når du kjører seed på nytt. Andre brukere og deres oppdrag røres ikke.
 - Åpne <http://127.0.0.1:8000/> i nettleseren og logg inn med en av testbrukerne, eller lag en ny konto under «Registrer deg» (<http://127.0.0.1:8000/registrer>). Stopp appen med Ctrl+C.
 
+### Forslag i «Nytt oppdrag»
+
+«Få forslag» bruker lokal mock-modus som standard i alle miljøer (FR-23–FR-26).
+Den trenger ingen API-nøkkel. Skriv minst 10 tegn i beskrivelsen og velg selv
+hvilke forslag du vil bruke før du publiserer. Funksjonen krever JavaScript.
+
 ### Testbrukere (bare for lokal testing)
 
 Seed legger inn seks oppdiktede brukere i tre postnumre (NFR-2). E-post og passord er **bare for lokal testing**. De finnes aldri i produksjon, fordi seed nekter å kjøre der. Passordene lagres bare som hash (NFR-4).

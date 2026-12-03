@@ -128,7 +128,10 @@ def test_feltene_ligger_i_riktig_steg(kari_klient: TestClient) -> None:
         "1": ["beskrivelse", "bilde", "bildetekst", "tittel", "kategori"],
         "2": ["postnummer", "dato", "klokkeslett", "tilbud", "belop"],
     }
-    assert leser.knapper_i_steg == {"1": ["Neste"], "2": ["Publiser", "Tilbake til steg 1"]}
+    assert leser.knapper_i_steg == {
+        "1": ["Få forslag", "Neste"],
+        "2": ["Publiser", "Tilbake til steg 1"],
+    }
 
 
 def test_skjult_felt_ligger_utenfor_stegene(kari_klient: TestClient) -> None:

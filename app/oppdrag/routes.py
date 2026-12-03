@@ -109,6 +109,7 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import Response
 
@@ -118,9 +119,10 @@ from app.core.feil import FinnesIkke, Konflikt, RegelBrudd, feilside
 from app.core.kvittering import sett_kvittering
 from app.core.postnummer import finnes as postnummer_finnes
 from app.core.postnummer import normaliser_postnummer, poststed
-from app.core.render import render, sidetittel, tilbake_url
+from app.core.render import render, render_fragment, sidetittel, tilbake_url
 from app.core.sesjon import Innlogget, innlogget_bruker
-from app.identity.service import POSTNUMMER_UKJENT, SKRIV_POSTNUMMER, hent_offentlig_bruker
+from app.identity.service import POSTNUMMER_UKJENT, SKRIV_POSTNUMMER, hent_offentlig_bruker, las_aktiv_bruker
+from app.ki.service import hent_forslag, registrer_ki_bruk, velg_utgave
 from app.oppdrag.bilde import miniatyr_data_url, til_beholdt
 from app.oppdrag.service import (
     AVBRYTBAR,
@@ -476,6 +478,9 @@ def _vis_skjema(
         knappetekst="Publiser",
         skjema_id=verdier["skjema_id"],
         to_steg=True,
+        forslag_url=request.app.url_path_for("oppdrag.forslag"),
+        ki_sender_eksternt=velg_utgave(request.app.state.ki_utgave).sender_eksternt(),
+        beskrivelse_min=domene.BESKRIVELSE_MIN,
         **_skjemakontekst(verdier, sted, feil, _bildefelt(request, bildevalg)),
     )
 
@@ -526,6 +531,34 @@ def ny(
     verdier["postnummer"] = innlogget.postnummer or ""
     verdier["skjema_id"] = ny_skjema_id()
     return _vis_skjema(request, verdier=verdier)
+
+
+_FORSLAG_MAL = "oppdrag/forslag_fragment.html"
+_FORSLAG_FEIL = "Vi fikk ikke laget forslag akkurat nå. Du kan fylle inn selv."
+
+
+def _registrer_ki_bruk(request: Request, bruker_id: int) -> bool:
+    with request.app.state.sesjonsfabrikk.begin() as db:
+        # Postgres låser brukerraden før telling. SQLite bruker BEGIN IMMEDIATE.
+        return las_aktiv_bruker(db, bruker_id) and registrer_ki_bruk(db, bruker_id)
+
+
+@router.post("/oppdrag/forslag", name="oppdrag.forslag", response_class=HTMLResponse)
+async def forslag(request: Request, innlogget: Innlogget = Depends(innlogget_bruker)) -> HTMLResponse:
+    """FR-23–FR-25: valider, registrer kvotebruk og hent forslag uten åpent databaseomfang."""
+    beskrivelse = domene.normaliser_tekst(request.state.skjema.get("beskrivelse"))
+    if not domene.BESKRIVELSE_MIN <= len(beskrivelse) <= domene.BESKRIVELSE_MAKS:
+        return render_fragment(
+            request, _FORSLAG_MAL, melding="Skriv en beskrivelse på mellom 10 og 1000 tegn."
+        )
+    if not await run_in_threadpool(_registrer_ki_bruk, request, innlogget.bruker_id):
+        return render_fragment(
+            request, _FORSLAG_MAL, melding="Du har bedt om mange forslag den siste timen. Prøv igjen senere, eller fyll inn selv."
+        )
+    svar = await hent_forslag(velg_utgave(request.app.state.ki_utgave), beskrivelse)
+    return render_fragment(
+        request, _FORSLAG_MAL, forslag=svar, melding=_FORSLAG_FEIL,
+    )
 
 
 @router.post("/oppdrag/ny", name="oppdrag.send_ny", response_class=HTMLResponse)

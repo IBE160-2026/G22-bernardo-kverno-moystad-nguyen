@@ -1,1 +1,1 @@
-"""KI-forslag bak ett grensesnitt (FR-23–FR-26, AD-12). Kommer i Epic 5."""
+"""KI-forslag til nye oppdrag (FR-23–FR-26)."""

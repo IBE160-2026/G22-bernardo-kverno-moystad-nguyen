@@ -13,7 +13,7 @@
    `data-kun-en-skjerm` skjules, `data-kun-steg` vises, og `data-vis-i-steg` vises bare
    i det steget. «Neste» og «Tilbake til steg 1» har `hidden`,
    så de aldri vises uten JS. Overskriftene, titlene (`stegdata`) og tekstene for tomme
-   felt (`data-tom`) kommer fra ruta, og `h1` er `tittel` fra ruta. KI kommer i Epic 5.
+   felt (`data-tom`) kommer fra ruta, og `h1` er `tittel` fra ruta.
    Bildet (story 2.7, FR-27, AD-18): skjemaet er `multipart/form-data`. Filfeltet «Bilde
    (valgfritt)» står i steg 1 rett etter beskrivelsen, og heter «Bytt bilde» når det finnes et
    bilde. `bildefelt` fra ruta har miniatyren (`src`, en `data:`-URL for et beholdt bilde eller
@@ -52,6 +52,15 @@
           {%- if fokusmal == "beskrivelse" %} autofocus{% endif %}>{{ verdier.beskrivelse }}</textarea>
         <p class="teller" id="beskrivelse-teller">{{ antall_tegn }} av {{ beskrivelse_maks }} tegn</p>
         <p class="skjult-tekst" id="beskrivelse-varsel" aria-live="polite"></p>
+        {% if forslag_url is defined %}
+        <div class="ki-kontroll" data-ki-url="{{ forslag_url }}" data-ki-minimum="{{ beskrivelse_min }}" hidden>
+          <button type="button" class="knapp knapp--sekundar" aria-describedby="ki-info ki-terskel">Få forslag</button>
+          <p id="ki-info" class="hjelpetekst">{% if ki_sender_eksternt %}Beskrivelsen sendes til KI-tjenesten.{% else %}Forslagene lages i appen. Teksten sendes ikke ut.{% endif %}</p>
+          <p id="ki-terskel" class="hjelpetekst">Skriv minst {{ beskrivelse_min }} tegn for å få forslag.</p>
+          <p id="ki-status" role="status"></p>
+        </div>
+        <div data-ki-beholder="beskrivelse"></div>
+        {% endif %}
         {{ m.feltfeil("beskrivelse-feil", feltfeil.get("beskrivelse")) }}
       </div>
 
@@ -91,6 +100,7 @@
         <input id="tittel" name="tittel" type="text" autocomplete="off" required value="{{ verdier.tittel }}" data-tom="{{ tomme_felt.tittel }}"
           {{- ugyldig("tittel") }}{{ beskrevet_av([feilid("tittel")]) }}>
         {{ m.feltfeil("tittel-feil", feltfeil.get("tittel")) }}
+        {% if forslag_url is defined %}<div data-ki-beholder="tittel"></div>{% endif %}
       </div>
 
       <fieldset class="gruppe" data-tom="{{ tomme_felt.kategori }}">
@@ -109,6 +119,7 @@
           {% endfor %}
         </div>
         {{ m.feltfeil("kategori-feil", feltfeil.get("kategori")) }}
+        {% if forslag_url is defined %}<div data-ki-beholder="kategori"></div>{% endif %}
       </fieldset>
 
       {% if to_steg %}
@@ -192,6 +203,7 @@
      skjemaet ikke vises på én skjerm og så faller sammen på mobil. #}
   {% if to_steg %}
   <script src="{{ url_for('static', path='js/steg.js') }}"></script>
+  <script src="{{ url_for('static', path='js/ki.js') }}" defer></script>
   {% endif %}
   <script src="{{ url_for('static', path='js/bilde.js') }}" defer></script>
 </div>

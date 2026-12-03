@@ -870,6 +870,21 @@ def profil_oppdatert(page: Page, h: dict) -> None:
     expect(page.get_by_text("5003 Bergen", exact=True)).to_be_visible()
 
 
+def nytt_oppdrag_med_forslag(page: Page, h: dict) -> None:
+    h["logg_inn_som_kari"](page)
+    page.goto("/oppdrag/ny")
+    page.locator("#beskrivelse").fill("måke snø i innkjørselen")
+    page.get_by_role("button", name="Få forslag").click()
+    expect(page.get_by_role("group", name="Forslag til beskrivelse")).to_be_visible()
+
+
+def nytt_oppdrag_med_ki_feil(page: Page, h: dict) -> None:
+    h["logg_inn_som_kari"](page)
+    h["tilstand"](page, ki="feil")
+    page.goto("/oppdrag/ny")
+    page.locator("#beskrivelse").fill("måke snø i innkjørselen")
+    page.get_by_role("button", name="Få forslag").click()
+    expect(page.get_by_role("alert").filter(has_text="Vi fikk ikke laget forslag akkurat nå.")).to_be_visible()
 def slett_konto(page: Page, h: dict) -> None:
     """FR-4: Amir åpner «Slett konto» fra lenken nederst på profilen."""
     h["logg_inn_som"](page, AMIR)
@@ -909,6 +924,8 @@ def slettet_bruker(page: Page, h: dict) -> None:
 
 
 SIDER: dict[str, Callable[[Page, dict], None]] = {
+    "nytt-oppdrag-med-forslag": nytt_oppdrag_med_forslag,
+    "nytt-oppdrag-med-ki-feil": nytt_oppdrag_med_ki_feil,
     "logg-inn": logg_inn_tom,
     "logg-inn-tom-innsending": logg_inn_tom_innsending,
     "logg-inn-logget-ut": logg_inn_logget_ut,
@@ -1015,8 +1032,11 @@ SIDER_EN_SKJERM = ("nytt-oppdrag", "nytt-oppdrag-steg-2", "nytt-oppdrag-feil")
 
 
 @pytest.fixture
-def hjelpere(logg_inn_som_kari, logg_inn_som, bruker_id) -> dict:
-    return {"logg_inn_som_kari": logg_inn_som_kari, "logg_inn_som": logg_inn_som, "bruker_id": bruker_id}
+def hjelpere(logg_inn_som_kari, logg_inn_som, bruker_id, tilstand) -> dict:
+    return {
+        "logg_inn_som_kari": logg_inn_som_kari, "logg_inn_som": logg_inn_som,
+        "bruker_id": bruker_id, "tilstand": tilstand,
+    }
 
 
 def alvorlige_brudd(page: Page) -> list[str]:

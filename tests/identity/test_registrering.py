@@ -41,7 +41,7 @@ PERSONVERN = [
     "Navnet, postnummeret og profilen din vises for alle som er logget inn.",
     "Telefonnummeret ditt vises bare for den andre i et oppdrag, når en hjelper er valgt. "
     "E-post og fødselsdato vises ikke for andre.",
-    "Trykker du «Få forslag» når du legger ut et oppdrag, sendes beskrivelsen til en ekstern KI-tjeneste.",
+    "«Få forslag» bruker som standard lokal mock-modus. Skjemaet forteller deg før du ber om forslag om beskrivelsen sendes til en ekstern KI-tjeneste.",
     "Du kan slette kontoen din når du vil, under Profil.",
 ]
 
