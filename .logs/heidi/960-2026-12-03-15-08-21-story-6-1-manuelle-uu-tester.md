@@ -35,3 +35,20 @@ Fortsett etter godkjent spesifikasjon. Gjennomfør og dokumenter T2–T5 for sto
 ### Åpne punkter
 - Fullfør den visuelle tastatur- og kontrastgjennomgangen, inkludert dialoger, filvelger og fokustilstander.
 - Bekreft opplesning med NVDA eller VoiceOver og test 200 % systemtekst, hele flyten med 200 % nettleserzoom og en liggende fysisk telefon med skjermtastatur.
+
+## 2026-12-03 kl. 15:52 — Heidi
+
+### Oppgave
+Oppdater lokal main med PR #25 og #26, flytt storyarbeidet til egen gren, løs sprintstatuskonflikten og åpne PR.
+
+### Plan
+- Stash også nye testprotokoller og skjermbilder, hent main med fast-forward og legg endringene tilbake på storygrenen.
+- Sjekk sprintstatus og kjør regresjonstestene før publisering av grenen.
+
+### Resultat
+- Main ble oppdatert til `ccdeda4`. Sprintstatus beholder 5.1 som `done` og 6.1 som `in-progress`.
+- Tre målrettede Playwright-tester besto. Heidis Chrome-gjennomgang ble ført i T4.
+- Rettingen og dokumentasjonen ligger i `5864f58` og `f83a359`. [PR #27](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/27) er åpnet som utkast.
+
+### Åpne punkter
+- De åpne kontrollene i T2–T5 står fortsatt i protokollene og i issues.md.
