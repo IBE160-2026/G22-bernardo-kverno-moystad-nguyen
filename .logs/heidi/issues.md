@@ -115,3 +115,4 @@
 - [ ] 2026-12-03 [retrospektiv-epic-2-3-4](963-2026-12-03-14-40-47-retrospektiv-epic-2-3-4.md) — T-11 Epic 5 og 6: én commit per oppgave i specen, med krav-ID-er i emnet
 - [ ] 2026-12-03 [retrospektiv-epic-2-3-4](963-2026-12-03-14-40-47-retrospektiv-epic-2-3-4.md) — T-12 en story som endrer rader en annen storys regel leser, har en rad i I/O-matrisen for samtidighet mot Postgres og lister den storyens invarianter
 - [ ] 2026-12-03 [retrospektiv-epic-2-3-4](963-2026-12-03-14-40-47-retrospektiv-epic-2-3-4.md) — Epic 5 eller 6 først: retroen anbefaler Epic 6. Spør Heidi før Epic 5 bygges uten godkjenning
+- [ ] 2026-12-03 [klarsjekk-story-5-1](962-2026-12-03-14-49-34-klarsjekk-story-5-1.md) — specen for 5.1 tar med funnene fra klarsjekken: bildet sendes ikke med «Få forslag», lås for kvoten mot Postgres, ki_utgave i lag_app (T-4), input-hendelse etter «Bruk», personverntekst etter sender_eksternt, test av downgrade for 0009
