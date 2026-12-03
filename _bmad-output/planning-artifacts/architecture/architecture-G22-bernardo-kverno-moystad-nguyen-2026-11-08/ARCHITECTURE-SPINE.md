@@ -7,8 +7,8 @@ paradigm: 'Server-rendret monolitt med vertikale slices, lagdelt innad (routes �
 scope: 'Hele Nabolagshelten v1: én FastAPI-app som lager HTML med Jinja, lokalt og på Vercel'
 status: final
 created: '2026-11-08'
-updated: '2026-11-27'
-binds: [FR-1, FR-2, FR-3, FR-4, FR-5, FR-6, FR-7, FR-8, FR-9, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-19, FR-20, FR-21, FR-22, FR-23, FR-24, FR-25, FR-26, FR-27, NFR-1, NFR-2, NFR-3, NFR-4, NFR-5, NFR-6, NFR-7, NFR-8, NFR-9, NFR-10, NFR-11, NFR-12]
+updated: '2026-12-03'
+binds: [FR-1, FR-2, FR-3, FR-4, FR-5, FR-6, FR-7, FR-8, FR-9, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-19, FR-20, FR-21, FR-22, FR-23, FR-24, FR-25, FR-26, FR-27, FR-28, FR-29, NFR-1, NFR-2, NFR-3, NFR-4, NFR-5, NFR-6, NFR-7, NFR-8, NFR-9, NFR-10, NFR-11, NFR-12]
 sources:
   - ../../prds/prd-G22-bernardo-kverno-moystad-nguyen-2026-11-05/prd.md
   - ../../ux-designs/ux-G22-bernardo-kverno-moystad-nguyen-2026-11-07/EXPERIENCE.md
@@ -55,13 +55,13 @@ Pilene betyr «kan importere fra». Bare direkte piler gjelder.
 - **Prevents:** at regler dupliseres i ruter og maler, sirkulære importer, og at to slices skriver samme tabell med ulike regler.
 - **Rule:**
   - En slice bruker en annen bare gjennom dens `service.py`, og bare i retningen i figuren.
-  - `core` når slices bare gjennom grensesnitt som `lag_app()` kobler til ved oppstart: `Autentisering` (AD-4) og menykroken `(db, bruker_id) -> int` (konvensjonen Rendring). Mangler en kobling, nekter `lag_app()` å starte.
+  - `core` når slices bare gjennom grensesnitt som `lag_app()` kobler til ved oppstart: `Autentisering` (AD-4) og menykroken `(db, bruker_id) -> Menytall` (konvensjonen Rendring, AD-19). Mangler en kobling, nekter `lag_app()` å starte.
   - Bare eier-slicen skriver til en tabell:
 
     | Eier | Tabeller |
     |---|---|
     | identity | bruker, sesjon, innloggingsforsok |
-    | oppdrag | oppdrag, interesse, tidligere_hjelper, tilbakemelding, oppdragsbilde |
+    | oppdrag | oppdrag, interesse, tidligere_hjelper, tilbakemelding, oppdragsbilde, samtale, melding |
     | ki | ki_bruk |
     | core | postnummer (skrives bare av migreringen) |
 
@@ -74,13 +74,13 @@ Pilene betyr «kan importere fra». Bare direkte piler gjelder.
 - **Prevents:** at to samtidige handlinger begge lykkes, dobbel innsending, lese-så-skriv-kappløp, og ulik oppførsel i SQLite og Postgres.
 - **Rule:**
   - **Status:** All endring av `oppdrag.status` går gjennom én funksjon i `oppdrag/service.py`. Lovlige verdier: `apen`, `hjelper_valgt`, `utfort`, `avbrutt`.
-  - **Andre skrivinger** som avhenger av status (redigere, melde og trekke interesse, fjerne hjelper og trekke seg, slette oppdrag) starter med `UPDATE oppdrag SET versjon = versjon + 1 …`.
+  - **Andre skrivinger** som avhenger av status (redigere, melde og trekke interesse, fjerne hjelper og trekke seg, slette oppdrag) starter med `UPDATE oppdrag SET versjon = versjon + 1 …`. Unntak: å sende en melding (AD-19).
   - **Rekkefølge:**
     - Den betingede `UPDATE`-en er første setning i transaksjonen. `WHERE` har med alt som kan sjekkes på raden: `id`, `status`, eier når handlingen krever det, og `tidspunkt > :na` når PRD-en krever at det ikke er passert.
     - Sjekker mot andre tabeller (interesse finnes, `tidligere_hjelper`, slettet bruker) gjøres etter `UPDATE`-en.
     - Endres 0 rader, leser servicen raden på nytt og kaster `FinnesIkke` eller `Konflikt` («Oppdraget er endret. Last siden på nytt.»).
   - **SQLite og Postgres:** `core/db.py` starter skrivetransaksjoner i SQLite med `BEGIN IMMEDIATE`, gjør om «database is locked» til `Konflikt`, og slår på `PRAGMA foreign_keys=ON`. Migreringene bruker ikke `ON DELETE CASCADE`, og servicen sletter barn eksplisitt etter `UPDATE`-en.
-  - **Engangsregler** har unik-constraint i databasen: `interesse(oppdrag_id, bruker_id)`, `tilbakemelding(oppdrag_id, giver_id)`, `oppdrag.skjema_id` (skjult engangsfelt i «Nytt oppdrag») og `bruker.epost`. `IntegrityError` fanges med SAVEPOINT (AD-17). `skjema_id` blir `Duplikat` (brukeren sendes til oppdraget som finnes), og de andre blir `RegelBrudd` eller `Konflikt`.
+  - **Engangsregler** har unik-constraint i databasen: `interesse(oppdrag_id, bruker_id)`, `tilbakemelding(oppdrag_id, giver_id)`, `oppdrag.skjema_id` (skjult engangsfelt i «Nytt oppdrag»), `samtale(oppdrag_id, hjelper_id)`, `melding.skjema_id` (AD-19) og `bruker.epost`. `IntegrityError` fanges med SAVEPOINT (AD-17). `skjema_id` blir `Duplikat` (brukeren sendes til oppdraget som finnes), og de andre blir `RegelBrudd` eller `Konflikt`.
   - **Når hjelperen går:** `tidligere_hjelper(oppdrag_id, bruker_id, arsak, tidspunkt)` har `arsak` i `fjernet | trakk_seg | slettet` og ingen unik-constraint. Bare overgangen `hjelper_valgt → apen` skriver den, og den samme overgangen sletter den valgte hjelperens interesse. FR-17 og FR-4 kaller begge denne overgangen.
 
 ### AD-3 — Avledede tilstander beregnes ved lesing [ADOPTED]
@@ -92,6 +92,7 @@ Pilene betyr «kan importere fra». Bare direkte piler gjelder.
   - **«Meldt før endring»** betyr `interesse.opprettet < oppdrag.vesentlig_endret`. Redigering setter `vesentlig_endret` når tidspunkt, godtgjørelse eller postnummer endres.
   - **Fjernet og trukket fra:** «Fjernet» (FR-12) betyr at det finnes en rad i `tidligere_hjelper` med `arsak='fjernet'`. «Hjelperen trakk seg» betyr at status er `apen` og at den nyeste raden har `arsak` `trakk_seg` eller `slettet`.
   - **Erfaring:** `erfaring(db, bruker_ids) -> dict[int, Erfaring]` brukes av FR-9, FR-14, FR-18 og FR-21. Typen `Erfaring` ligger i `core/domene.py`, med feltene `fullforte`, `per_kategori`, `snitt | None` og `antall_vurderinger`.
+  - **Uleste meldinger** (FR-29) beregnes ved lesing fra `*_lest_til` i `samtale` (AD-19). Selve lest-statusen er lagret, og det er unntaket fra at appen ikke lagrer hva brukeren har sett.
   - **Klokka:** brukes alltid som `klokke.na()` etter `from app.core import klokke`.
 
 ### AD-4 — Innlogging kreves som standard, bak ett grensesnitt [ADOPTED]
@@ -119,7 +120,7 @@ Pilene betyr «kan importere fra». Bare direkte piler gjelder.
   - **CSRF-sjekk:** Alle skjema har et skjult felt med samme nøkkel som en signert cookie (HMAC med `SECRET_KEY`). POST der de ikke stemmer avvises, også før innlogging og for `fetch`.
   - **CSRF-nøkkelen:** CSRF-cookien er uavhengig av sesjonen. Den byttes bare når den mangler, og leses bare fra `request.state.csrf`.
   - **Origin:** `Origin` sammenlignes med forespørselens `Host`. Mangler `Origin`, avgjør `Sec-Fetch-Site`. Mangler begge, avgjør CSRF-nøkkelen alene.
-  - **Bare POST endrer:** Alle endringer skjer med POST.
+  - **Bare POST endrer:** Alle endringer skjer med POST. Eneste unntak er at GET av en samtale merker den som lest (AD-19).
   - **Headere på alle svar:** `Content-Security-Policy: frame-ancestors 'none'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` og `Referrer-Policy: same-origin`.
 
 ### AD-6 — Passord og e-post behandles bare på ett sted [ADOPTED]
@@ -156,7 +157,7 @@ Pilene betyr «kan importere fra». Bare direkte piler gjelder.
   - `bruker`-raden beholdes med samme id. Alle personfelt settes til NULL, og `slettet_tidspunkt` settes.
   - Visningsnavnet «Slettet bruker» kommer fra én funksjon i `identity/service.py`.
   - `profil/service.py` styrer slettingen i forespørselens ene transaksjon (AD-17):
-    - `oppdrag` utfører tabellen i FR-4, med overgangen fra AD-2 der hjelperen går.
+    - `oppdrag` sletter først brukerens samtaler med meldinger (AD-19), og utfører så tabellen i FR-4, med overgangen fra AD-2 der hjelperen går.
     - `identity` sletter brukerens rader i `sesjon` og alle rader i `innloggingsforsok` med e-posten.
   - `ki_bruk` inneholder ingen personopplysninger og ryddes etter 60 min (AD-12).
   - En test feiler slettingen til slutt med vilje og sjekker at ingenting er endret, både mot SQLite og mot Postgres.
@@ -195,7 +196,7 @@ Pilene betyr «kan importere fra». Bare direkte piler gjelder.
 - **Prevents:** XSS.
 - **Rule:**
   - Jinja autoescape er på for alle maler.
-  - `|safe` og `Markup` brukes aldri på tekst fra brukere eller KI.
+  - `|safe` og `Markup` brukes aldri på tekst fra brukere eller KI, heller ikke på meldinger (AD-19).
   - JavaScript setter aldri inn slik tekst med `innerHTML`, bare ferdige fragmenter fra serveren (AD-15).
   - En test i `tests/core/test_arkitektur.py` sjekker at `|safe`, `Markup(` og `innerHTML` ikke finnes i `app/` utenom en tillatt liste. Samme test sjekker importretningen i AD-1.
 
@@ -294,24 +295,44 @@ Pilene betyr «kan importere fra». Bare direkte piler gjelder.
   - **Sletting:** bildet slettes med oppdraget, og `profil/service.py` sletter bildet på oppdrag som beholdes når en konto slettes (AD-8).
   - **Klienten:** `bilde.js` skalerer et valgt bilde ned i nettleseren (canvas, JPEG, høyst 1 600 px) før innsending, og viser det i forhåndsvisningen. Uten JS sendes fila som den er. JS har ingen regler. Serveren sjekker alltid.
 
+### AD-19 — Samtaler eies av `oppdrag`, og lest-status er den eneste lagrede «sett»-tilstanden [ADOPTED]
+
+- **Binds:** FR-28, FR-29, FR-4, FR-9, FR-12, FR-13, FR-14, FR-17, NFR-9, NFR-11
+- **Prevents:** at en annen enn partene leser en samtale, at det kan skrives etter at hjelperen er ute av oppdraget, sirkulære importer mellom en meldingsslice og `oppdrag`, feil tall for uleste når to meldinger kommer samme sekund, og at meldinger blir liggende etter sletting av konto.
+- **Rule:**
+  - **Eier:** `oppdrag` eier `samtale` og `melding` (AD-1). Reglene ligger i `oppdrag/meldinger.py`, som rutene kaller på samme måte som `service.py`. En egen slice ville trengt `oppdrag`, mens «Meld interesse» i `oppdrag` lager første melding, og det gir en sirkel.
+  - **Tabeller:** `samtale(id, oppdrag_id, hjelper_id, opprettet, giver_lest_til, hjelper_lest_til)` med unik-constraint `(oppdrag_id, hjelper_id)`. `*_lest_til` er id-en til siste leste melding (NULL = ingenting lest). `melding(id, samtale_id, avsender_id, tekst, opprettet, skjema_id)` med unik-constraint på `skjema_id`.
+  - **Opprettes:** `meld_interesse` (FR-12) finner eller lager samtalen i samme transaksjon og legger inn meldingen ved interessen som første melding fra hjelperen, hvis den ikke er tom.
+  - **Tilgang:** én funksjon, `samtale_for(db, samtale_id, seer)`, gir samtalen bare til oppdragsgiveren og hjelperen. Ellers `FinnesIkke` (samme 404).
+  - **Kan skrive:** én funksjon, `kan_skrive(db, samtale) -> (bool, grunn)`, beregnes ved lesing (AD-3): status `apen` og en `interesse` finnes, eller `valgt_hjelper_id = hjelper_id` og status `hjelper_valgt` eller `utfort`. `send_melding` sjekker det i samme transaksjon som den skriver.
+  - **Unntak fra AD-2:** å sende en melding øker ikke `oppdrag.versjon`. En melding er ikke en statusovergang, og økt versjon ville gitt bildet ny URL (AD-18). I SQLite gjør `BEGIN IMMEDIATE` at sjekk og skriving ikke kan blandes med en statusendring. I Postgres kan en melding som sendes i samme øyeblikk som hjelperen fjernes, bli lagret. Det godtas, fordi meldingen bare når de to partene.
+  - **Dobbel innsending:** `skjema_id` blir `Duplikat`, og brukeren sendes tilbake til samtalen (AD-2).
+  - **Lest:** GET av samtalen setter seerens `*_lest_til` til nyeste melding-id, i en egen `with db.begin():` i GET-ruta. Meldinger med id større enn den gamle verdien får «Ny» i visningen. `send_melding` setter avsenderens `*_lest_til` til den nye meldingen. Uleste = meldinger fra motparten med id over seerens `*_lest_til`. Dette er den eneste lagrede «sett»-tilstanden, og merkene i FR-18 beregnes fortsatt uten (AD-3).
+  - **Unntak fra «bare POST endrer» (AD-5):** å merke en samtale som lest på GET er det eneste unntaket. Det endrer bare hva seeren selv har sett, og det gir samme resultat hvis det gjentas. Det verste en forfalsket GET kan føre til, er at en melding regnes som lest.
+  - **Menyen:** menykroken (AD-1) gir `Menytall(mine_oppdrag: int, meldinger: int)` fra `core/domene.py`, med én spørring for hvert tall.
+  - **Sletting:** `profil/service.py` (AD-8) lar `oppdrag` slette alle samtaler der brukeren er oppdragsgiver eller hjelper, med meldingene, **før** oppdragene i FR-4-tabellen behandles. Ingen `ON DELETE CASCADE`. Trukket interesse, fjernet hjelper og avbrudd sletter ikke samtalen.
+  - **Miniatyr:** lista bruker `/oppdrag/{oppdrag_id:int}/bilde/liten` bare når seeren kan se detaljene (samme regel som AD-18). Ellers vises ingen `<img>`.
+  - **Visning:** meldingstekst er brukertekst (AD-11). Den vises med `white-space: pre-line`, aldri med `|safe`.
+  - **Ingen sanntid:** ingen polling og ingen websockets (AD-15 står). Lenken «Se etter nye meldinger» laster siden på nytt.
+
 ## Consistency Conventions
 
 | Concern | Convention |
 | --- | --- |
 | Navn | Domeneordene fra PRD §3 brukes i kode, tabeller og URL-er. Identifikatorer er ASCII: æ → ae, ø → o, å → a. Tabellnavn i entall. |
-| URL-er og rutenavn | `/` (oversikt) · `/logg-inn` · `/logg-ut` (POST, offentlig) · `/registrer` · `/oppdrag/ny` · `/oppdrag/{oppdrag_id:int}` · `/oppdrag/{oppdrag_id:int}/rediger` · `/oppdrag/{oppdrag_id:int}/<handling>` (GET viser bekreftelsessiden, POST utfører handlingen) · `/oppdrag/{oppdrag_id:int}/bilde` og `/oppdrag/{oppdrag_id:int}/bilde/liten` (GET-ruter som gir bildet, AD-18; unntak fra mønsteret `<handling>` med bekreftelsesside) · `/oppdrag/forslag` · `/mine-oppdrag` · `/profil` · `/profil/{bruker_id:int}` · `/profil/rediger` · `/profil/slett`. Stiparametre bruker alltid `:int`. Rutenavn er `<slice>.<handling>`, maler lenker bare med `url_for`, og en test sjekker at rutenavnene er unike. |
+| URL-er og rutenavn | `/` (oversikt) · `/logg-inn` · `/logg-ut` (POST, offentlig) · `/registrer` · `/oppdrag/ny` · `/oppdrag/{oppdrag_id:int}` · `/oppdrag/{oppdrag_id:int}/rediger` · `/oppdrag/{oppdrag_id:int}/<handling>` (GET viser bekreftelsessiden, POST utfører handlingen) · `/oppdrag/{oppdrag_id:int}/bilde` og `/oppdrag/{oppdrag_id:int}/bilde/liten` (GET-ruter som gir bildet, AD-18; unntak fra mønsteret `<handling>` med bekreftelsesside) · `/oppdrag/forslag` · `/mine-oppdrag` · `/meldinger` (`oppdrag.meldinger`) · `/meldinger/{samtale_id:int}` (GET `oppdrag.samtale` viser og merker som lest, POST `oppdrag.send_melding`, AD-19) · `/profil` · `/profil/{bruker_id:int}` · `/profil/rediger` · `/profil/slett`. Stiparametre bruker alltid `:int`. Rutenavn er `<slice>.<handling>`, maler lenker bare med `url_for`, og en test sjekker at rutenavnene er unike. |
 | Id-er og data | Heltall som primærnøkkel. Penger som heltall i kroner, og «uten betaling» som NULL. Kategori som kode (AD-10). Status etter AD-2. Tid etter AD-9. |
 | Validering | Skjemamodellene har bare felt av typen `str \| None = None`, uten Pydantic-begrensninger. All tolkning og alle regler ligger i service og `core/tid.py`. En egen handler for `RequestValidationError` viser den vennlige feilsiden og logger. |
 | Feil | Typene ligger i `core/feil.py`, og hver av dem har én handler i `core`. Rutene fanger dem ikke selv. <br>• `RegelBrudd(feil: list[(felt, melding)])` gjelder skjema med felt. Skjemaet vises på nytt med 422, alle feilene samtidig, og verdiene beholdes (ikke passord). <br>• `Konflikt(melding, til_url)` gjelder AD-2 og avvisning av handlinger uten felt. Den gir POST → redirect → GET til `til_url`, med meldingen i cookien. <br>• `Duplikat(til_url)` gir POST → redirect → GET til det som allerede finnes. <br>• `IngenTilgang` og `FinnesIkke` gir begge 404 og samme side, med teksten fra FR-4 for slettet bruker. <br>• Uventede feil gir en vennlig side, aldri en stack trace (NFR-10). Feilhandlerne ruller tilbake og rendrer uten databasekall. |
 | Etter vellykket handling | POST → redirect → GET. Kvitteringen eller feilmeldingen ligger i en kortlivet signert cookie (`itsdangerous`) og vises på neste side. |
-| Rendring | Alle sider rendres med `core.render(request, mal, *, tittel, aktiv_meny, fokus=None, **ctx)`. Den legger til innlogget bruker, `request.state.csrf`, kvittering, «Feil: » foran tittelen ved feil, `aria-current`, antallet i menyen (kroken, bare når noen er innlogget) og `tilbake_url` (`Referer` fra samme nettsted, ellers `/`). Fragmenter rendres med `core.render_fragment`, som verken leser kvitteringen eller kaller kroken. Kroken får forespørselens `Session` (`request.state.db`, som `hent_db` setter), fordi en egen sesjon ville ventet på SQLite-låsen fra `BEGIN IMMEDIATE`, og den kalles ikke fra feilsider (`med_menytall=False`). <br>Maler ligger i `app/<slice>/templates/<slice>/` og brukes som `"oppdrag/detaljer.html"`. Det finnes ett Jinja-miljø. `core/makroer.html` har blant annet `brukerkort(bruker, erfaring, lenke=True)`, `bekreft_dialog`, `feltfeil` og `kvittering`. Filtrene `status_tekst`, `kategori_tekst`, `vurdering`, `tidspunkt` og `kr` ligger i `core`, og maler formaterer aldri selv. `base.html` har menyen (NFR-11). |
+| Rendring | Alle sider rendres med `core.render(request, mal, *, tittel, aktiv_meny, fokus=None, **ctx)`. Den legger til innlogget bruker, `request.state.csrf`, kvittering, «Feil: » foran tittelen ved feil, `aria-current`, antallene i menyen (kroken gir `Menytall` med «Mine oppdrag» og «Meldinger», bare når noen er innlogget) og `tilbake_url` (`Referer` fra samme nettsted, ellers `/`). Fragmenter rendres med `core.render_fragment`, som verken leser kvitteringen eller kaller kroken. Kroken får forespørselens `Session` (`request.state.db`, som `hent_db` setter), fordi en egen sesjon ville ventet på SQLite-låsen fra `BEGIN IMMEDIATE`, og den kalles ikke fra feilsider (`med_menytall=False`). <br>Maler ligger i `app/<slice>/templates/<slice>/` og brukes som `"oppdrag/detaljer.html"`. Det finnes ett Jinja-miljø. `core/makroer.html` har blant annet `brukerkort(bruker, erfaring, lenke=True)`, `bekreft_dialog`, `feltfeil` og `kvittering`. Filtrene `status_tekst`, `kategori_tekst`, `vurdering`, `tidspunkt` og `kr` ligger i `core`, og maler formaterer aldri selv. `base.html` har menyen med fire valg og `nav-badge` ved «Mine oppdrag» og «Meldinger» (NFR-11). |
 | Fokus og opplesning | Høyst ett fokusmål per side, satt med `autofocus` fra makroen. Rekkefølge: feiloppsummering > feilmelding > kvittering > sidens eget mål. Etter sidelasting er det fokuset som gir opplesningen. `role="status"`, `role="alert"` og `aria-live` brukes bare på fragmenter som JS setter inn. Feiloppsummeringen har aldri `role`. |
 | Klientatferd | Én fil per oppgave i `core/static/js/`, uten npm og uten byggsteg. JS har aldri regler fra PRD-en, og serveren bestemmer alltid. <br>• `fokus.js` gjør `select()` og viser riktig steg. Uten JS: `autofocus` alene. <br>• `dialog.js` viser de fem bekreftelsene som `<dialog>` fra `bekreft_dialog`. Uten JS: en GET-bekreftelsesside med POST-knapp. <br>• `sending.js` setter `aria-disabled` på knappen som sendte, og nullstiller ved `pageshow`. Uten JS: serveren avviser duplikater (AD-2). <br>• `steg.js` gjør det ene skjemaet i «Nytt oppdrag» om til to steg under 768 px. Uten JS: én skjerm. <br>• `ki.js` følger AD-15. Uten JS: knappen er skjult. <br>• `skjema.js` har teller, poststed fra `postnumre.json`, «Vis passord» og forhåndsvisning med dato og klokkeslett slik brukeren skrev dem. Uten JS vises disse etter innsending. <br>• `bilde.js` skalerer et valgt bilde ned før innsending og viser det i forhåndsvisningen. Uten JS: fila sendes som den er, og serveren avviser over 4 MB (AD-18). <br>• «Beløp i kr» styres med CSS (`:has(:checked)`). <br>`core/static/postnumre.json` lages av `uv run python -m app.core.postnummer` fra TSV-fila og sjekkes inn. En test sammenligner de to. |
 | Filtre | Filtrene er GET-parametre (`postnummer`, `kategori`, `fane`). Én hjelper bygger lenkene og beholder de andre parametrene. |
 | Lagringstid | Appen har ingen cron, så eier-slicen rydder når den brukes (AD-4, AD-12). |
 | Konfig og hemmeligheter | Appen leser `APP_ENV`, `DATABASE_URL`, `SECRET_KEY`, `OPENROUTER_API_KEY` og `OPENROUTER_MODEL`. De står i `.env.example` uten ekte verdier, og i Vercel env (Production). `MIGRATION_DATABASE_URL`, `VERCEL_TOKEN`, `VERCEL_ORG_ID` og `VERCEL_PROJECT_ID` står bare i GitHub Secrets. Id-ene hentes fra `.vercel/project.json` etter `vercel link`, og `.vercel/` er git-ignorert. Workflows bruker aldri `pull_request_target`. Bytte av `SECRET_KEY` logger ingen ut (sesjonene ligger i databasen), men gjør CSRF- og kvitteringscookies ugyldige. |
-| Logging | Standard `logging`. Passord, telefonnumre, e-post, sesjonsnøkler og KI-tekst logges aldri. |
-| Tester | **Kommandoer:** `uv run pytest` og `uv run python -m app.seed`. <br>**Database:** Testene bruker en midlertidig SQLite-fil (Postgres-container i CI), og `alembic upgrade head` kjøres én gang per testkjøring. Hver test kjører i en ytre transaksjon som rulles tilbake (`join_transaction_mode="create_savepoint"`). <br>**Fabrikker og fixturer:** `tests/conftest.py` eier `lag_bruker`, `lag_oppdrag`, `lag_interesse`, `lag_tilbakemelding` og `sett_na(tidspunkt)`. Slicene lager ikke egne fixturer med de samme navnene. Klienten lages med `lag_app()` og `dependency_overrides[hent_db]`. <br>**Hva som testes:** <br>• hver regel direkte mot serveren (NFR-5), inkludert dobbel innsending <br>• FR-3-testen, som forventer 303 for GET og 401 for POST <br>• CSRF, headere og rekkefølgen på mellomvarene i `tests/core/` <br>• arkitekturtesten (AD-11) <br>**E2E:** Testene kaller `POST /_test/tilstand` (klokke, KI-utgave og ny seed) først. T1 er automatisk med axe i Playwright ved 360 og 1280 px, og sjekker at det ikke er vannrett rulling ved 320 px. T2–T6 er manuelle protokoller i `docs/tester/`. <br>**gitleaks** kjører på hele historikken i CI. |
+| Logging | Standard `logging`. Passord, telefonnumre, e-post, sesjonsnøkler, KI-tekst og meldingstekst logges aldri. |
+| Tester | **Kommandoer:** `uv run pytest` og `uv run python -m app.seed`. <br>**Database:** Testene bruker en midlertidig SQLite-fil (Postgres-container i CI), og `alembic upgrade head` kjøres én gang per testkjøring. Hver test kjører i en ytre transaksjon som rulles tilbake (`join_transaction_mode="create_savepoint"`). <br>**Fabrikker og fixturer:** `tests/conftest.py` eier `lag_bruker`, `lag_oppdrag`, `lag_interesse`, `lag_tilbakemelding`, `lag_samtale`, `lag_melding` og `sett_na(tidspunkt)`. Slicene lager ikke egne fixturer med de samme navnene. Klienten lages med `lag_app()` og `dependency_overrides[hent_db]`. <br>**Hva som testes:** <br>• hver regel direkte mot serveren (NFR-5), inkludert dobbel innsending <br>• FR-3-testen, som forventer 303 for GET og 401 for POST <br>• CSRF, headere og rekkefølgen på mellomvarene i `tests/core/` <br>• arkitekturtesten (AD-11) <br>**E2E:** Testene kaller `POST /_test/tilstand` (klokke, KI-utgave og ny seed) først. T1 er automatisk med axe i Playwright ved 360 og 1280 px, og sjekker at det ikke er vannrett rulling ved 320 px. T2–T6 er manuelle protokoller i `docs/tester/`. <br>**gitleaks** kjører på hele historikken i CI. |
 | Sporbarhet | Commits, tester og docstrings for regler oppgir krav-ID-en (for eksempel `FR-15`). |
 
 ## Stack
@@ -410,6 +431,10 @@ erDiagram
   BRUKER ||--o{ TIDLIGERE_HJELPER : var
   OPPDRAG ||--o{ TILBAKEMELDING : får
   OPPDRAG ||--o| OPPDRAGSBILDE : har
+  OPPDRAG ||--o{ SAMTALE : har
+  BRUKER ||--o{ SAMTALE : "hjelper i"
+  SAMTALE ||--o{ MELDING : har
+  BRUKER ||--o{ MELDING : skriver
   BRUKER ||--o{ TILBAKEMELDING : "gir / får"
   POSTNUMMER ||--o{ BRUKER : "bor i"
   POSTNUMMER ||--o{ OPPDRAG : "ligger i"
@@ -428,7 +453,7 @@ app/
     templates/core/     # base.html, makroer.html, feilsider, «Du må logge inn igjen»
     static/             # css/, js/ (fokus, dialog, sending, steg, ki, skjema, bilde), postnumre.json
   identity/             # FR-1–FR-3, Autentisering-implementasjon, OffentligBruker/Profil/EgneOpplysninger
-  oppdrag/              # FR-5–FR-20, FR-27: oppdrag, interesse, valg, utført, mine_oppdrag, tilbakemelding, bilde.py
+  oppdrag/              # FR-5–FR-20, FR-27–FR-29: oppdrag, interesse, valg, utført, mine_oppdrag, tilbakemelding, bilde.py, meldinger.py
   profil/               # FR-21, FR-22, sletting av konto (FR-4)
   ki/                   # grensesnitt, openrouter.py, mock.py, prompt.txt (FR-23–FR-26)
   seed.py               # eksempeldata med relative datoer (NFR-2)
@@ -459,6 +484,7 @@ pyproject.toml  uv.lock  .python-version  vercel.json  .env.example
 | FR-18 mine oppdrag | oppdrag (mine_oppdrag) | AD-3, konvensjonen Rendring |
 | FR-19 utført | oppdrag | AD-2, AD-3 |
 | FR-20 tilbakemelding | oppdrag (tilbakemelding) | AD-2, AD-10, AD-11 |
+| FR-28, FR-29 meldinger | oppdrag (`meldinger.py`), core (menykroken) | AD-19, AD-1, AD-3, AD-8, AD-11, AD-16 |
 | FR-21, FR-22 profil | profil (skriver via identity) | AD-3, AD-16 |
 | FR-23–FR-26 KI | ki, brukt fra oppdrag | AD-12, AD-15, AD-11 |
 | NFR-1, NFR-2, NFR-3 | core, seed.py, README, workflows | AD-13, AD-14, konvensjonen Konfig og hemmeligheter |
