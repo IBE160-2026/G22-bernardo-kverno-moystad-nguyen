@@ -2,7 +2,7 @@
 title: 'Story 6.3 – README og repo klare for sensor'
 type: 'chore'
 created: '2026-12-03'
-status: 'in-review'
+status: 'done'
 baseline_commit: 'c639b82fd82955283ac6b529b98554c1b18c020e'
 route: 'dispatch'
 review_loop_iteration: 0
