@@ -124,6 +124,6 @@
 - [ ] 2026-12-03 [story-6-2-brukertest](958-2026-12-03-18-36-11-story-6-2-brukertest.md) — finn en testperson utenfor gruppen til README-testen på ren maskin i 6.3 (SM-3)
 - [x] 2026-12-03 [meldinger-endring](957-2026-12-03-19-04-43-meldinger-endring.md) — merge PR #31 (planendring Meldinger) når CI er grønn (løst 2026-12-03: merget, se [story-7-1-samtaler-og-meldinger](956-2026-12-03-22-26-40-story-7-1-samtaler-og-meldinger.md))
 - [x] 2026-12-03 [meldinger-endring](957-2026-12-03-19-04-43-meldinger-endring.md) — story 7.1 (samtale og fanen Meldinger) merget innen søn 6.12, ellers kuttes 5.2 (løst 2026-12-03: PR #32 merget)
-- [ ] 2026-12-03 [meldinger-endring](957-2026-12-03-19-04-43-meldinger-endring.md) — story 7.2 (uleste og tall i menyen) merget innen tirs 8.12, ellers kuttes 7.2
+- [x] 2026-12-03 [meldinger-endring](957-2026-12-03-19-04-43-meldinger-endring.md) — story 7.2 (uleste og tall i menyen) merget innen tirs 8.12, ellers kuttes 7.2 (løst 2026-12-03, PR #33)
 - [ ] 2026-12-03 [meldinger-endring](957-2026-12-03-19-04-43-meldinger-endring.md) — Epic 7: tilleggsrunder med T2 og T3 for Meldinger og Samtale i `docs/tester/`
 - [ ] 2026-12-03 [story-7-1-samtaler-og-meldinger](956-2026-12-03-22-26-40-story-7-1-samtaler-og-meldinger.md) — oppdragsgiveren har ingen lenke til samtalen i detaljene på avbrutt oppdrag eller til hjelper som har trukket seg (nås fra «Meldinger»); vurder etter test
