@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-24-2026 00:00
-last_updated: 12-03-2026 13:32
+last_updated: 12-03-2026 14:40
 project: G22-bernardo-kverno-moystad-nguyen
 project_key: NOKEY
 tracking_system: file-system
@@ -52,7 +52,7 @@ development_status:
   # 2.7 bygges før 2.6 (sprint-change-proposal-2026-11-27)
   2-7-bilde-av-oppdraget: done
   2-6-utfylt-skjema-går-ikke-tapt-når-innloggingen-utløper: done
-  epic-2-retrospective: optional
+  epic-2-retrospective: done
 
   epic-3: done
   3-1-melde-og-trekke-interesse: done
@@ -60,7 +60,7 @@ development_status:
   3-3-velge-hjelper-og-dele-telefonnummer: done
   3-4-fjerne-hjelper-eller-trekke-seg: done
   3-5-trenger-handling-grupper-og-tall-i-menyen: done
-  epic-3-retrospective: optional
+  epic-3-retrospective: done
 
   epic-4: done
   4-1-markere-oppdraget-som-utført: done
@@ -68,7 +68,7 @@ development_status:
   4-3-vise-profil-med-dokumentert-erfaring: done
   4-4-redigere-egen-profil-bør: done
   4-5-slette-egen-konto: done
-  epic-4-retrospective: optional
+  epic-4-retrospective: done
 
   epic-5: backlog
   5-1-få-forslag-i-mock-modus: backlog
@@ -95,14 +95,14 @@ action_items:
     action: "Story 2.3: akseptansekriterium om at neste bæres gjennom «Registrer deg»
       og registreringen (trygg_neste)"
     owner: "Heidi"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-1-retro-2026-11-26.md"
   - id: "epic-1-retro-T3-seed-alle-tabeller"
     epic: 1
     action: "Story 2.1: last_eksempeldata tømmer alle tabeller unntatt postnummer
       (omvendt sorted_tables), med test"
     owner: "Heidi"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-1-retro-2026-11-26.md"
   - id: "epic-1-retro-T4-ki-utgave"
     epic: 1
@@ -116,14 +116,14 @@ action_items:
     action: "DoD: ta tastatursjekken for 1.2 og 1.4 nå; senere stories settes ikke
       done før sjekken er gjort eller eksplisitt utsatt til 6.1"
     owner: "Heidi"
-    status: open
+    status: in-progress
     ref: "_bmad-output/implementation-artifacts/epic-1-retro-2026-11-26.md"
   - id: "epic-1-retro-T6-sommer-i-spec"
     epic: 1
     action: "Spec for story som endrer en flyt en tidligere story eide, lister den
       tidligere storyens invarianter i I/O-matrisen"
     owner: "Heidi"
-    status: open
+    status: in-progress
     ref: "_bmad-output/implementation-artifacts/epic-1-retro-2026-11-26.md"
   - id: "epic-1-retro-T7-vercel-bunt"
     epic: 1
@@ -132,3 +132,50 @@ action_items:
     owner: "Heidi"
     status: open
     ref: "_bmad-output/implementation-artifacts/epic-1-retro-2026-11-26.md"
+  - id: "epic-2-4-retro-T8-herding"
+    epic: 2
+    action: "Herding etter Epic 2–4 (én bmad-build før 6.1): R1 stjerner og tekst
+      fra samme avrunding; R2 tilgang/status før feltvalidering i gi_tilbakemelding;
+      R5 test av Tilbake med /tilbakemelding; R6 merket bare for valgt hjelper; R7
+      normaliser_epost i seed; R11 nytt parameternavn. R3 (lås mottakeren + samtidighetstest
+      mot Postgres) hvis plass, ellers PRD §9.2"
+    owner: "Heidi"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-2-3-4-retro-2026-12-03.md"
+  - id: "epic-2-4-retro-T9-utsatte-funn"
+    epic: 2
+    action: "Før R4 (kappløp velg_hjelper/meld_interesse mot sletting) og R8 (forklaring
+      når motparten er slettet) i deferred-work.md"
+    owner: "Heidi"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-2-3-4-retro-2026-12-03.md"
+  - id: "epic-2-4-retro-T10-review-for-done"
+    epic: 2
+    action: "DoD: en story settes ikke til review eller done før Review Triage Log
+      har innhold eller sier eksplisitt «review hoppet over: grunn», særlig ved bytte
+      av verktøy eller økt"
+    owner: "Heidi"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-2-3-4-retro-2026-12-03.md"
+  - id: "epic-2-4-retro-T11-sma-commits"
+    epic: 2
+    action: "Epic 5 og 6: én commit per oppgave i specen, med krav-ID-er i emnet (ikke
+      én storycommit som i 4.2–4.5)"
+    owner: "Heidi"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-2-3-4-retro-2026-12-03.md"
+  - id: "epic-2-4-retro-T12-samtidighet-postgres"
+    epic: 2
+    action: "Story som sletter eller endrer rader en annen storys regel leser: rad
+      for samtidighet mot Postgres i I/O-matrisen, og den storyens invarianter listet
+      (T-6)"
+    owner: "Heidi"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-2-3-4-retro-2026-12-03.md"
+  - id: "epic-2-4-retro-T13-testpersoner"
+    epic: 2
+    action: "Avtal testpersoner nå: to utenfor gruppen (minst én over 60) til 6.2,
+      og én til README-testen på ren maskin i 6.3"
+    owner: "Heidi"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-2-3-4-retro-2026-12-03.md"
