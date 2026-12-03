@@ -131,5 +131,6 @@
 - [x] 2026-12-03 [Story 5.2 – OpenRouter](956-2026-12-03-20-35-12-story-5-2-openrouter.md) — Avklar håndteringen av fem reviewfunn, inkludert responsstørrelse og HTTP-feildekning. (løst 2026-12-03)
 - [ ] 2026-12-03 [story-6-3-sensor](956-2026-12-03-21-33-24-story-6-3-sensor.md) — sluttverifiser main, produksjon og Supabase på endelig leveranse (story 6.3).
 - [x] 2026-12-03 [story-6-3-sensor](956-2026-12-03-21-33-24-story-6-3-sensor.md) — avstem README, PRD, epics og NFR-9 med endelig omfang av Epic 7 og story 5.2. (løst 2026-12-03: PRD v1.5, epics, README-status og leveransekontrollen dekker begge, uten kutt)
-- [ ] 2026-12-03 [story-6-3-sensor](956-2026-12-03-21-33-24-story-6-3-sensor.md) — flett PR #35 og sett 6.3 til `done` når README-testen (SM-3) er gjort
-- [ ] 2026-12-03 [story-6-3-sensor](956-2026-12-03-21-33-24-story-6-3-sensor.md) — sjekk om «Få forslag» i produksjon bruker mock eller OpenRouter (Vercel env), og at README beskriver riktig modus
+- [x] 2026-12-03 [story-6-3-sensor](956-2026-12-03-21-33-24-story-6-3-sensor.md) — flett PR #35 og sett 6.3 til `done` når README-testen (SM-3) er gjort (erstattet 2026-12-04: PR #35 flettes før testen, se punktet under)
+- [x] 2026-12-03 [story-6-3-sensor](956-2026-12-03-21-33-24-story-6-3-sensor.md) — sjekk om «Få forslag» i produksjon bruker mock eller OpenRouter (Vercel env), og at README beskriver riktig modus (løst 2026-12-04: Heidi bekreftet at OpenRouter er på, og README sier det. Sluttkontrollen bekrefter teksten i produksjon)
+- [ ] 2026-12-04 [story-6-3-sensor](956-2026-12-03-21-33-24-story-6-3-sensor.md) — flett PR #35 når CI er grønn. Testpersonen følger så README fra `main` (SM-3), protokollen og rettingene i README kommer i en egen PR, og 6.3 og epic-6 settes til `done`
