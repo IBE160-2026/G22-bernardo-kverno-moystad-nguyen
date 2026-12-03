@@ -128,3 +128,5 @@
 - [ ] 2026-12-03 [meldinger-endring](957-2026-12-03-19-04-43-meldinger-endring.md) — Epic 7: tilleggsrunder med T2 og T3 for Meldinger og Samtale i `docs/tester/`
 
 - [x] 2026-12-03 [Story 5.2 – OpenRouter](956-2026-12-03-20-35-12-story-5-2-openrouter.md) — Modellprøven med fem faste tekster trenger en OpenRouter-testnøkkel. (løst 2026-12-03, fem svar vurdert)
+
+- [ ] 2026-12-03 [Story 5.2 – OpenRouter](956-2026-12-03-20-35-12-story-5-2-openrouter.md) — Avklar håndteringen av fem reviewfunn, inkludert responsstørrelse og HTTP-feildekning.
