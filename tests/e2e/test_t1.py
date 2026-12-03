@@ -48,6 +48,9 @@ valgt hjelper (Jonas), datoteksten «Du kan markere oppdraget som utført fra �
 bokhylle»), bekreftelsessiden og dialogen «Marker som utført?», og kvitteringen etter markeringen (FR-18,
 FR-19).
 
+Story 4.4 la til «Rediger profil», samme side med feil i alle tre feltene og profilen med
+kvitteringen «Profilen er oppdatert.» (FR-22). «Rediger profil» på egen profil er nå en lenke.
+
 Ingen regler slås av, og ingen side utelates. Senere stories legger sine nye
 sider og tilstander inn i `SIDER` (Definition of Done).
 """
@@ -172,7 +175,7 @@ def min_profil(page: Page, h: dict) -> None:
     h["logg_inn_som_kari"](page)
     page.goto("/profil")
     expect(page.get_by_role("button", name="Logg ut")).to_be_visible()
-    expect(page.get_by_role("button", name="Rediger profil")).to_be_disabled()
+    expect(page.get_by_role("link", name="Rediger profil")).to_have_attribute("href", "/profil/rediger")
     expect(page.get_by_text("4,0 av 5, 1 vurdering", exact=True)).to_be_visible()
 
 
@@ -830,6 +833,39 @@ def tilbakemelding_gitt(page: Page, h: dict) -> None:
     expect(page.get_by_role("heading", name="Din tilbakemelding til Nora Berg")).to_be_visible()
 
 
+def rediger_profil(page: Page, h: dict) -> None:
+    """FR-22: Kari åpner «Rediger profil» fra profilen, med egne opplysninger som tekst."""
+    h["logg_inn_som_kari"](page)
+    page.goto("/profil")
+    page.get_by_role("link", name="Rediger profil").click()
+    expect(page.get_by_role("heading", level=1)).to_have_text("Rediger profil")
+    expect(page.get_by_label("Postnummer")).to_have_value("0571")
+
+
+def rediger_profil_feil(page: Page, h: dict) -> None:
+    """FR-22, NFR-10: alle tre feltene med feil, oppsummeringen og feilene ved feltene."""
+    rediger_profil(page, h)
+    page.get_by_label("Om meg (valgfritt)").fill("a" * 501)
+    page.get_by_label("Postnummer").fill("9999")
+    page.get_by_label("Telefonnummer").fill("12")
+    page.get_by_role("button", name="Lagre endringer").click()
+    expect(page.locator("#feiloppsummering")).to_be_visible()
+    expect(page.get_by_role("link", name="Teksten kan ha høyst 500 tegn. Nå har den 501.")).to_be_visible()
+    expect(page.locator("#postnummer-feil")).to_have_text("Finner ikke postnummeret. Sjekk at det har fire siffer.")
+    expect(page.locator("#telefon-feil")).to_contain_text("Skriv et telefonnummer med åtte siffer")
+
+
+def profil_oppdatert(page: Page, h: dict) -> None:
+    """FR-22: «Lagre endringer» gir profilen med kvitteringen, «Om meg» og nytt poststed."""
+    rediger_profil(page, h)
+    page.get_by_label("Om meg (valgfritt)").fill("Pensjonist som liker å hjelpe.")
+    page.get_by_label("Postnummer").fill("5003")
+    page.get_by_role("button", name="Lagre endringer").click()
+    expect(page.locator("#kvittering")).to_contain_text("Profilen er oppdatert.")
+    expect(page.get_by_role("heading", level=2, name="Om meg")).to_be_visible()
+    expect(page.get_by_text("5003 Bergen", exact=True)).to_be_visible()
+
+
 SIDER: dict[str, Callable[[Page, dict], None]] = {
     "logg-inn": logg_inn_tom,
     "logg-inn-tom-innsending": logg_inn_tom_innsending,
@@ -921,6 +957,10 @@ SIDER: dict[str, Callable[[Page, dict], None]] = {
     "tilbakemelding-skjema": tilbakemelding_skjema,
     "tilbakemelding-feltfeil": tilbakemelding_feltfeil,
     "tilbakemelding-gitt": tilbakemelding_gitt,
+    # Story 4.4
+    "rediger-profil": rediger_profil,
+    "rediger-profil-feil": rediger_profil_feil,
+    "profil-oppdatert": profil_oppdatert,
 }
 
 # «Nytt oppdrag» på én skjerm ved 768 px (nettbrett): de samme tilstandene som i to steg.

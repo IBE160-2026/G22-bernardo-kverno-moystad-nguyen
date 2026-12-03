@@ -163,8 +163,8 @@ def beskrivelse_for_lang(antall: int) -> str:
 
 
 def melding_for_lang(antall: int) -> str:
-    """Feiltekst ved meldingen (FR-12, EXPERIENCE.md § Feiltekster ved felt)."""
-    return f"Teksten kan ha høyst {domene.MELDING_MAKS} tegn. Nå har den {antall}."
+    """Feiltekst ved meldingen og kommentaren (FR-12, FR-20), fra `domene.fritekst_for_lang`."""
+    return domene.fritekst_for_lang(antall)
 
 
 def detaljer_url(oppdrag_id: int) -> str:

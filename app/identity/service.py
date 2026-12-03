@@ -11,6 +11,11 @@
   `hent_offentlige_brukere` (interessertlista, FR-14).
 - `hent_telefon` gir telefonnummeret til `oppdrag/service.telefon_for_motpart`, og
   `None` for en slettet bruker (FR-16, AD-16, story 3.3).
+- `EgneOpplysninger` er det eneste som gir en mal brukerens egen e-post, telefon og
+  fødselsdato, og bare «Rediger profil» bruker den (FR-16, FR-22, AD-16, AR-24).
+  `oppdater_profil` endrer «om meg», postnummer og telefon med samme regler som
+  registreringen (`_sjekk_telefon`, `_sjekk_postnummer`), og samler alle feltfeil i én
+  `RegelBrudd` (FR-22, NFR-10).
 
 Funksjonene her committer aldri. Ruta eier transaksjonen (AD-17).
 Navn, passord, e-post, telefon, fødselsdato og sesjonsnøkler logges aldri.
@@ -24,18 +29,19 @@ import secrets
 import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import date, timedelta
 from functools import lru_cache
 
 import bcrypt
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from starlette.requests import Request
 
 from app.core import klokke, tid
 from app.core.config import hent_settings
-from app.core.feil import RegelBrudd
+from app.core.domene import MELDING_MAKS, fritekst_for_lang, normaliser_tekst
+from app.core.feil import FinnesIkke, RegelBrudd
 from app.core.postnummer import finnes as postnummer_finnes
 from app.core.postnummer import normaliser_postnummer, poststed
 from app.core.sesjon import (  # noqa: F401 (FEIL_INNLOGGING og FOR_MANGE_FORSOK hentes herfra)
@@ -284,6 +290,27 @@ def sjekk_epostformat(epost: str) -> bool:
     return bool(lokal) and "." in domene and not domene.startswith(".") and not domene.endswith(".")
 
 
+def _sjekk_telefon(telefon: str | None, feil: list[tuple[str, str]]) -> str | None:
+    """Telefonnummeret med åtte siffer, eller `None` med feilen lagt til (FR-1, FR-22)."""
+    telefon_ = normaliser_telefon(telefon)
+    if not _tekst(telefon):
+        feil.append(("telefon", SKRIV_TELEFON))
+    elif telefon_ is None:
+        feil.append(("telefon", TELEFON_FORMAT))
+    return telefon_
+
+
+def _sjekk_postnummer(postnummer: str | None, feil: list[tuple[str, str]]) -> str | None:
+    """Postnummeret fra lista, eller `None` med feilen lagt til (FR-1, FR-22)."""
+    postnummer_ = normaliser_postnummer(_tekst(postnummer))
+    if not _tekst(postnummer):
+        feil.append(("postnummer", SKRIV_POSTNUMMER))
+    elif postnummer_ is None or not postnummer_finnes(postnummer_):
+        feil.append(("postnummer", POSTNUMMER_UKJENT))
+        return None
+    return postnummer_
+
+
 def _epost_i_bruk(db: Session, epost: str) -> bool:
     return db.scalar(select(Bruker.id).where(Bruker.epost == epost).limit(1)) is not None
 
@@ -332,17 +359,8 @@ def registrer(
     elif not passord_har_gyldig_lengde(passord_):
         feil.append(("passord", PASSORD_LENGDE))
 
-    telefon_ = normaliser_telefon(telefon)
-    if not _tekst(telefon):
-        feil.append(("telefon", SKRIV_TELEFON))
-    elif telefon_ is None:
-        feil.append(("telefon", TELEFON_FORMAT))
-
-    postnummer_ = normaliser_postnummer(_tekst(postnummer))
-    if not _tekst(postnummer):
-        feil.append(("postnummer", SKRIV_POSTNUMMER))
-    elif postnummer_ is None or not postnummer_finnes(postnummer_):
-        feil.append(("postnummer", POSTNUMMER_UKJENT))
+    telefon_ = _sjekk_telefon(telefon, feil)
+    postnummer_ = _sjekk_postnummer(postnummer, feil)
 
     i_dag = tid.i_dag()
     fodselsdato_ = None
@@ -514,6 +532,79 @@ def hent_profilopplysninger(db: Session, bruker_id: int) -> Profilopplysninger |
         poststed=poststed(rad.postnummer), slettet=False,
     )
     return Profilopplysninger(bruker, (rad.om_meg or "").strip() or None)
+
+
+@dataclass(frozen=True)
+class EgneOpplysninger:
+    """Brukerens egne opplysninger på «Rediger profil» (FR-16, FR-22, AD-16, AR-24).
+
+    Eneste vei til egen e-post, telefon og fødselsdato i en mal. Andre sider får
+    `OffentligBruker` eller `Profilopplysninger`. Tomme felt er `""`, så skjemaet
+    kan bruke verdiene direkte.
+    """
+
+    navn: str
+    epost: str
+    fodselsdato: date | None
+    telefon: str
+    postnummer: str
+    om_meg: str
+
+    @property
+    def fodselsdato_tekst(self) -> str:
+        """«03.05.1954», som feltet ved registreringen."""
+        return self.fodselsdato.strftime("%d.%m.%Y") if self.fodselsdato else ""
+
+
+def hent_egne_opplysninger(db: Session, bruker_id: int) -> EgneOpplysninger | None:
+    """`EgneOpplysninger` for en aktiv bruker, eller `None` (FR-22, AR-24)."""
+    rad = db.execute(
+        select(
+            Bruker.navn, Bruker.epost, Bruker.fodselsdato, Bruker.telefon,
+            Bruker.postnummer, Bruker.om_meg,
+        ).where(Bruker.id == bruker_id, Bruker.slettet_tidspunkt.is_(None))
+    ).one_or_none()
+    if rad is None:
+        return None
+    return EgneOpplysninger(
+        navn=rad.navn or "",
+        epost=rad.epost or "",
+        fodselsdato=rad.fodselsdato,
+        telefon=rad.telefon or "",
+        postnummer=rad.postnummer or "",
+        om_meg=rad.om_meg or "",
+    )
+
+
+def oppdater_profil(
+    db: Session, bruker_id: int, *, om_meg: str | None, postnummer: str | None, telefon: str | None
+) -> None:
+    """Lagrer «om meg», postnummer og telefon for brukeren (FR-22, NFR-5, AD-17).
+
+    Reglene er de samme som ved registreringen, og alle feltfeil samles i én
+    `RegelBrudd`, i feltrekkefølgen om meg, postnummer, telefon (NFR-10). Da lagres
+    ingenting. «Om meg» normaliseres med `domene.normaliser_tekst`, kan ha høyst
+    `domene.MELDING_MAKS` (500) tegn, og lagres som NULL når den er tom. Telefonnummeret
+    trenger ikke være unikt. Samtidige lagringer gir siste skriving vinner, fordi
+    hver lagring er en hel, gyldig profil. Bare raden til `bruker_id` endres, og en
+    slettet bruker gir `FinnesIkke`. Committer aldri: ruta eier transaksjonen.
+    """
+    feil: list[tuple[str, str]] = []
+    om_meg_ = normaliser_tekst(om_meg)
+    if len(om_meg_) > MELDING_MAKS:
+        feil.append(("om_meg", fritekst_for_lang(len(om_meg_))))
+    postnummer_ = _sjekk_postnummer(postnummer, feil)
+    telefon_ = _sjekk_telefon(telefon, feil)
+    if feil:
+        raise RegelBrudd(feil)
+
+    resultat = db.execute(
+        update(Bruker)
+        .where(Bruker.id == bruker_id, Bruker.slettet_tidspunkt.is_(None))
+        .values(om_meg=om_meg_ or None, postnummer=postnummer_, telefon=telefon_)
+    )
+    if resultat.rowcount != 1:
+        raise FinnesIkke
 
 
 def hent_telefon(db: Session, bruker_id: int) -> str | None:

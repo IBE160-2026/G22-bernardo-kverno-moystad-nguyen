@@ -45,6 +45,8 @@ TEKSTER: dict[str, str] = {
     # Ordrett fra EXPERIENCE.md § Ordrette tekster fra PRD, med fullt navn i eieform fra
     # `domene.eieform` («Jonas Dahls», «Lars'») (FR-20, story 4.2).
     "tilbakemelding_gitt": "Takk! Tilbakemeldingen er lagt til i {navn} profil.",
+    # EXPERIENCE.md § Kvitteringer, «Profil lagret» (FR-22, story 4.4).
+    "profil_oppdatert": "Profilen er oppdatert.",
 }
 
 # Ordrett fra EXPERIENCE.md § Ordrette tekster fra PRD (Samtidighet, §4.0).

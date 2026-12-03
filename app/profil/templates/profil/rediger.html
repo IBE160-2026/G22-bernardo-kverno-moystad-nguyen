@@ -1,0 +1,63 @@
+{% extends "core/base.html" %}
+{% import "core/makroer.html" as m with context %}
+{# «Rediger profil» (FR-22, NFR-10, NFR-12, AR-24, UX-DR12, UX-DR13, UX-DR22).
+   Eneste side som viser egen e-post, telefon og fødselsdato (`egne`, `EgneOpplysninger`).
+   Navn, e-post og fødselsdato står som tekst og kan ikke endres. Feltene er Om meg (med
+   teller, skjema.js), Postnummer (med poststed, poststed.js) og Telefonnummer, med samme
+   etiketter, felttyper og `autocomplete` som registreringen (EXPERIENCE.md § Skjemafelt). #}
+{% macro beskrevet_av(ider) %}
+{%- set ider = ider | select | list -%}
+{%- if ider %} aria-describedby="{{ ider | join(' ') }}"{% endif -%}
+{% endmacro %}
+{% macro ugyldig(felt) %}{% if feltfeil.get(felt) %} aria-invalid="true"{% endif %}{% endmacro %}
+{% block innhold %}
+<div class="skjemabredde">
+  <a class="tekstknapp" href="{{ url_for('profil.min') }}">Tilbake</a>
+  <h1>Rediger profil</h1>
+  {{ m.meldinger() }}
+  <dl class="egne-opplysninger">
+    <div>
+      <dt>Navn</dt>
+      <dd>{{ egne.navn }}</dd>
+    </div>
+    <div>
+      <dt>E-post</dt>
+      <dd>{{ egne.epost }}</dd>
+    </div>
+    <div>
+      <dt>Fødselsdato</dt>
+      <dd>{{ egne.fodselsdato_tekst }}</dd>
+    </div>
+  </dl>
+  <p class="hjelpetekst">Navn, e-post og fødselsdato kan ikke endres.</p>
+  <form class="skjema" method="post" action="{{ url_for('profil.send_rediger') }}" novalidate>
+    {{ m.csrf_felt() }}
+    <div class="felt">
+      <label for="om_meg">Om meg (valgfritt)</label>
+      <textarea id="om_meg" name="om_meg" rows="4" autocomplete="off" data-maks="{{ om_meg_maks }}" data-teller="om_meg-teller" data-varsel="om_meg-varsel"
+        {{- ugyldig("om_meg") }}{{ beskrevet_av(["om_meg-teller", "om_meg-feil" if feltfeil.get("om_meg") else ""]) }}>{{ verdier.om_meg }}</textarea>
+      <p class="teller" id="om_meg-teller">{{ om_meg_antall }} av {{ om_meg_maks }} tegn</p>
+      <p class="skjult-tekst" id="om_meg-varsel" aria-live="polite"></p>
+      {{ m.feltfeil("om_meg-feil", feltfeil.get("om_meg")) }}
+    </div>
+    <div class="felt">
+      <label for="postnummer">Postnummer</label>
+      <div class="postnummerfelt">
+        <input id="postnummer" name="postnummer" type="text" inputmode="numeric" autocomplete="postal-code" required value="{{ verdier.postnummer }}" data-poststed="postnummer-sted" data-postnumre="{{ url_for('static', path='postnumre.json') }}"
+          {{- ugyldig("postnummer") }}{{ beskrevet_av(["postnummer-sted", "postnummer-feil" if feltfeil.get("postnummer") else ""]) }}>
+        <span id="postnummer-sted" aria-live="polite">{{ poststed }}</span>
+      </div>
+      {{ m.feltfeil("postnummer-feil", feltfeil.get("postnummer")) }}
+    </div>
+    <div class="felt">
+      <label for="telefon">Telefonnummer</label>
+      <input class="felt--kort" id="telefon" name="telefon" type="tel" autocomplete="tel" required value="{{ verdier.telefon }}"
+        {{- ugyldig("telefon") }}{{ beskrevet_av(["telefon-feil" if feltfeil.get("telefon") else ""]) }}>
+      {{ m.feltfeil("telefon-feil", feltfeil.get("telefon")) }}
+    </div>
+    <div class="skjema__knapper">
+      <button class="knapp knapp--primar" type="submit">Lagre endringer</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

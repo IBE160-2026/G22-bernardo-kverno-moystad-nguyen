@@ -1,6 +1,7 @@
 {% extends "core/base.html" %}
 {% import "core/makroer.html" as m with context %}
-{# Egen profil og andres profil (FR-21, AD-16). #}
+{# Egen profil og andres profil (FR-21, AD-16). På egen profil er «Rediger profil» en
+   sekundær knapp-lenke til `/profil/rediger` (FR-22, story 4.4). #}
 {% block innhold %}
 {% set bruker = profil.opplysninger.bruker %}
 <div class="lesebredde">
@@ -13,7 +14,7 @@
   {% if profil.egen %}
   <form class="knapperad" method="post" action="{{ url_for('identity.logg_ut') }}">
     {{ m.csrf_felt() }}
-    <button class="knapp knapp--sekundar" type="button" disabled>Rediger profil</button>
+    <a class="knapp knapp--sekundar" href="{{ url_for('profil.rediger') }}">Rediger profil</a>
     <button class="knapp knapp--sekundar" type="submit">Logg ut</button>
   </form>
   {% endif %}
