@@ -1,21 +1,23 @@
 # Story 5.1 – Få forslag i mock-modus
 
-## 2026-12-03 kl. 12:40 — Heidi
+## 2026-12-03 kl. 14:28 — Heidi
 
 ### Oppgave
 
-Bruk BMAD Build for story 5.1 i et eget worktree mens Claude Code jobber med 4.5.
+Bruk BMAD Build for story 5.1 i et eget worktree mens Claude Code jobber med 4.5. Implementer etter godkjenning av spesifikasjonen.
 
 ### Plan
 
-- Opprett branch fra main i g22-5-1.
-- Samle Epic 5-kontekst og kartlegg skjema, KI-validering, kvote og tester.
+- Opprett en branch fra main i g22-5-1 og bruk planleggingsdokumentene til å utforme [storyspesifikasjonen](../../_bmad-output/implementation-artifacts/spec-5-1-fa-forslag-i-mock-modus.md).
+- Implementer og test mock-forslag, validering, kvote og skjemaflyten. Gjennomgå diffen og kjør testene på nytt etter rettelser.
 
 ### Resultat
 
-- Worktreet er opprettet på story/5-1-fa-forslag-i-mock-modus fra d0ceb3c.
-- Epic 5-kontekst og [spesifikasjonsutkast](../../_bmad-output/implementation-artifacts/spec-5-1-fa-forslag-i-mock-modus.md) er lagret der. Build står ved godkjenning før implementering. Kode og tester er foreløpig urørt.
+- Commit 5e36323 på story/5-1-fa-forslag-i-mock-modus leverer lokal mock for tittel, kategori og beskrivelse (FR-23–FR-26). Brukeren styrer valg per felt og publiserer selv. Kvoten holder ved samtidige PostgreSQL-kall.
+- BMAD-gjennomgangen dekket blant annet ventestatus, returadresse ved utløpt sesjon, kvotens eierskap og personverninformasjonen. T-4 fra Epic 1-retroen er lukket.
+- SQLite: 1 896 bestått og ett PostgreSQL-spesifikt hopp. PostgreSQL 17: 1 895 bestått og to SQLite-spesifikke hopp. Chromium/axe: 346 bestått. Alembic har ett hode (0009). Den midlertidige PostgreSQL-containeren er stoppet.
+- Spesifikasjonen er done og sprintstatus er review. Commitene ligger lokalt i worktreet.
 
 ### Åpne punkter
 
-Ingen nye produktavklaringer.
+Ingen nye.
