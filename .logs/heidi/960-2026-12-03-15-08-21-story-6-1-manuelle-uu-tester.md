@@ -68,6 +68,8 @@ CI-jobben T1 (Playwright og axe) feilet for PR #27. Finn årsaken og rett den.
 - Neste CI-kjøring viste at årsaken var «Avbryt oppdrag» (`a.knapp.knapp--sekundar`, høyre kant 322,1 px). Med Linux-skriftene ble minstebredden til `.knapp` for stor. «Hopp til innholdet» ville i tillegg gitt vannrett rulling med fokus.
 - `1d9f822` gir `.knapp` og `.hopp-til-innhold` `overflow-wrap: anywhere` og `hyphens: auto`, og T1 sjekker nå også med fokus på hopplenken. Lokalt kom feilen fram ved 280 px. Etter rettingen er det ingen vannrett rulling ned til 260 px.
 - Lokalt besto alle 366 T1-tester. I CI for PR #27 består alle fire jobbene.
+- Etter bestilling fra Heidi ble PR #27 merget med merge-commit `734fc54`. Loggcommiten ble flyttet til `main`, og `main` ble pushet til `origin/main`.
 
 ### Åpne punkter
-- Ingen nye. De manuelle punktene i T2–T5 står fortsatt i issues.md.
+- Sprintstatus står fortsatt på `review` for 6.1. Avgjør om storyen settes til `done` nå, eller først når de manuelle punktene i T2–T5 er ferdige.
+- De manuelle punktene i T2–T5 står fortsatt i issues.md.

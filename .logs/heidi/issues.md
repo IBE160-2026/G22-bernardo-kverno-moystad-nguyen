@@ -84,7 +84,8 @@
 - [ ] 2026-11-27 [story-2-3-oversikt-og-detaljer](979-2026-11-27-13-23-19-story-2-3-oversikt-og-detaljer.md) — tastatursjekk (cirka fem minutter) av oversikten, filtrene og detaljene, utsatt til 6.1
 - [ ] 2026-11-27 [story-2-4-mine-oppdrag](978-2026-11-27-14-04-38-story-2-4-mine-oppdrag.md) — tastatursjekk (cirka fem minutter) av «Mine oppdrag» og menyen med tall, utsatt til 6.1
 - [ ] 2026-11-27 [story-2-5-redigere-og-avbryte](977-2026-11-27-18-42-01-story-2-5-redigere-og-avbryte.md) — tastatursjekk (cirka fem minutter) av redigering, dialogen og snarveiene, utsatt til 6.1
-- [x] 2026-11-27 [story-2-5-redigere-og-avbryte](977-2026-11-27-18-42-01-story-2-5-redigere-og-avbryte.md) — detaljsiden ruller vannrett ved 320 px med 200 % tekst (`deferred-work.md`), ta i 6.1 (T3) (løst 2026-12-03 i T4, verifisert med 200 % CSS-rotstørrelse)
+- [x] 2026-11-27 [story-2-5-redigere-og-avbryte](977-2026-11-27-18-42-01-story-2-5-redigere-og-avbryte.md) — detaljsiden ruller vannrett ved 320 px med 200 % tekst (`deferred-work.md`), ta i 6.1 (T3)
+ (løst 2026-12-03 i T4, verifisert med 200 % CSS-rotstørrelse)
 - [x] 2026-11-27 [story-2-7-bilde-av-oppdraget](976-2026-11-27-23-37-13-story-2-7-bilde-av-oppdraget.md) — prøv opplasting av bilde i produksjon (Pillow på Vercel, binærdata i Supabase) med en ekte konto før demo (løst 2026-11-28: Heidi lastet opp et bilde i produksjon, og det virket)
 - [ ] 2026-11-27 [story-2-7-bilde-av-oppdraget](976-2026-11-27-23-37-13-story-2-7-bilde-av-oppdraget.md) — tastatursjekk (cirka fem minutter) av bildefeltet, «Fjern bildet» og bildet i kort og detaljer, utsatt til 6.1
 - [ ] 2026-11-28 [story-2-6-utlopt-innlogging](975-2026-11-28-00-28-10-story-2-6-utlopt-innlogging.md) — tastatursjekk (cirka fem minutter) av 401-siden og flyten, utsatt til 6.1
@@ -118,3 +119,4 @@
 - [x] 2026-12-03 [klarsjekk-story-5-1](962-2026-12-03-14-49-34-klarsjekk-story-5-1.md) — specen for 5.1 tar med funnene fra klarsjekken: bildet sendes ikke med «Få forslag», lås for kvoten mot Postgres, ki_utgave i lag_app (T-4), input-hendelse etter «Bruk», personverntekst etter sender_eksternt, test av downgrade for 0009 (løst 2026-12-03: punkt 1–6 er i PR #25, a6be236; testen av downgrade for 0009 er ført videre til 6.3)
 - [ ] 2026-12-03 [story-6-1-manuelle-uu-tester](960-2026-12-03-15-08-21-story-6-1-manuelle-uu-tester.md) — fullfør de manuelle punktene i T2–T5. Det gjenstår visuell tastatur- og kontrastgjennomgang, NVDA eller VoiceOver, liggende fysisk telefon, 200 % systemtekst og hele flyten ved 200 % nettleserzoom.
 - [ ] 2026-12-03 [fletting-pr-25-story-5-1](959-2026-12-03-15-35-51-fletting-pr-25-story-5-1.md) — test av `downgrade()` for alle migreringer, også 0009 `ki_bruk` (6.3, sammen med R9)
+- [ ] 2026-12-03 [story-6-1-manuelle-uu-tester](960-2026-12-03-15-08-21-story-6-1-manuelle-uu-tester.md) — sprintstatus står på `review` for 6.1 etter fletting av PR #27. Sett `done` nå eller etter de manuelle punktene i T2–T5
