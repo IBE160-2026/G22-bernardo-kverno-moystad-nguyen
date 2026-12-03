@@ -14,7 +14,7 @@ Dette var en intern forhåndssjekk. En person utenfor gruppen skal følge README
 
 ## Databaseskjema (NFR-9)
 
-Gjennomgangen omfatter Alembic 0001–0009 og modellene for identitet, oppdrag og KI.
+Gjennomgangen omfatter Alembic 0001–0010 og modellene for identitet, oppdrag, meldinger og KI.
 
 | Tabell | Opplysninger og formål |
 |---|---|
@@ -22,10 +22,11 @@ Gjennomgangen omfatter Alembic 0001–0009 og modellene for identitet, oppdrag o
 | `sesjon`, `innloggingsforsok` | Sesjonsnøkkel, bruker-ID og tidspunkt for levetid. Mislykkede forsøk registreres med e-post og tidspunkt for innloggingssperren. |
 | `oppdrag`, `oppdragsbilde` | Opplysninger brukeren legger inn, inkludert bilde, bildetekst og postnummer. Miniatyr og mål brukes ved visning. ID-er, status, versjon, skjemanøkkel og tidspunkt støtter oppdragsflyten. |
 | `interesse`, `tidligere_hjelper`, `tilbakemelding` | Eventuell interessemelding, vurdering og kommentar. Koblinger, årsak og tidspunkt støtter historikk, tilgang og statusoverganger. |
-| `ki_bruk` | Bruker-ID og tidspunkt for kvotetelling. |
+| `samtale`, `melding` | Meldingstekst (høyst 1 000 tegn) som partene selv skriver (FR-28). Oppdrag-ID, hjelper-ID, avsender-ID og tidspunkt knytter meldingen til samtalen. `giver_lest_til` og `hjelper_lest_til` er ID-en til siste leste melding for hver part, og er den eneste lagringen av hva brukeren har sett (FR-29). Skjemanøkkelen hindrer doble meldinger. |
+| `ki_bruk` | Bruker-ID og tidspunkt for kvotetelling. Beskrivelsen som sendes til OpenRouter, og svaret lagres ikke (FR-24, story 5.2). |
 | `postnummer`, `alembic_version` | Offentlig postnummerregister og teknisk migreringsstatus. |
 
-Skjemaet har ingen adressekolonne. Frie brukerfelt kan inneholde opplysninger brukeren selv skriver inn. Testen `tests/oppdrag/test_bilde.py::test_nytt_med_bilde_lagres_snudd_uten_metadata_og_vises` kontrollerer at bilde behandles og lagres uten metadata. Hvis Epic 7 leveres, kontroller migreringen for samtaler, meldinger og eventuell lest-status før tabellen ferdigstilles.
+Skjemaet har ingen adressekolonne. Frie brukerfelt kan inneholde opplysninger brukeren selv skriver inn. Testen `tests/oppdrag/test_bilde.py::test_nytt_med_bilde_lagres_snudd_uten_metadata_og_vises` kontrollerer at bilde behandles og lagres uten metadata. Epic 7 er levert, og migreringen 0010 for samtaler, meldinger og lest-status er tatt med i tabellen. Samtalene til en bruker slettes med alle meldingene når kontoen slettes (FR-4). Alle tabellene stemmer med opplysningene NFR-9 lister i PRD v1.5.
 
 ## Produktregler (SM-1, SM-2)
 
@@ -44,11 +45,12 @@ Testene kan kjøres med `uv run pytest`. R12 har også en nettlesertest som kjø
 | R9 · FR-9, FR-14, FR-18, FR-21 | `tests/oppdrag/test_oversikt.py::test_annen_status_gir_samme_404_for_andre`, `tests/profil/test_profil.py::test_andres_profil` |
 | R10 · FR-16 | `tests/oppdrag/test_velge_regler.py::test_telefon_for_motpart_til_begge_partene`, `test_telefon_for_motpart_gir_none_for_andre_apen_og_avbrutt` |
 | R11 · FR-1 | `tests/identity/test_registrering_regler.py::test_fyller_18_i_dag_godtas`, `test_fyller_18_i_morgen_avvises` |
-| R12 · FR-23, FR-24, FR-25 | `tests/oppdrag/test_forslag.py::test_leverandor_far_bare_beskrivelsen_og_fragmentet_escaper`, `tests/e2e/test_ki.py::test_forslag_brukes_per_felt_og_erstattes` |
+| R12 · FR-23, FR-24, FR-25 | `tests/oppdrag/test_forslag.py::test_leverandor_far_bare_beskrivelsen_og_fragmentet_escaper`, `tests/e2e/test_ki.py::test_forslag_brukes_per_felt_og_erstattes`, og for OpenRouter `tests/ki/test_openrouter.py` (nyttelast, frist, feilsvar og at tekst og nøkkel ikke logges). Modellprøven med fem tekster står i [FR-24-openrouter-modellprove.md](FR-24-openrouter-modellprove.md). |
 | R13 · FR-4 | `tests/profil/test_slette_konto.py::test_annen_bruker`, `test_riktig_passord_utforer_fr4` |
+| Tillegg · FR-28, FR-29 (ingen regel i briefen) | `tests/oppdrag/test_meldinger_regler.py::test_meld_interesse_lager_samtale_med_meldingen_som_forste_melding`, `tests/oppdrag/test_meldinger.py::test_andre_far_404_pa_get_og_post`, `test_avbrutt_kan_leses_men_ikke_skrives`, `test_a_apne_samtalen_gir_ny_og_nullstiller_tallet` |
 
 Den lokale arbeidskopien for 6.3 ga 1941 bestått etter at testen for hele migreringskjeden ble lagt til. Én test for låsing i Postgres ble hoppet over lokalt, og 366 nettlesertester var valgt bort i standardkjøringen. PostgreSQL-kjøringen i CI gjelder utgangsrevisjonen.
 
 ## Produksjon og sluttkontroll
 
-En GET mot forsiden 3. desember ga HTTP 200 på innloggingssiden etter omdirigering. Tilstanden til Supabase er ennå ikke bekreftet for innleveringen. Før innlevering registreres leveransens fulle Git-hash, testresultater på `main`, gitleaks, produksjonskontroll og bekreftelse på at Supabase er aktiv. Avstem README, PRD §9.2 og epics med funksjonene som faktisk inngår.
+En GET mot forsiden 3. desember ga HTTP 200 på innloggingssiden etter omdirigering. Tilstanden til Supabase er ennå ikke bekreftet for innleveringen. Før innlevering registreres leveransens fulle Git-hash, testresultater på `main`, gitleaks, produksjonskontroll og bekreftelse på at Supabase er aktiv. README, PRD v1.5 (§6.1 og endringsloggen) og epics ble avstemt 3. desember mot leveransen med Epic 7 og story 5.2, uten kutt. Kontroller på nytt hvis noe endres før innlevering, og sjekk også om «Få forslag» i produksjon viser teksten for mock eller for ekstern KI-tjeneste, slik at README beskriver riktig modus.
