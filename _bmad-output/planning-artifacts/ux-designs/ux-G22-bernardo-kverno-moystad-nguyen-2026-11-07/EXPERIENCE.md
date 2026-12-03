@@ -275,7 +275,7 @@ Atferd. Utseendet står i DESIGN.md § Components; navnene er de samme. Komponen
 ### Stjerner
 
 - **Input** (`{components.star-rating}`, tilbakemelding): fem radioknapper med utseende som stjerner, i en `fieldset` der `legend` er det synlige spørsmålet «Hvordan gikk det med Amir?». Navnene er «1 av 5 stjerner, dårlig», «2 av 5 stjerner», «3 av 5 stjerner», «4 av 5 stjerner», «5 av 5 stjerner, veldig bra» – ytterpunktene har med ordet som står synlig. Trykk eller piltast velger; ingenting lagres før «Send» (FR-20). Stjerne 1 til valgt verdi fylles. Valgt verdi står med ord under stjernene.
-- **Visning** (`{components.star-rating}`, snittet på profilen): bare visning, ikke trykkbar og ikke i Tab-rekkefølgen. Stjernene er dekorative (`aria-hidden="true"`); teksten «4,9 av 5, 11 vurderinger» står alltid ved siden av eller under og bærer meningen. Antall fylte stjerner er snittet avrundet til nærmeste hele stjerne (4,9 → 5, 4,4 → 4). [ASSUMPTION] Avrundingen. Ingen vurderinger: ingen stjerner, bare «Ingen vurderinger ennå». Interessertlista og oppdragsgiverblokken viser snittet bare som tekst, så radene holdes korte [ASSUMPTION].
+- **Visning** (`{components.star-rating}`, snittet på profilen): bare visning, ikke trykkbar og ikke i Tab-rekkefølgen. Stjernene er dekorative (`aria-hidden="true"`); teksten «4,9 av 5, 11 vurderinger» står alltid ved siden av eller under og bærer meningen. Snittet rundes først til én desimal for visning. Antall fylte stjerner rundes fra det viste snittet til nærmeste hele stjerne, med halvparten opp i begge steg (4,45 → 4,5 → 5). Ingen vurderinger: ingen stjerner, bare «Ingen vurderinger ennå». Interessertlista og oppdragsgiverblokken viser snittet bare som tekst, så radene holdes korte [ASSUMPTION].
 
 ### Rader i lister
 

@@ -140,7 +140,7 @@ action_items:
       normaliser_epost i seed; R11 nytt parameternavn. R3 (lås mottakeren + samtidighetstest
       mot Postgres) hvis plass, ellers PRD §9.2"
     owner: "Heidi"
-    status: open
+    status: done  # R3 inkludert, se spec-t8-herding.md
     ref: "_bmad-output/implementation-artifacts/epic-2-3-4-retro-2026-12-03.md"
   - id: "epic-2-4-retro-T9-utsatte-funn"
     epic: 2

@@ -4,7 +4,9 @@ import pytest
 from sqlalchemy import select
 
 from app import seed
+from app.oppdrag import routes
 from app.oppdrag.models import Tilbakemelding
+from app.oppdrag.service import gi_tilbakemelding
 
 from ..core.test_render import les_side
 from ..core.test_utlopt_innlogging import logg_inn_pa_401
@@ -100,27 +102,74 @@ def test_feltfeil_beholder_skjemaet(som, db, vurdering, kommentar):
     ("kari", SKRIVER, 404), ("jonas", BOKHYLLE, 303),
     ("kari", LUFTE, 303), ("kari", "Måke snø i innkjørselen", 303),
 ])
-def test_avvist_status_eller_part(som, db, navn, tittel, status):
+@pytest.mark.parametrize("vurdering", ["4", ""])
+def test_avvist_status_eller_part(som, db, navn, tittel, status, vurdering):
     oppdrag = oppdrag_med_tittel(db, tittel)
     klient = som(navn)
-    svar = send(klient, oppdrag.id, vurdering="4")
+    svar = send(klient, oppdrag.id, vurdering=vurdering)
     assert svar.status_code == status
     if status == 303:
         assert KONFLIKT in feilmelding(klient.get(svar.headers["location"]).text)
     assert not rader(db, oppdrag.id)
 
 
-def test_slettet_motpart(som, db):
+@pytest.mark.parametrize("vurdering", ["4", ""])
+def test_slettet_motpart(som, db, vurdering):
     oppdrag = oppdrag_med_tittel(db, SKRIVER)
     hent_testbruker(db, "sofie").slettet_tidspunkt = oppdrag.tidspunkt
     db.commit()
     klient = som("jonas")
     assert "Hvordan gikk det" not in klient.get(f"/oppdrag/{oppdrag.id}").text
     assert SKRIVER in dict(grupper(klient.get("/mine-oppdrag?fane=hjelper").text))["Ferdige"]
-    svar = send(klient, oppdrag.id, vurdering="4")
+    svar = send(klient, oppdrag.id, vurdering=vurdering)
     assert svar.status_code == 303
     assert KONFLIKT in feilmelding(klient.get(svar.headers["location"]).text)
     assert not rader(db, oppdrag.id)
+
+
+def test_feltfeil_etter_at_tilbakemelding_er_gitt(som, db):
+    oppdrag = oppdrag_med_tittel(db, SKRIVER)
+    klient = som("jonas")
+    assert send(klient, oppdrag.id, vurdering="4").status_code == 303
+
+    svar = send(klient, oppdrag.id, vurdering="", kommentar="Fra en gammel fane")
+
+    assert svar.status_code == 303
+    assert KONFLIKT in feilmelding(klient.get(svar.headers["location"]).text)
+    (rad,) = rader(db, oppdrag.id)
+    assert (rad.vurdering, rad.kommentar) == (4, None)
+
+
+def test_skjema_forsvinner_for_feltfeil_vises(som, db, monkeypatch):
+    oppdrag = oppdrag_med_tittel(db, SKRIVER)
+    vis_detaljer = routes._vis_detaljer
+
+    def vis_etter_ny_innsending(request, sesjon, oppdrag_id, innlogget, **felt):
+        if felt.get("tilbakemeldingsfeil"):
+            with sesjon.begin():
+                gi_tilbakemelding(
+                    sesjon, oppdrag_id, giver_id=innlogget.bruker_id, vurdering=5, kommentar=None
+                )
+        return vis_detaljer(request, sesjon, oppdrag_id, innlogget, **felt)
+
+    monkeypatch.setattr(routes, "_vis_detaljer", vis_etter_ny_innsending)
+    klient = som("jonas")
+
+    svar = send(klient, oppdrag.id, vurdering="")
+
+    assert svar.status_code == 303
+    assert KONFLIKT in feilmelding(klient.get(svar.headers["location"]).text)
+    (rad,) = rader(db, oppdrag.id)
+    assert rad.vurdering == 5
+
+
+@pytest.mark.parametrize(("navn", "maal"), [("jonas", "/"), ("sofie", "/mine-oppdrag?fane=lagt-ut")])
+def test_tilbake_fra_post_stien_for_tilbakemelding(som, db, navn, maal):
+    oppdrag = oppdrag_med_tittel(db, SKRIVER)
+    sti = f"/oppdrag/{oppdrag.id}"
+    svar = som(navn).get(sti, headers={"referer": f"http://testserver{sti}/tilbakemelding"})
+    assert svar.status_code == 200
+    assert f'<a class="tekstknapp" href="{maal}">Tilbake</a>' in svar.text
 
 
 def test_utlopt_innlogging_og_manglende_csrf(som, db):

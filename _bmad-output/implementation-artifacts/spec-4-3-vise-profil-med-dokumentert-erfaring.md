@@ -40,6 +40,8 @@ Malene får én personvernbegrenset profilmodell. Behold eksisterende innlogging
 
 ## Tasks & Acceptance
 
+T8 presiserte avrundingen. Antall fylte stjerner rundes fra snittet som vises med én desimal (4,45 → 4,5 → 5). Se [T8](spec-t8-herding.md).
+
 **Execution**
 
 - [x] `app/identity/models.py` og `migrations/versions/0008_om_meg.py` får nullable `om_meg` på opptil 500 tegn. Test oppgradering med eksisterende brukere.
