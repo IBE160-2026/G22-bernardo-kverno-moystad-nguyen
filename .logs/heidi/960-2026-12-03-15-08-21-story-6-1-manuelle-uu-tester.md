@@ -52,3 +52,22 @@ Oppdater lokal main med PR #25 og #26, flytt storyarbeidet til egen gren, løs s
 
 ### Åpne punkter
 - De åpne kontrollene i T2–T5 står fortsatt i protokollene og i issues.md.
+
+## 2026-12-03 kl. 18:16 — Heidi
+
+### Oppgave
+CI-jobben T1 (Playwright og axe) feilet for PR #27. Finn årsaken og rett den.
+
+### Plan
+- Les CI-loggen. Testen `test_stor_tekst_og_tekstavstand_ved_320[oppdrag-detaljer]` ga scrollWidth 322 > 320 i CI, men besto lokalt i Windows.
+- Finn elementet som stikker ut, rett det og legg inn regresjonsdekning.
+
+### Resultat
+- `4a6450b` gjelder «Profil» i bunnmenyen. Ordet stakk ut lokalt like under 320 px, så bunnmenyen fikk `overflow-wrap: anywhere` og `hyphens: auto`. Det rettet ikke CI-feilen, men endringen ble stående.
+- `a247a4d`: feilmeldingene i T1 for vannrett rulling lister nå de innerste elementene forbi høyrekanten (`FOR_BREDE`). Kanari-testen sjekker at hjelperen virker.
+- Neste CI-kjøring viste at årsaken var «Avbryt oppdrag» (`a.knapp.knapp--sekundar`, høyre kant 322,1 px). Med Linux-skriftene ble minstebredden til `.knapp` for stor. «Hopp til innholdet» ville i tillegg gitt vannrett rulling med fokus.
+- `1d9f822` gir `.knapp` og `.hopp-til-innhold` `overflow-wrap: anywhere` og `hyphens: auto`, og T1 sjekker nå også med fokus på hopplenken. Lokalt kom feilen fram ved 280 px. Etter rettingen er det ingen vannrett rulling ned til 260 px.
+- Lokalt besto alle 366 T1-tester. I CI for PR #27 består alle fire jobbene.
+
+### Åpne punkter
+- Ingen nye. De manuelle punktene i T2–T5 står fortsatt i issues.md.
