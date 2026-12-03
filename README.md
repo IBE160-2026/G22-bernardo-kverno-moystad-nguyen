@@ -21,7 +21,7 @@ Prosjektet er i implementasjonsfasen: Epic 1–4 er ferdige, og i Epic 5 er KI-f
 | UX-design | Ferdig: designsystem, atferd, mockups og tilgjengelighetsgjennomgang |
 | Arkitektur | Ferdig: FastAPI + Jinja, SQLite lokalt og Supabase Postgres på Vercel (AD-1–AD-17) |
 | Epics og stories | Ferdig: [epics.md](_bmad-output/planning-artifacts/epics.md) og [sprint-status.yaml](_bmad-output/implementation-artifacts/sprint-status.yaml) |
-| Implementasjon og testing | Pågår: Epic 1 ferdig (story 1.1–1.5: skjelett, innlogging, publisering i produksjon, registrering og automatisk test av universell utforming), med retrospektiv og herding. Epic 2 ferdig (story 2.1–2.7: legge ut, to steg på mobil, oversikt og detaljer, «Mine oppdrag», redigere og avbryte, utløpt innlogging og bilde). Epic 3 ferdig (story 3.1–3.5: melde og trekke interesse, se de interesserte, velge hjelper og dele telefonnummer, fjerne hjelper eller trekke seg, og «Trenger handling» med grupper og tall i menyen). Epic 4 ferdig (story 4.1–4.5: markere oppdraget som utført, gi tilbakemelding, vise profil med dokumentert erfaring, redigere egen profil og slette egen konto). Epic 5: story 5.1 (KI-forslag i mock-modus) ferdig, 5.2 (OpenRouter, Bør) ikke startet. Epic 6: story 6.1 (manuelle tester T2–T5) ferdig, 6.2 (brukertest T6) gjennomført, 6.3 (README og repo for sensor) gjenstår. Epic 7 ferdig (story 7.1–7.2: samtaler og «Meldinger», og uleste med tall i menyen), med tilleggsrunder i T2 og T3 |
+| Implementasjon og testing | Pågår: Epic 1 ferdig (story 1.1–1.5: skjelett, innlogging, publisering i produksjon, registrering og automatisk test av universell utforming), med retrospektiv og herding. Epic 2 ferdig (story 2.1–2.7: legge ut, to steg på mobil, oversikt og detaljer, «Mine oppdrag», redigere og avbryte, utløpt innlogging og bilde). Epic 3 ferdig (story 3.1–3.5: melde og trekke interesse, se de interesserte, velge hjelper og dele telefonnummer, fjerne hjelper eller trekke seg, og «Trenger handling» med grupper og tall i menyen). Epic 4 ferdig (story 4.1–4.5: markere oppdraget som utført, gi tilbakemelding, vise profil med dokumentert erfaring, redigere egen profil og slette egen konto). Epic 5: story 5.1 (KI-forslag i mock-modus) ferdig, 5.2 (OpenRouter, Bør) ferdig: ekte KI-tjeneste med fast gratismodell og modellprøve. Epic 6: story 6.1 (manuelle tester T2–T5) ferdig, 6.2 (brukertest T6) gjennomført, 6.3 (README og repo for sensor) gjenstår. Epic 7 ferdig (story 7.1–7.2: samtaler og «Meldinger», og uleste med tall i menyen), med tilleggsrunder i T2 og T3 |
 
 ## Kom i gang
 
@@ -54,6 +54,14 @@ uv run uvicorn main:app --reload
 «Få forslag» bruker lokal mock-modus som standard i alle miljøer (FR-23–FR-26).
 Den trenger ingen API-nøkkel. Skriv minst 10 tegn i beskrivelsen og velg selv
 hvilke forslag du vil bruke før du publiserer. Funksjonen krever JavaScript.
+
+I produksjon kan `OPENROUTER_API_KEY` og
+`OPENROUTER_MODEL=baidu/ernie-5.5-flash-preview:free` aktivere OpenRouter. Skjemaet
+opplyser da ved knappen at beskrivelsen sendes til en ekstern KI-tjeneste.
+Appen bruker mock med andre modell-ID-er, manglende konfigurasjon eller
+nøkkelplassholdere. Lokale appkjøringer og tester bruker mock som standard.
+[Modellprøven for FR-24 og FR-25](docs/tester/FR-24-openrouter-modellprove.md)
+viser hvordan du kan prøve gratismodellen lokalt med fem faste testtekster.
 
 ### Testbrukere (bare for lokal testing)
 
@@ -243,6 +251,8 @@ Hemmelighetene ligger bare hos Vercel og GitHub, aldri i repoet, i logger eller 
 | Vercel env (Production) | `APP_ENV` | `production` (appen nekter å starte på Vercel med `local` eller `test`) |
 | Vercel env (Production) | `DATABASE_URL` | Supabase transaction pooler (port 6543), brukt av appen |
 | Vercel env (Production) | `SECRET_KEY` | tilfeldig nøkkel på minst 32 tegn |
+| Vercel env (Production) | `OPENROUTER_API_KEY` | valgfri API-nøkkel. La feltet stå tomt for mock |
+| Vercel env (Production) | `OPENROUTER_MODEL` | valgfri modell. Bruk `baidu/ernie-5.5-flash-preview:free` sammen med nøkkelen |
 | GitHub Secrets | `MIGRATION_DATABASE_URL` | Supabase session pooler (port 5432), brukt av migreringen |
 | GitHub Secrets | `VERCEL_TOKEN` | token for Vercel CLI |
 | GitHub Secrets | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | id-ene fra `.vercel/project.json` etter `vercel link` |

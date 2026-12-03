@@ -127,3 +127,5 @@
 - [x] 2026-12-03 [meldinger-endring](957-2026-12-03-19-04-43-meldinger-endring.md) — story 7.2 (uleste og tall i menyen) merget innen tirs 8.12, ellers kuttes 7.2 (løst 2026-12-03, PR #33)
 - [x] 2026-12-03 [meldinger-endring](957-2026-12-03-19-04-43-meldinger-endring.md) — Epic 7: tilleggsrunder med T2 og T3 for Meldinger og Samtale i `docs/tester/` (løst 2026-12-03)
 - [ ] 2026-12-03 [story-7-1-samtaler-og-meldinger](956-2026-12-03-22-26-40-story-7-1-samtaler-og-meldinger.md) — oppdragsgiveren har ingen lenke til samtalen i detaljene på avbrutt oppdrag eller til hjelper som har trukket seg (nås fra «Meldinger»); vurder etter test
+- [x] 2026-12-03 [Story 5.2 – OpenRouter](956-2026-12-03-20-35-12-story-5-2-openrouter.md) — Modellprøven med fem faste tekster trenger en OpenRouter-testnøkkel. (løst 2026-12-03, fem svar vurdert)
+- [x] 2026-12-03 [Story 5.2 – OpenRouter](956-2026-12-03-20-35-12-story-5-2-openrouter.md) — Avklar håndteringen av fem reviewfunn, inkludert responsstørrelse og HTTP-feildekning. (løst 2026-12-03)

@@ -8,7 +8,7 @@ from datetime import timedelta
 from threading import Barrier
 
 import pytest
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, event, func, select
 from starlette.requests import Request
 
 from app.core import klokke
@@ -83,9 +83,32 @@ def test_kvote_ryddes_og_er_per_bruker(klient, lag_bruker, logg_inn_som, db):
     assert 'data-ki-felt="kategori"' in _send(klient, _token(klient)).text
 
 
-def test_leverandor_far_bare_beskrivelsen_og_fragmentet_escaper(app, klient, lag_bruker, logg_inn_som):
+def test_leverandor_far_bare_beskrivelsen_og_fragmentet_escaper(
+    app, klient, lag_bruker, logg_inn_som, sesjonsfabrikk,
+):
+    logg_inn_som(klient, lag_bruker())
+    assert "Forslagene lages i appen. Teksten sendes ikke ut." in klient.get("/oppdrag/ny").text
+
+    kvotesesjon = None
+    kvote_committet = False
+
+    def identifiser_kvotesesjon(sesjon):
+        nonlocal kvotesesjon
+        if any(isinstance(rad, KiBruk) for rad in sesjon.new):
+            kvotesesjon = sesjon
+
+    def noter_commit(sesjon):
+        nonlocal kvote_committet
+        if sesjon is kvotesesjon:
+            kvote_committet = True
+
     class Dobbel(Mock):
+        def sender_eksternt(self):
+            return True
+
         async def foresla(self, beskrivelse):
+            assert kvote_committet
+            assert kvotesesjon is not None and not kvotesesjon.in_transaction()
             assert beskrivelse == "Jeg trenger hjelp"
             return json.dumps({
                 "kategori": "hage",
@@ -95,8 +118,18 @@ def test_leverandor_far_bare_beskrivelsen_og_fragmentet_escaper(app, klient, lag
             })
 
     app.state.ki_utgave = Dobbel()
-    logg_inn_som(klient, lag_bruker())
-    svar = _send(klient, _token(klient), "  Jeg trenger hjelp  ", tittel="Skal ikke sendes")
+    assert (
+        "Teksten i beskrivelsen sendes til en ekstern KI-tjeneste for å lage forslag."
+        in klient.get("/oppdrag/ny").text
+    )
+    token = _token(klient)
+    event.listen(sesjonsfabrikk, "before_commit", identifiser_kvotesesjon)
+    event.listen(sesjonsfabrikk, "after_commit", noter_commit)
+    try:
+        svar = _send(klient, token, "  Jeg trenger hjelp  ", tittel="Skal ikke sendes")
+    finally:
+        event.remove(sesjonsfabrikk, "before_commit", identifiser_kvotesesjon)
+        event.remove(sesjonsfabrikk, "after_commit", noter_commit)
     assert svar.status_code == 200
     assert "&lt;script&gt;ikke kjør&lt;/script&gt;" in svar.text
     assert "&lt;b&gt;Frivillig tips&lt;/b&gt;" in svar.text
