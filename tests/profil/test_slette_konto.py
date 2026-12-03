@@ -5,7 +5,8 @@ UX-DR29. Klokka står fast på tirsdag 24.11.2026 kl. 13:00 norsk tid (T0). Amir
 `situasjonene` bygger alle radene i tabellen i FR-4: Amir som oppdragsgiver (Åpen, Avbrutt, Avbrutt
 med hjelper, Hjelper valgt og Utført, med bilder, interesser og `tidligere_hjelper`) og som hjelper
 hos Kari (Hjelper valgt, Avbrutt, Utført og en meldt interesse), med tilbakemeldinger han har gitt og
-fått.
+fått. Fra story 7.1 har Amir også samtaler som oppdragsgiver og som hjelper, med meldinger fra begge
+parter, og Kari og Ola har en samtale uten Amir, som blir stående (FR-4, FR-28, AD-19).
 """
 
 from __future__ import annotations
@@ -37,7 +38,7 @@ from app.identity.service import (
     logg_inn,
 )
 from app.oppdrag import service as oppdrag_service
-from app.oppdrag.models import Interesse, Oppdrag, Oppdragsbilde, TidligereHjelper, Tilbakemelding
+from app.oppdrag.models import Interesse, Melding, Oppdrag, Oppdragsbilde, Samtale, TidligereHjelper, Tilbakemelding
 from app.oppdrag.service import KONFLIKT, behandle_slettet_konto, erfaring, hjelper_med
 from app.profil import service as profil_service
 from app.profil.service import slett_konto
@@ -134,7 +135,8 @@ def lag_forsok(db: Session, epost: str) -> None:
 
 
 @pytest.fixture
-def situasjonene(db, amir, kari, ola, lag_oppdrag, lag_interesse, lag_bilde, lag_tilbakemelding):
+def situasjonene(db, amir, kari, ola, lag_oppdrag, lag_interesse, lag_bilde, lag_tilbakemelding, lag_samtale,
+                 lag_melding):
     """Alle radene i tabellen i FR-4 for Amir, og innlogginger og forsøk som skal slettes."""
     i_gar = T0 - timedelta(days=1)
     s = SimpleNamespace(amir=amir, kari=kari, ola=ola)
@@ -171,6 +173,18 @@ def situasjonene(db, amir, kari, ola, lag_oppdrag, lag_interesse, lag_bilde, lag
                                          kommentar="Kari var veldig grei.")
     s.kari_apen = lag_oppdrag(oppdragsgiver=kari, tittel="Lufte hunden")
     lag_interesse(s.kari_apen, bruker=amir, melding="Jeg kan hjelpe.")
+    # Samtaler (story 7.1): Amir som hjelper hos Kari og som oppdragsgiver for Ola, på oppdrag som både
+    # slettes og beholdes, med meldinger fra begge. Kari og Ola har en samtale uten Amir.
+    amir_hos_kari = lag_samtale(s.kari_apen, hjelper=amir)
+    lag_melding(amir_hos_kari, amir, "Jeg kan hjelpe.")
+    lag_melding(amir_hos_kari, kari, "Så fint, Amir!")
+    lag_melding(lag_samtale(s.kari_valgt, hjelper=amir), kari, "Ser deg i morgen.")
+    ola_hos_amir = lag_samtale(s.valgt, hjelper=ola)
+    lag_melding(ola_hos_amir, amir, "Velkommen, Ola.")
+    lag_melding(ola_hos_amir, ola, "Takk!")
+    lag_melding(lag_samtale(s.apen, hjelper=ola), ola, "Når passer det?")
+    s.kari_og_ola = lag_samtale(s.kari_valgt, hjelper=ola)
+    lag_melding(s.kari_og_ola, ola, "Jeg kan ta over hvis Amir ikke kan.")
     # Innlogginger på andre enheter og forsøk
     lag_sesjon(db, amir)
     lag_sesjon(db, amir)
@@ -230,6 +244,13 @@ def sjekk_fr4(db: Session, s: SimpleNamespace) -> None:
     assert [(t.id, t.mottaker_id, t.vurdering, t.kommentar) for t in gitt] == [
         (s.amir_til_ola.id, ola.id, 5, "Takk, Ola!"), (s.amir_til_kari.id, s.kari.id, 5, "Kari var veldig grei.")]
     assert antall(db, Tilbakemelding, Tilbakemelding.mottaker_id == amir.id) == 0
+    # Samtalene der Amir er part, er borte med alle meldingene, også motpartens (story 7.1, AD-19).
+    # Kari og Ola sin samtale står med meldingen.
+    db.expire_all()
+    igjen = db.execute(select(Samtale.id, Samtale.hjelper_id, Samtale.oppdrag_id)).all()
+    assert [tuple(rad) for rad in igjen] == [(s.kari_og_ola.id, ola.id, s.kari_valgt.id)]
+    assert [m.tekst for m in db.scalars(select(Melding))] == ["Jeg kan ta over hvis Amir ikke kan."]
+    assert antall(db, Melding, Melding.avsender_id == amir.id) == 0
 
 
 # ---------- vise ----------
@@ -251,6 +272,8 @@ def test_vise(klient: TestClient, amir, logg_inn_som) -> None:
         "<li>Tilbakemeldingene du har fått.</li>",
         "<li>Oppdragene dine som er åpne eller avbrutt, og interessene du har meldt.</li>",
         "<li>Har du valgt en hjelper på et oppdrag, blir oppdraget avbrutt. Er du valgt hjelper, blir oppdraget åpent igjen.</li>",
+        # Tillegget fra story 7.1 (FR-4, FR-28, EXPERIENCE.md § Voice and Tone).
+        "<li>Samtalene dine slettes, også meldingene fra den andre.</li>",
         "<h2>Dette blir stående</h2>",
         "<li>Tilbakemeldinger du har gitt, blir stående hos den som fikk dem, med navnet «Slettet bruker». Det du skrev i en kommentar, kan likevel vise hvem du er.</li>",
         "<li>Utførte oppdrag blir stående hos den andre, med «Slettet bruker» i stedet for navnet ditt.</li>",
@@ -593,7 +616,7 @@ def test_konflikt_ruller_tilbake(klient: TestClient, db, situasjonene, logg_inn_
 
 def test_feil_til_slutt_ruller_tilbake_alt(app, db, situasjonene, logg_inn_som, monkeypatch) -> None:
     """AD-8, AD-17: siste steg kaster med vilje etter at hele FR-4-tabellen er utført, og ingen tabell
-    er endret (SQLite lokalt, Postgres i CI)."""
+    er endret (SQLite lokalt, Postgres i CI). Samtalene og meldingene (story 7.1) er med."""
     ekte = profil_service.behandle_slettet_konto
 
     def kaster_til_slutt(db_, bruker_id):
@@ -604,6 +627,7 @@ def test_feil_til_slutt_ruller_tilbake_alt(app, db, situasjonene, logg_inn_som, 
     with TestClient(app, raise_server_exceptions=False) as klient:
         logg_inn_som(klient, situasjonene.amir)
         for_ = alle_rader(db)
+        assert len(for_["samtale"]) == 5 and len(for_["melding"]) == 7
         svar = send(klient)
         assert svar.status_code == 500
     assert alle_rader(db) == for_

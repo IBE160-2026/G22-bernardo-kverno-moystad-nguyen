@@ -2,15 +2,15 @@
 
 Alle sider rendres med `render`, som legger til tittel, innlogget bruker,
 CSRF-nøkkelen, `tilbake_url`, kvitteringen, aktivt menyvalg, fokusmålet og
-antallet ved «Mine oppdrag» i menyen (`meny_antall`). Autoescape er
-alltid på. Maler ligger i `app/<slice>/templates/<slice>/` og brukes som
-`"identity/logg_inn.html"`.
+tallene i menyen: `meny_antall` ved «Mine oppdrag» og `meny_uleste` ved
+«Meldinger». Autoescape er alltid på. Maler ligger i
+`app/<slice>/templates/<slice>/` og brukes som `"identity/logg_inn.html"`.
 
-Antallet (NFR-11, AD-3) kommer fra menykroken `(db, bruker_id) -> int`, som
-`lag_app()` legger i `app.state.menykrok`. Kroken kalles bare når noen er
-innlogget, med forespørselens sesjon (`request.state.db`, fra `hent_db`), eller
-med en kort egen sesjon når ruta ikke har en. Feilsider (`med_menytall=False`)
-og `render_fragment` kaller den aldri.
+Tallene (NFR-11, FR-29, AD-3, AD-19) kommer fra menykroken
+`(db, bruker_id) -> Menytall`, som `lag_app()` legger i `app.state.menykrok`.
+Kroken kalles bare når noen er innlogget, med forespørselens sesjon
+(`request.state.db`, fra `hent_db`), eller med en kort egen sesjon når ruta ikke
+har en. Feilsider (`med_menytall=False`) og `render_fragment` kaller den aldri.
 
 Undersider (nytt oppdrag, detaljer) gir `underside=True`. Da får menyvalget de
 hører til, `aria-current="true"` i stedet for `"page"` (EXPERIENCE.md § Information
@@ -55,7 +55,7 @@ from app.core.kvittering import (
 
 APP_MAPPE = Path(__file__).resolve().parents[1]
 APPNAVN = "Nabolagshelten"
-MENYVALG = (None, "oppdrag", "mine_oppdrag", "profil")
+MENYVALG = (None, "oppdrag", "mine_oppdrag", "meldinger", "profil")
 
 
 def _lag_miljo() -> Environment:
@@ -193,15 +193,18 @@ def _kontekst(
     }
 
 
-def meny_antall(request: Request) -> int:
-    """Tallet ved «Mine oppdrag» fra menykroken, eller 0 uten innlogging (NFR-11, AD-3).
+INGEN_MENYTALL = domene.Menytall(mine_oppdrag=0, meldinger=0)
+
+
+def hent_menytall(request: Request) -> domene.Menytall:
+    """Tallene i menyen fra menykroken, eller `Menytall(0, 0)` uten innlogging (NFR-11, FR-29, AD-3).
 
     Bruker forespørselens sesjon når ruta har en (`request.state.db`), ellers en
     kort egen sesjon fra `app.state.sesjonsfabrikk`.
     """
     innlogget = getattr(request.state, "innlogget", None)
     if innlogget is None:
-        return 0
+        return INGEN_MENYTALL
     krok = request.app.state.menykrok
     db = getattr(request.state, "db", None)
     if db is not None:
@@ -226,12 +229,14 @@ def render(
 ) -> HTMLResponse:
     """Rendrer en hel side med `base.html`.
 
-    `aktiv_meny` er `"oppdrag"`, `"mine_oppdrag"`, `"profil"` eller `None`.
+    `aktiv_meny` er `"oppdrag"`, `"mine_oppdrag"`, `"meldinger"` (story 7.1), `"profil"` eller `None`.
     `underside=True` gir menyvalget `aria-current="true"` i stedet for `"page"`.
     `feil` (i `ctx`) er en liste med `(felt, melding)` til feiloppsummeringen.
     `feil_i_tittel=True` gir «Feil: » i `<title>` uten feiloppsummering, for en
     feil som bare vises ved feltet (filteret i oversikten, FR-11).
-    `med_menytall=False` (feilsider) gir `meny_antall=0` uten å kalle menykroken,
+    `meny_antall` er `Menytall.mine_oppdrag` (tallet ved «Mine oppdrag», som `mine.html` også
+    bruker), og `meny_uleste` er `Menytall.meldinger` (story 7.2).
+    `med_menytall=False` (feilsider) gir 0 for begge uten å kalle menykroken,
     så feilsider rendres uten databasekall.
     """
     if aktiv_meny not in MENYVALG:
@@ -240,9 +245,11 @@ def render(
     kontekst.setdefault("feil", [])
     kontekst.setdefault("kvittering", les_kvittering(request))
     kontekst.setdefault("feilmelding", les_feilmelding(request))
+    tall = hent_menytall(request) if med_menytall else INGEN_MENYTALL
     kontekst.update(
         aktiv_meny=aktiv_meny,
-        meny_antall=meny_antall(request) if med_menytall else 0,
+        meny_antall=tall.mine_oppdrag,
+        meny_uleste=tall.meldinger,
         fokus=fokus,
         underside=underside,
         fokusmal=fokusmal(

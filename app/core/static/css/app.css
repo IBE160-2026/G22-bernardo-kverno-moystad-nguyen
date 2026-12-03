@@ -350,9 +350,10 @@ main[tabindex="-1"]:focus-visible {
   background: var(--color-topbar);
 }
 
+/* Fire like brede valg fra story 7.1 (DESIGN.md § bottom-nav, FR-29). */
 .meny--bunn .meny__liste {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .meny--bunn .meny__valg {
@@ -1374,8 +1375,9 @@ input[type="file"]::file-selector-button {
   border-top: 1px solid var(--color-border);
 }
 
-/* Tallet ved «Mine oppdrag» i menyen (DESIGN.md § nav-badge). I topplinjen etter teksten,
- * i bunnmenyen øverst til høyre på ikonet (ikonet er 24 px og sentrert). */
+/* Tallene ved «Mine oppdrag» (trenger handling) og «Meldinger» (uleste, story 7.2) i menyen
+ * (DESIGN.md § nav-badge). I topplinjen etter teksten, i bunnmenyen øverst til høyre på ikonet
+ * (ikonet er 24 px og sentrert). */
 .menytall {
   display: inline-flex;
   align-items: center;
@@ -1997,4 +1999,141 @@ input[type="file"]::file-selector-button {
 .stjerner:has(#vurdering-4:checked) .stjerner__valgt--4,
 .stjerner:has(#vurdering-5:checked) .stjerner__valgt--5 {
   display: block;
+}
+
+/* ---------- Meldinger (story 7.1, FR-28, FR-29, UX-DR34, UX-DR35) ---------- */
+
+/* `samtale-rad` (DESIGN.md § samtale-rad): som en lenkerad, med miniatyren til venstre, 72 × 72 px og
+ * 16 px til teksten. Uten bilde starter teksten helt til venstre. Under 360 px står miniatyren over
+ * teksten. Teksten brytes, aldri skjult overflyt. */
+.samtale-rad__hoved {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-4);
+}
+
+.samtale-rad__bilde {
+  flex: none;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: var(--rounded-md);
+  object-fit: cover;
+}
+
+.samtale-rad__tekst {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.samtale-rad__linjer p {
+  margin: var(--spacing-1) 0 0;
+}
+
+.samtale-rad__tid {
+  color: var(--color-ink-muted);
+  font-size: var(--text-meta);
+  line-height: var(--leading-meta);
+}
+
+@media (max-width: 22.49em) {
+  .samtale-rad__hoved {
+    flex-direction: column;
+  }
+}
+
+/* Samtalen: «Samtale med …» og lenkene under h1. */
+.samtale__med {
+  margin: 0;
+  font-weight: var(--weight-bold);
+}
+
+.samtale__lenker {
+  display: flex;
+  flex-wrap: wrap;
+  margin: var(--spacing-2) 0 var(--spacing-5);
+  padding: 0;
+  list-style: none;
+}
+
+/* Bare første lenke trekkes inn til venstre kant, så trykkflatene ikke overlapper. */
+.samtale__lenker li + li .tekstknapp,
+.samtale-skjema__knapper .tekstknapp,
+.listerad__handlinger .tekstknapp + .tekstknapp {
+  margin-left: 0;
+}
+
+/* `melding` (DESIGN.md § melding): kort i full bredde med 1 px kant, 16 px innvendig og 12 px mellom.
+ * Motpartens har `surface-card`, egne `surface-input` med 4 px stripe til venstre i `primary`, så
+ * forskjellen også synes med tvungne farger. Linjeskiftene beholdes (`pre-line`). */
+.samtale-meldinger {
+  display: grid;
+  gap: var(--spacing-3);
+  margin: 0 0 var(--spacing-5);
+  padding: 0;
+  list-style: none;
+}
+
+.samtale-melding {
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--rounded-lg);
+  background: var(--color-surface-card);
+  overflow-wrap: anywhere;
+}
+
+.samtale-melding--egen {
+  border-left: 4px solid var(--color-primary);
+  background: var(--color-surface-input);
+}
+
+.samtale-melding__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--spacing-2);
+  margin: 0;
+}
+
+.samtale-melding__avsender {
+  font-weight: var(--weight-bold);
+}
+
+.samtale-melding__tid {
+  color: var(--color-ink-muted);
+}
+
+.samtale-melding__tekst {
+  margin: var(--spacing-2) 0 0;
+  white-space: pre-line;
+}
+
+.samtale__tom,
+.samtale__grunn {
+  margin: 0 0 var(--spacing-5);
+}
+
+.samtale__grunn {
+  font-weight: var(--weight-bold);
+}
+
+.samtale-skjema__knapper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
+/* Lenken «Skriv til …» / «Se samtalen med …» i detaljene, under telefonboksen eller teksten om
+ * interessen. */
+.samtalelenke {
+  margin: var(--spacing-3) 0 0;
+}
+
+.interesse .samtalelenke {
+  margin: 0;
+}
+
+@media (forced-colors: active) {
+  .samtale-melding--egen {
+    border-left-color: CanvasText;
+  }
 }

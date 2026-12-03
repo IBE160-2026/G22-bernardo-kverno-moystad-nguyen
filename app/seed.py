@@ -44,6 +44,20 @@ både Sofie og Jonas ser merket «Er jobben gjort?» og «Marker som utført». 
 Story 4.2 (FR-18, FR-20): Kari og Nora har gitt hverandre tilbakemelding på «Bytte lyspære i taket».
 «Sette opp skriver» er utført med Jonas, og begge har merket «Gi tilbakemelding» og tallet 2 i menyen.
 
+Story 7.1 (FR-28, FR-29, AD-19): hver interesse har en samtale med oppdragsgiveren, og en melding ved
+interessen er første melding. Valgt hjelper på «Sette opp skriver», «Bytte lyspære i taket» og «Bære ut
+gammelt kjøleskap» har også en samtale, som etter migreringen 0010. Forløpene får samtalen gjennom
+`meld_interesse`. `EKSEMPELMELDINGER` legger inn flere meldinger: Kari og Nora skriver før valget på
+«Måke snø i innkjørselen» (med bilde), Nora og Jonas etter valget på «Sette sammen bokhylle», og Ola skrev
+til Kari på «Lufte hunden mens jeg er bortreist» før det ble avbrutt, så den samtalen kan leses, men ikke
+skrives i. Sofie kan ikke skrive på «Sette sammen bokhylle» (Nora valgte Jonas) eller «Henge opp
+gardiner» (fjernet). Amir har ingen samtaler, så «Meldinger» viser tomtilstanden. Meldingene og
+samtalene slettes før interessene, og samtalene før oppdragene (AD-2).
+
+Story 7.2 (FR-29, AD-19): lest-status settes etter meldingene (`_sett_lest_status`), så alt er lest
+unntatt meldingene med `ulest=True`. Kari har 2 uleste fra Nora på «Måke snø i innkjørselen», og Ola
+har 1 («Takk, Ola!» fra Kari). Alle andre har ingen uleste.
+
 Fire av eksempeloppdragene har bilde (FR-27, story 2.7). Bildene tegnes her med
 Pillow (`tegn_bilde`), uten personer og tekst, og går gjennom
 `oppdrag/bilde.py` som en vanlig opplasting. Ingen bildefiler i repoet.
@@ -63,7 +77,7 @@ from pathlib import Path
 from alembic import command
 from alembic.config import Config
 from PIL import Image, ImageDraw
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.core import klokke, tid
@@ -73,7 +87,8 @@ from app.core.postnummer import postnummer_tabell
 from app.identity.models import Bruker
 from app.identity.service import hash_passord, normaliser_epost
 from app.oppdrag import bilde as bildebehandling
-from app.oppdrag.models import Interesse, Oppdrag, Oppdragsbilde, TidligereHjelper, Tilbakemelding
+from app.oppdrag.meldinger import samtale_id_for, slett_samtaler_for_oppdrag
+from app.oppdrag.models import Interesse, Melding, Oppdrag, Oppdragsbilde, Samtale, TidligereHjelper, Tilbakemelding
 from app.oppdrag.service import (
     endre_status,
     fjern_hjelper,
@@ -262,6 +277,43 @@ EKSEMPELTILBAKEMELDINGER = (
     ("Bytte lyspære i taket", "nora@eksempel.no", 4, None),
 )
 
+
+
+@dataclass(frozen=True)
+class Eksempelmelding:
+    """En melding i en samtale i seed (story 7.1). `fra_hjelper` er usann når oppdragsgiveren skriver.
+
+    Samtalen er den mellom oppdragsgiveren på `tittel` og `hjelper`. `timer_siden` gir `opprettet`, og
+    meldingene legges inn i rekkefølgen her, eldste først. `ulest=True` gir en melding mottakeren ikke
+    har sett (story 7.2).
+    """
+
+    tittel: str
+    hjelper: str  # e-posten til hjelperen i samtalen
+    fra_hjelper: bool
+    tekst: str
+    timer_siden: int
+    ulest: bool = False
+
+
+# Bare for lokal testing (NFR-2, story 7.1 og 7.2, FR-28, FR-29). Oppdiktede meldinger.
+EKSEMPELMELDINGER: tuple[Eksempelmelding, ...] = (
+    Eksempelmelding("Lufte hunden mens jeg er bortreist", "ola@eksempel.no", True,
+                    "Jeg er glad i hunder og kan lufte Bamse begge dagene.", 40),
+    Eksempelmelding("Raking av løv i hagen", "ola@eksempel.no", False,
+                    "Takk, Ola! Lørdag formiddag passer bra.", 20, ulest=True),
+    Eksempelmelding("Måke snø i innkjørselen", "nora@eksempel.no", False,
+                    "Så fint! Kan du komme før klokka åtte? Da rekker jeg å flytte bilen.", 18),
+    Eksempelmelding("Måke snø i innkjørselen", "nora@eksempel.no", True,
+                    "Ja, det går fint. Jeg kommer halv åtte.", 17, ulest=True),
+    Eksempelmelding("Måke snø i innkjørselen", "nora@eksempel.no", True,
+                    "Skal jeg ta med strøsand også?", 16, ulest=True),
+    Eksempelmelding("Sette sammen bokhylle", "jonas@eksempel.no", False,
+                    "Hei Jonas! Passer det at du kommer klokka to?", 10),
+    Eksempelmelding("Sette sammen bokhylle", "jonas@eksempel.no", True,
+                    "Det passer fint.\nJeg tar med drill og skrutrekker.", 9),
+)
+
 MOTIVER = ("sno", "matskal", "sofa", "hekk")
 
 
@@ -352,6 +404,14 @@ def legg_inn_testbrukere(db: Session) -> int:
     return nye
 
 
+def _lag_samtale(db: Session, oppdrag_id: int, hjelper_id: int, opprettet: datetime) -> int:
+    """En samtale med tidspunktet fra seed, som en interesse fra før (story 7.1, AD-19)."""
+    samtale = Samtale(oppdrag_id=oppdrag_id, hjelper_id=hjelper_id, opprettet=opprettet)
+    db.add(samtale)
+    db.flush()
+    return samtale.id
+
+
 def _testbruker_ider(db: Session) -> dict[str, int]:
     eposter = [normaliser_epost(t.epost) for t in TESTBRUKERE]
     rader = db.execute(select(Bruker.epost, Bruker.id).where(Bruker.epost.in_(eposter))).all()
@@ -373,6 +433,9 @@ def legg_inn_eksempeloppdrag(db: Session) -> int:
     tidspunktet er passert og `velg_hjelper` krever at det ikke er det. Til sist kjøres `EKSEMPELFORLOP` gjennom
     `meld_interesse`, `velg_hjelper` og `fjern_hjelper` eller `trekk_seg` (story 3.4), og
     `EKSEMPELTILBAKEMELDINGER` går gjennom `gi_tilbakemelding` (FR-20, story 4.2).
+    Samtalene (story 7.1) legges inn sammen med interessene og for valgt hjelper uten interesse, og
+    `EKSEMPELMELDINGER` til slutt. Så settes lest-status, så bare meldingene med `ulest=True` er
+    uleste (story 7.2).
     """
     na = klokke.na()
     i_dag = na.astimezone(tid.OSLO).date()
@@ -432,15 +495,24 @@ def legg_inn_eksempeloppdrag(db: Session) -> int:
             )
         if eksempel.utfort_av:
             endre_status(db, oppdrag.id, fra="hjelper_valgt", til="utfort", oppdragsgiver_id=eier_id)
+        if hjelper:
+            # Valgt hjelper uten interesse får en samtale, som etter migreringen 0010 (story 7.1).
+            _lag_samtale(db, oppdrag.id, ider[normaliser_epost(hjelper)], oppdrag.opprettet)
     for interesse in EKSEMPELINTERESSER:
+        meldt = na - timedelta(hours=interesse.timer_siden)
+        hjelper_id = ider[normaliser_epost(interesse.hjelper)]
         db.add(
             Interesse(
                 oppdrag_id=oppdrag_ider[interesse.tittel],
-                bruker_id=ider[normaliser_epost(interesse.hjelper)],
+                bruker_id=hjelper_id,
                 melding=interesse.melding,
-                opprettet=na - timedelta(hours=interesse.timer_siden),
+                opprettet=meldt,
             )
         )
+        # Samtalen fra «Meld interesse», med meldingen som første melding (story 7.1, AD-19).
+        samtale_id = _lag_samtale(db, oppdrag_ider[interesse.tittel], hjelper_id, meldt)
+        if interesse.melding:
+            db.add(Melding(samtale_id=samtale_id, avsender_id=hjelper_id, tekst=interesse.melding, opprettet=meldt))
     db.flush()
     for eksempel in EKSEMPELOPPDRAG:
         if eksempel.valgt:
@@ -468,20 +540,73 @@ def legg_inn_eksempeloppdrag(db: Session) -> int:
             vurdering=vurdering,
             kommentar=kommentar,
         )
+    uleste: set[int] = set()
+    for melding in EKSEMPELMELDINGER:
+        hjelper_id = ider[normaliser_epost(melding.hjelper)]
+        samtale_id = samtale_id_for(db, oppdrag_ider[melding.tittel], hjelper_id)
+        if samtale_id is None:
+            raise ValueError(f"Mangler samtale for meldingen på {melding.tittel!r}")
+        ny = Melding(
+            samtale_id=samtale_id,
+            avsender_id=hjelper_id if melding.fra_hjelper else eiere[melding.tittel],
+            tekst=melding.tekst,
+            opprettet=na - timedelta(hours=melding.timer_siden),
+        )
+        db.add(ny)
+        db.flush()
+        if melding.ulest:
+            uleste.add(ny.id)
+    _sett_lest_status(db, list(oppdrag_ider.values()), uleste)
     return len(EKSEMPELOPPDRAG)
+
+
+def _sett_lest_status(db: Session, oppdrag_ider: list[int], uleste: set[int]) -> None:
+    """Setter `giver_lest_til` og `hjelper_lest_til` i samtalene om oppdragene (story 7.2, AD-19).
+
+    For hver part er verdien høyeste melding-id under første uleste melding til parten (fra
+    motparten og i `uleste`), og ellers høyeste id i samtalen. Uten meldinger blir den NULL.
+    """
+    samtaler = db.execute(
+        select(Samtale.id, Samtale.hjelper_id).where(Samtale.oppdrag_id.in_(oppdrag_ider))
+    ).all()
+    for samtale in samtaler:
+        rader = db.execute(
+            select(Melding.id, Melding.avsender_id).where(Melding.samtale_id == samtale.id).order_by(Melding.id)
+        ).all()
+        meldinger = [(rad.id, rad.avsender_id == samtale.hjelper_id) for rad in rader]
+        db.execute(
+            update(Samtale)
+            .where(Samtale.id == samtale.id)
+            .values(
+                giver_lest_til=_lest_til(meldinger, uleste, er_hjelper=False),
+                hjelper_lest_til=_lest_til(meldinger, uleste, er_hjelper=True),
+            )
+        )
+    db.flush()
+
+
+def _lest_til(meldinger: list[tuple[int, bool]], uleste: set[int], *, er_hjelper: bool) -> int | None:
+    """Høyeste id før første uleste melding fra motparten. `meldinger` er `(id, fra_hjelper)` etter id."""
+    siste = None
+    for melding_id, fra_hjelper in meldinger:
+        if fra_hjelper != er_hjelper and melding_id in uleste:
+            break
+        siste = melding_id
+    return siste
 
 
 def bytt_ut_eksempeloppdrag(db: Session) -> int:
     """Sletter testbrukernes oppdrag og legger inn `EKSEMPELOPPDRAG` på nytt. Committer ikke.
 
     Andre brukeres oppdrag og interessene for dem røres ikke (invarianten fra story 1.5).
-    Interessene, radene i `tidligere_hjelper`, tilbakemeldingene og bildene til testbrukernes oppdrag slettes
-    eksplisitt før oppdragene, fordi fremmednøklene ikke har `ON DELETE CASCADE` (AD-2, story
-    3.1 og 3.4). Oppdrag som er laget for hånd på testkontoene, forsvinner derfor også.
+    Samtalene med meldingene, interessene, radene i `tidligere_hjelper`, tilbakemeldingene og bildene til
+    testbrukernes oppdrag slettes eksplisitt før oppdragene, fordi fremmednøklene ikke har
+    `ON DELETE CASCADE` (AD-2, story 3.1, 3.4 og 7.1). Oppdrag som er laget for hånd på testkontoene, forsvinner derfor også.
     """
     ider = list(_testbruker_ider(db).values())
     egne = select(Oppdrag.id).where(Oppdrag.oppdragsgiver_id.in_(ider))
     db.execute(delete(Tilbakemelding).where(Tilbakemelding.oppdrag_id.in_(egne)))
+    slett_samtaler_for_oppdrag(db, egne)
     db.execute(delete(Interesse).where(Interesse.oppdrag_id.in_(egne)))
     db.execute(delete(TidligereHjelper).where(TidligereHjelper.oppdrag_id.in_(egne)))
     db.execute(delete(Oppdragsbilde).where(Oppdragsbilde.oppdrag_id.in_(egne)))

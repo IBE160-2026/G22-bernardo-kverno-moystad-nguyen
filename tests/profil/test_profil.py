@@ -225,7 +225,7 @@ def personopplysninger(*brukere) -> list[str]:
 
 def test_ar24_ingen_get_rute_viser_telefon_epost_eller_fodselsdato(
     app: FastAPI, klient: TestClient, kari, amir, logg_inn_som, lag_oppdrag, lag_bilde,
-    lag_interesse, lag_tilbakemelding,
+    lag_interesse, lag_tilbakemelding, lag_samtale, lag_melding,
 ) -> None:
     """AR-24, AD-16: alle GET-ruter rendret for innlogget bruker, også `/profil/{annen id}`
     og detaljene for et oppdrag Amir har lagt ut (story 2.1). Redigering og bekreftelsessiden
@@ -241,7 +241,8 @@ def test_ar24_ingen_get_rute_viser_telefon_epost_eller_fodselsdato(
     detaljene for oppdragene med valgt hjelper rendres ikke her (FR-16, se testen under).
     «Rediger profil» (story 4.4, FR-22) er den eneste siden som viser egne opplysninger: den har
     Karis e-post, telefon og fødselsdato, men ingenting av Amirs. «Slett konto» (`profil.slett`,
-    story 4.5, FR-4) rendres også, og viser ingen av dem."""
+    story 4.5, FR-4) rendres også, og viser ingen av dem. «Meldinger» og samtalen (story 7.1, FR-28,
+    FR-29) rendres for Karis samtale med Amir om oppdraget med Amir valgt, og viser bare navnet."""
     amirs_oppdrag = lag_oppdrag(oppdragsgiver=amir)
     lag_bilde(amirs_oppdrag)
     lag_interesse(amirs_oppdrag, bruker=kari, melding="Jeg kan hjelpe.")
@@ -254,7 +255,10 @@ def test_ar24_ingen_get_rute_viser_telefon_epost_eller_fodselsdato(
     karis_utforte = lag_oppdrag(oppdragsgiver=kari, status="utfort", valgt_hjelper_id=amir.id,
                                tidspunkt=klokke.na() - timedelta(hours=1))
     lag_tilbakemelding(karis_utforte.id, kari.id, amir.id, kommentar="Takk for hjelpen.")
+    samtale = lag_samtale(karis_med_amir, hjelper=amir)
+    lag_melding(samtale, amir, "Jeg kommer i morgen.")
     id_for_rute = {
+        "oppdrag.samtale": samtale.id,
         "oppdrag.utfort": karis_passert.id,
         "oppdrag.fjern_hjelper": karis_med_amir.id,
         "oppdrag.trekk_meg": amirs_med_kari.id,
@@ -303,20 +307,24 @@ def test_ar24_ingen_get_rute_viser_telefon_epost_eller_fodselsdato(
 
 @pytest.mark.parametrize("status", ["hjelper_valgt", "utfort"])
 def test_fr16_telefonnummeret_bare_for_partene(
-    app: FastAPI, klient: TestClient, kari, amir, lag_bruker, logg_inn_som, lag_oppdrag, lag_interesse, status
+    app: FastAPI, klient: TestClient, kari, amir, lag_bruker, logg_inn_som, lag_oppdrag, lag_interesse, status,
+    lag_samtale,
 ) -> None:
     """FR-16, AD-16, story 3.3: ved Hjelper valgt og Utført står motpartens nummer i HTML bare til
     oppdragsgiveren (Kari) og valgt hjelper (Amir), og bare i detaljene for det oppdraget. Ingen
     andre GET-ruter, verken for partene eller for Ola (interessert, ikke valgt), har et av numrene,
     og ingen side har eget nummer, e-post eller fødselsdato. Bekreftelsessidene for å fjerne hjelper
     og trekke seg (story 3.4) og for å markere som utført (story 4.1) har heller ingen numre.
-    «Rediger profil» (story 4.4) har bare seerens egne opplysninger.
+    «Rediger profil» (story 4.4) har bare seerens egne opplysninger. Samtalen (story 7.1, FR-28) har
+    heller ingen numre, verken for partene eller for Ola i hans egen samtale.
     Tidspunktet er passert, så begge parter kan markere."""
     ola = lag_bruker(navn="Ola Hansen", telefon="45678901")
     oppdrag = lag_oppdrag(oppdragsgiver=kari, status=status, valgt_hjelper_id=amir.id,
                           tidspunkt=klokke.na() - timedelta(hours=1))
     lag_interesse(oppdrag, bruker=amir)
     lag_interesse(oppdrag, bruker=ola)
+    samtale_med = {amir.id: lag_samtale(oppdrag, hjelper=amir).id, ola.id: lag_samtale(oppdrag, hjelper=ola).id}
+    samtale_med[kari.id] = samtale_med[amir.id]
     detaljer = f"/oppdrag/{oppdrag.id}"
     alle = personopplysninger(kari, amir, ola)
     for seer, motpart in ((kari, amir), (amir, kari), (ola, None)):
@@ -351,6 +359,8 @@ def test_fr16_telefonnummeret_bare_for_partene(
             ):
                 continue
             verdi_ = amir.id if seer is not amir else kari.id
+            if rute.name == "oppdrag.samtale":
+                verdi_ = samtale_med[seer.id]
             sti = rute.path_format.format(**{navn: str(verdi_) for navn in rute.param_convertors})
             # «Rediger profil» (story 4.4) viser egne opplysninger, men aldri de andres numre.
             sjekk = (personopplysninger(*(b for b in (kari, amir, ola) if b is not seer))

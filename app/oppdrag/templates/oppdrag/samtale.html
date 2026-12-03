@@ -1,0 +1,67 @@
+{% extends "core/base.html" %}
+{% import "core/makroer.html" as m with context %}
+{# Samtalen om et oppdrag (story 7.1, FR-28, NFR-12, UX-DR35, DESIGN.md § melding, EXPERIENCE.md § Samtaler).
+   `h1` er oppdragets tittel. Under står «Samtale med {navn}» og lenkene «Se oppdraget» (bare med innsyn
+   i detaljene, FR-9), «Se profil» (ikke for en slettet bruker) og «Skriv en melding» (hopper til
+   feltet, bare når det kan skrives). Meldingene står i en `<ol>`, eldste først, med avsender («Du» eller
+   fullt navn, alltid som tekst) og tidspunkt, og teksten med linjeskiftene beholdt (`white-space:
+   pre-line`, aldri safe-filteret eller `Markup`). Egne meldinger har flaten `surface-input` med stripe til venstre, så
+   fargen aldri er eneste forskjell. Etter «Send» (`?fokus=ny`) har den nye meldingen `tabindex="-1"` og
+   `autofocus`, og det kommer ingen kvittering.
+   Skrivefeltet: «Ny melding til {navn}», hjelpeteksten, telleren (`data-maks`, skjema.js), «Send»
+   (primær), «Se etter nye meldinger» (laster siden på nytt, ingen polling) og et skjult engangsfelt
+   `skjema_id` mot dobbel innsending (AD-2). Når det ikke kan skrives, står grunnen i stedet for feltet.
+   Motpartens meldinger som var uleste da samtalen ble åpnet (`melding.er_ny`, bare ved GET), får «Ny»
+   som `action-tag` etter avsender og tidspunkt (story 7.2, FR-29, UX-DR35). #}
+{% block innhold %}
+<div class="lesebredde">
+  <h1>{{ samtale.tittel }}</h1>
+  {{ m.meldinger() }}
+  <p class="samtale__med">Samtale med {{ motpartnavn }}</p>
+  <ul class="samtale__lenker">
+    {% if samtale.har_innsyn %}
+    <li><a class="tekstknapp" href="{{ url_for('oppdrag.detaljer', id=samtale.oppdrag_id) }}">Se oppdraget</a></li>
+    {% endif %}
+    {% if motpart and not motpart.slettet %}
+    <li><a class="tekstknapp" href="{{ url_for('profil.vis', bruker_id=motpart.id) }}">Se profil</a></li>
+    {% endif %}
+    {% if kan_skrive %}
+    <li><a class="tekstknapp" href="#tekst">Skriv en melding</a></li>
+    {% endif %}
+  </ul>
+  {% if meldingsliste %}
+  <ol class="samtale-meldinger">
+    {% for melding in meldingsliste %}
+    <li class="samtale-melding{% if melding.er_egen %} samtale-melding--egen{% endif %}" id="melding-{{ melding.id }}"
+      {%- if melding.id == fokus_id %} tabindex="-1"{% if fokusmal == "ny" %} autofocus{% endif %}{% endif %}>
+      <p class="samtale-melding__meta"><span class="samtale-melding__avsender">{{ melding.avsender }}</span> <span class="samtale-melding__tid">{{ melding.opprettet|tidspunkt }}</span>{% if melding.er_ny %} {{ m.handlingsmerke("Ny", skjult_foran="") }}{% endif %}</p>
+      <p class="samtale-melding__tekst">{{ melding.tekst }}</p>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="samtale__tom">Ingen meldinger ennå.</p>
+  {% endif %}
+  {% if kan_skrive %}
+  <form class="samtale-skjema" method="post" action="{{ url_for('oppdrag.send_melding', samtale_id=samtale.id) }}" novalidate>
+    {{ m.csrf_felt() }}
+    <input type="hidden" name="skjema_id" value="{{ skjema_id }}">
+    <div class="felt">
+      <label for="tekst">Ny melding til {{ motpartnavn }}</label>
+      <p class="hjelpetekst" id="tekst-hjelp">Ikke del adresse eller telefonnummer før hjelperen er valgt.</p>
+      <textarea id="tekst" name="tekst" rows="4" autocomplete="off" data-maks="{{ tekst_maks }}" data-teller="tekst-teller" data-varsel="tekst-varsel"
+        aria-describedby="tekst-hjelp tekst-teller{% if feltfeil.get('tekst') %} tekst-feil{% endif %}"{% if feltfeil.get("tekst") %} aria-invalid="true"{% endif %}>{{ tekst }}</textarea>
+      <p class="teller" id="tekst-teller">{{ tekst_antall }} av {{ tekst_maks }} tegn</p>
+      <p class="skjult-tekst" id="tekst-varsel" aria-live="polite"></p>
+      {{ m.feltfeil("tekst-feil", feltfeil.get("tekst")) }}
+    </div>
+    <div class="samtale-skjema__knapper">
+      <button class="knapp knapp--primar" type="submit">Send</button>
+      <a class="tekstknapp" href="{{ url_for('oppdrag.samtale', samtale_id=samtale.id) }}">Se etter nye meldinger</a>
+    </div>
+  </form>
+  {% else %}
+  <p class="samtale__grunn">{{ grunntekst }}</p>
+  {% endif %}
+</div>
+{% endblock %}

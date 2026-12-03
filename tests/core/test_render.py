@@ -16,6 +16,7 @@ from starlette.requests import Request
 
 from app import lag_app
 from app.core import domene
+from app.core.domene import Menytall
 from app.core.render import miljo, render, render_fragment, sidetittel
 from app.core.sesjon import Innlogget
 
@@ -266,19 +267,56 @@ def test_underside_gir_aria_current_true(app) -> None:
     assert 'href="/profil" aria-current="page"' in html
 
 
+def test_meldinger_er_fjerde_menyvalg_og_uten_tall_pa_feilsider(app) -> None:
+    """FR-29, NFR-11, UX-DR3 (story 7.1): Oppdrag · Mine oppdrag · Meldinger · Profil i begge menyene, med
+    snakkeboble i bunnmenyen. «Meldinger» har `aria-current="page"` på lista og `"true"` på en samtale
+    (underside), og ingen tall eller skjult tekst med `med_menytall=False`."""
+    from app.core.render import MENYVALG
+
+    assert MENYVALG == (None, "oppdrag", "mine_oppdrag", "meldinger", "profil")
+    request = Request({"type": "http", "method": "GET", "path": "/x", "headers": [], "app": app,
+                       "query_string": b"", "state": {"innlogget": INNLOGGET, "csrf": "n"}})
+    html = render(request, "core/feil.html", tittel="T", aktiv_meny="meldinger", med_menytall=False,
+                  overskrift="O").body.decode()
+    for variant in ("topp", "bunn"):
+        nav = re.search(rf'<nav class="meny meny--{variant}" aria-label="Hovedmeny">(.*?)</nav>', html, re.S)
+        assert re.findall(r'href="([^"]+)"', nav.group(1)) == ["/", "/mine-oppdrag", "/meldinger", "/profil"]
+        meldinger = re.search(r'<a class="meny__valg" href="/meldinger"[^>]*>(.*?)</a>', nav.group(1), re.S)
+        assert "<span>Meldinger</span>" in meldinger.group(1)
+        assert "menytall" not in meldinger.group(1) and "skjult-tekst" not in meldinger.group(1)
+        assert ("meny__ikon" in meldinger.group(1)) is (variant == "bunn")
+    assert html.count('href="/meldinger" aria-current="page"') == 2
+    html = render(request, "core/feil.html", tittel="T", aktiv_meny="meldinger", underside=True,
+                  med_menytall=False, overskrift="O").body.decode()
+    assert html.count('href="/meldinger" aria-current="true"') == 2
+
+
+def test_stilarket_har_fire_valg_i_bunnmenyen_og_meldingene() -> None:
+    """DESIGN.md § bottom-nav, § samtale-rad og § melding (story 7.1): fire like brede kolonner,
+    miniatyren 72 × 72 px med `object-fit: cover`, egne meldinger med stripe til venstre, og linjeskift
+    beholdt med `pre-line`."""
+    css = (Path(__file__).resolve().parents[2] / "app/core/static/css/app.css").read_text(encoding="utf-8")
+    assert "grid-template-columns: repeat(4, minmax(0, 1fr));" in css
+    assert "repeat(3, minmax(0, 1fr))" not in css.split(".meny--bunn .meny__liste", 1)[1].split("}", 1)[0]
+    for regel in ("width: 4.5rem;", "height: 4.5rem;", "object-fit: cover;",
+                  "border-left: 4px solid var(--color-primary);", "white-space: pre-line;"):
+        assert regel in css, regel
+
+
 # ---------- menykroken (NFR-11, AD-3, spinen § Rendring) ----------
 
 
 class Kroken:
-    """Spion for menykroken: gir `antall` og noterer hvert kall."""
+    """Spion for menykroken: gir `Menytall(antall, uleste)` og noterer hvert kall."""
 
-    def __init__(self, antall: int) -> None:
+    def __init__(self, antall: int, uleste: int = 0) -> None:
         self.antall = antall
+        self.uleste = uleste
         self.kall: list[tuple[object, int]] = []
 
-    def __call__(self, db, bruker_id: int) -> int:
+    def __call__(self, db, bruker_id: int) -> Menytall:
         self.kall.append((db, bruker_id))
-        return self.antall
+        return Menytall(mine_oppdrag=self.antall, meldinger=self.uleste)
 
 
 @pytest.fixture
@@ -302,6 +340,38 @@ def test_kroken_gir_tallet_i_begge_menyene(spion_app) -> None:
     assert html.count('<span class="menytall" aria-hidden="true">2</span>') == 2
     assert html.count('<span class="skjult-tekst">, 2 trenger handling</span>') == 2
     assert [bruker_id for _, bruker_id in kroken.kall] == [1]  # én telling per side
+    assert "uleste" not in html  # ingen uleste: intet tall ved «Meldinger»
+
+
+def _menyvalg(html: str, variant: str, href: str) -> str:
+    nav = re.search(rf'<nav class="meny meny--{variant}" aria-label="Hovedmeny">(.*?)</nav>', html, re.S)
+    return re.search(rf'<a class="meny__valg" href="{href}"[^>]*>(.*?)</a>', nav.group(1), re.S).group(1)
+
+
+def test_kroken_gir_uleste_ved_meldinger_i_begge_menyene(sesjonsfabrikk) -> None:
+    """FR-29, NFR-11, UX-DR3 (story 7.2): tallet for uleste (aria-hidden) og «, 2 uleste» ved
+    «Meldinger» i topp- og bunnmenyen, og tallet ved «Mine oppdrag» uendret ved siden av."""
+    kroken = Kroken(3, uleste=2)
+    app = lag_app(menykrok=kroken)
+    app.state.sesjonsfabrikk = sesjonsfabrikk
+    html = _side(app, {"innlogget": INNLOGGET, "csrf": "n"})
+    for variant in ("topp", "bunn"):
+        meldinger = _menyvalg(html, variant, "/meldinger")
+        assert '<span class="menytall" aria-hidden="true">2</span>' in meldinger
+        assert '<span class="skjult-tekst">, 2 uleste</span>' in meldinger
+        assert "trenger handling" not in meldinger
+        mine = _menyvalg(html, variant, "/mine-oppdrag")
+        assert '<span class="menytall" aria-hidden="true">3</span>' in mine and "uleste" not in mine
+    assert len(kroken.kall) == 1
+
+
+def test_bare_uleste_gir_tall_bare_ved_meldinger(sesjonsfabrikk) -> None:
+    """Story 7.2: 0 trenger handling og 1 ulest gir tallet bare ved «Meldinger»."""
+    app = lag_app(menykrok=Kroken(0, uleste=1))
+    app.state.sesjonsfabrikk = sesjonsfabrikk
+    html = _side(app, {"innlogget": INNLOGGET, "csrf": "n"})
+    assert html.count('class="menytall"') == 2 and html.count(", 1 ulest<") == 2
+    assert "menytall" not in _menyvalg(html, "topp", "/mine-oppdrag")
 
 
 def test_kroken_bruker_foresporselens_sesjon(spion_app) -> None:
@@ -327,7 +397,7 @@ def test_kroken_kalles_ikke_uten_innlogging_feilside_eller_fragment(spion_app) -
     html = _side(app, {"csrf": "n"})
     assert "menytall" not in html
     html = _side(app, {"innlogget": INNLOGGET, "csrf": "n"}, med_menytall=False)
-    assert "menytall" not in html and "trenger handling" not in html
+    assert "menytall" not in html and "trenger handling" not in html and "uleste" not in html
     request = Request({"type": "http", "method": "GET", "path": "/x", "headers": [], "app": app,
                        "query_string": b"", "state": {"innlogget": INNLOGGET, "csrf": "n"}})
     render_fragment(request, "core/logg_inn_igjen_fragment.html", innlogging_url="/logg-inn")
@@ -335,10 +405,10 @@ def test_kroken_kalles_ikke_uten_innlogging_feilside_eller_fragment(spion_app) -
 
 
 def test_tallet_0_gir_verken_tall_eller_skjult_tekst(sesjonsfabrikk) -> None:
-    app = lag_app(menykrok=lambda db, bruker_id: 0)
+    app = lag_app(menykrok=lambda db, bruker_id: Menytall(mine_oppdrag=0, meldinger=0))
     app.state.sesjonsfabrikk = sesjonsfabrikk
     html = _side(app, {"innlogget": INNLOGGET, "csrf": "n"})
-    assert "menytall" not in html and "trenger handling" not in html
+    assert "menytall" not in html and "trenger handling" not in html and "uleste" not in html
 
 
 def test_handlingsmerke_har_skjult_tekst_og_pilikon() -> None:
@@ -352,6 +422,16 @@ def test_handlingsmerke_har_skjult_tekst_og_pilikon() -> None:
     ) in html
     assert '<span class="handlingsmerke">' in html
     assert 'aria-hidden="true" focusable="false"' in html
+
+
+def test_handlingsmerke_med_annen_skjult_tekst_foran() -> None:
+    """UX-DR34, UX-DR35 (story 7.2): «Ulest: » foran «2 nye meldinger», og ingen skjult tekst foran «Ny»."""
+    html = miljo.from_string(
+        '{% import "core/makroer.html" as m %}{{ m.handlingsmerke("2 nye meldinger", skjult_foran="Ulest: ") }}'
+    ).render()
+    assert '<span><span class="skjult-tekst">Ulest: </span>2 nye meldinger<span class="skjult-tekst">.</span></span>' in html
+    html = miljo.from_string('{% import "core/makroer.html" as m %}{{ m.handlingsmerke("Ny", skjult_foran="") }}').render()
+    assert '<span>Ny<span class="skjult-tekst">.</span></span>' in html and "Må gjøres" not in html
 
 
 def test_feiloppsummeringen_lenker_gruppefeil_til_forste_felt() -> None:

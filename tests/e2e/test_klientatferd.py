@@ -157,7 +157,7 @@ def test_riktig_meny_ved_bredden(
 ) -> None:
     """NFR-11, UX-DR3: bare bunnmenyen under 768 px, bare topplinjemenyen fra 768 px.
 
-    Skjermlesere finner én «Hovedmeny», med de tre valgene.
+    Skjermlesere finner én «Hovedmeny», med de fire valgene (Meldinger fra story 7.1, FR-29).
     """
     page.set_viewport_size({"width": bredde, "height": 800})
     logg_inn_som_kari(page)
@@ -166,8 +166,8 @@ def test_riktig_meny_ved_bredden(
     hovedmeny = page.get_by_role("navigation", name="Hovedmeny")
     expect(hovedmeny).to_have_count(1)
     # Fra story 2.4 har «Mine oppdrag» tallet og den skjulte teksten («, 1 trenger handling»).
-    expect(hovedmeny.get_by_role("link")).to_contain_text(["Oppdrag", "Mine oppdrag", "Profil"])
-    expect(hovedmeny.get_by_role("link")).to_have_count(3)
+    expect(hovedmeny.get_by_role("link")).to_contain_text(["Oppdrag", "Mine oppdrag", "Meldinger", "Profil"])
+    expect(hovedmeny.get_by_role("link")).to_have_count(4)
 
 
 def test_telleren_teller_tegn_og_varsler_ved_grensen(
@@ -822,7 +822,7 @@ def test_tallet_i_menyen_syns_og_leses_opp(page: Page, bredde: int, meny: str) -
     """
     page.set_viewport_size({"width": bredde, "height": 800})
     _logg_inn(page, KARI)
-    tall = page.locator(f"{meny} .menytall")
+    tall = page.locator(f"{meny} a[href='/mine-oppdrag'] .menytall")  # Kari har også uleste (story 7.2)
     expect(tall).to_be_visible()
     expect(tall).to_have_text("3")
     hovedmeny = page.get_by_role("navigation", name="Hovedmeny")
@@ -1016,7 +1016,7 @@ def test_nytt_tidspunkt_gir_oppdraget_tilbake(page: Page) -> None:
     expect(page.locator("#kvittering")).to_contain_text("Endringene er lagret.")
     expect(page.locator("#kvittering")).to_be_focused()
     expect(page.locator(".handlingsmerke")).to_contain_text(["Velg hjelper"])
-    expect(page.locator(".menytall:visible")).to_have_text("3")
+    expect(page.locator("a[href='/mine-oppdrag'] .menytall:visible")).to_have_text("3")
     page.get_by_role("link", name="Tilbake").click()
     expect(page.get_by_role("heading", level=1)).to_have_text("Mine oppdrag")
     expect(page.locator(".handlingslinje")).to_have_text("3 oppdrag trenger at du gjør noe.")

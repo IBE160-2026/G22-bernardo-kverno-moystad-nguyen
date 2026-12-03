@@ -61,8 +61,18 @@
    «Dere får se hverandres telefonnummer.», «Gjelder «…».», «Ja, velg {navn}» og «Ikke ennå».
    Dialogens eneste skjulte felt er `hjelper` (AD-7). Navnet er fullt navn. Etter tidspunktet
    står ingen «Velg», men «Velg et nytt tidspunkt for å kunne velge hjelper.» én gang under
-   overskriften. #}
+   overskriften.
+   Lenkene til samtalen (story 7.1, FR-28, EXPERIENCE.md § Oppdragsdetaljer etter rolle og status):
+   «Skriv til {navn}», eller «Se samtalen med {navn}» når det ikke kan skrives (`Samtalelenke` fra
+   `meldinger.samtalelenker`). Oppdragsgiveren får lenken ved hver interessert, ved siden av «Se profil»
+   og med `aria-describedby` til navnet, og ved telefonboksen (`samtaler`). Den interesserte og valgt
+   hjelper får lenken (`egen_samtale`) under telefonboksen, under teksten om interessen, eller nederst
+   (`samtale_plass`). Lenkene er sekundære (`tekstknapp`), står aldri inne i en annen lenke og bruker
+   fullt navn. #}
 {% block innhold %}
+{% macro samtalelenke(lenke, navn, beskrevet_av=None) %}
+<a class="tekstknapp" href="{{ url_for('oppdrag.samtale', samtale_id=lenke.samtale_id) }}"{% if beskrevet_av %} aria-describedby="{{ beskrevet_av }}"{% endif %}>{% if lenke.kan_skrive %}Skriv til {{ navn }}{% else %}Se samtalen med {{ navn }}{% endif %}</a>
+{% endmacro %}
 {% macro utfort_knapp() %}
 <a class="knapp knapp--primar" href="{{ url_for('oppdrag.utfort', id=oppdrag.id) }}" data-dialog="utfort-dialog">Marker som utført</a>
 {% endmacro %}
@@ -130,6 +140,9 @@
   {% endif %}
   {% if telefon and oppdrag.er_eier %}
   {{ m.telefonboks(telefon) }}
+  {% if samtaler.get(oppdrag.valgt_hjelper_id) %}
+  <p class="samtalelenke">{{ samtalelenke(samtaler.get(oppdrag.valgt_hjelper_id), telefon.navn) }}</p>
+  {% endif %}
   {% endif %}
   {% if interesserte is not none %}
   {% if interesserte %}
@@ -163,6 +176,9 @@
         {% if not interessert.bruker.slettet %}
         <div class="listerad__handlinger">
           {{ m.brukerkort(interessert.bruker, none, beskrevet_av=navn_id) }}
+          {% if samtaler.get(interessert.bruker.id) %}
+          {{ samtalelenke(samtaler.get(interessert.bruker.id), interessert.bruker.visningsnavn, navn_id) }}
+          {% endif %}
           {% if kan_velge %}
           <a class="knapp knapp--sekundar" href="{{ url_for('oppdrag.velg', id=oppdrag.id) }}?hjelper={{ interessert.bruker.id }}" data-dialog="velg-dialog-{{ interessert.bruker.id }}">Velg {{ interessert.bruker.visningsnavn }}</a>
           {% endif %}
@@ -194,6 +210,9 @@
   {% endif %}
   {% if telefon and not oppdrag.er_eier %}
   {{ m.telefonboks(telefon) }}
+  {% if samtale_plass == "telefon" %}
+  <p class="samtalelenke">{{ samtalelenke(egen_samtale, oppdragsgiver.visningsnavn) }}</p>
+  {% endif %}
   {% endif %}
   {% if tilbakemelding %}
   <section class="tilbakemelding" aria-labelledby="gitt-tilbakemelding">
@@ -281,9 +300,15 @@
       <button class="knapp knapp--primar" type="submit">Meld interesse</button>
     </div>
   </form>
+  {% if samtale_plass == "interesse" %}
+  <p class="samtalelenke">{{ samtalelenke(egen_samtale, oppdragsgiver.visningsnavn) }}</p>
+  {% endif %}
   {% elif interessevalg == "meldt" %}
   <div class="interesse">
     <p class="interesse__tekst" id="interesse" tabindex="-1"{% if fokusmal == "interesse" %} autofocus{% endif %}>Du har meldt interesse. Under Mine oppdrag ser du om {{ oppdragsgiver.visningsnavn }} har valgt deg.</p>
+    {% if samtale_plass == "interesse" %}
+    <p class="samtalelenke">{{ samtalelenke(egen_samtale, oppdragsgiver.visningsnavn) }}</p>
+    {% endif %}
     {% if interessen_endret %}
     <p class="interesse__merke">{{ m.handlingsmerke(endret_merke) }}</p>
     {% endif %}
@@ -295,11 +320,20 @@
   {% elif interessevalg == "passert" %}
   <div class="interesse">
     <p class="interesse__tekst">Tidspunktet er passert.</p>
+    {% if samtale_plass == "interesse" %}
+    <p class="samtalelenke">{{ samtalelenke(egen_samtale, oppdragsgiver.visningsnavn) }}</p>
+    {% endif %}
   </div>
   {% elif interessevalg == "fjernet" %}
   <div class="interesse">
     <p class="interesse__tekst">Du er ikke lenger valgt til dette oppdraget</p>
+    {% if samtale_plass == "interesse" %}
+    <p class="samtalelenke">{{ samtalelenke(egen_samtale, oppdragsgiver.visningsnavn) }}</p>
+    {% endif %}
   </div>
+  {% endif %}
+  {% if samtale_plass == "slutt" %}
+  <p class="samtalelenke samtalelenke--slutt">{{ samtalelenke(egen_samtale, oppdragsgiver.visningsnavn) }}</p>
   {% endif %}
 </div>
 {% endblock %}

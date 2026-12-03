@@ -1,5 +1,5 @@
-"""Tabellene `oppdrag`, `oppdragsbilde`, `interesse`, `tidligere_hjelper` og `tilbakemelding`, eid av oppdrag
-(AD-1, AD-2, AD-13, AD-18, AR-12, NFR-9).
+"""Tabellene `oppdrag`, `oppdragsbilde`, `interesse`, `tidligere_hjelper`, `tilbakemelding`, `samtale` og
+`melding`, eid av oppdrag (AD-1, AD-2, AD-13, AD-18, AD-19, AR-12, NFR-9).
 
 - Kategori og status lagres som koder fra `core/domene.py`. CHECK-constraints
   avviser andre verdier i begge databasene (AD-10).
@@ -30,6 +30,15 @@
   `mottaker_id` og `giver_id` gir profilen (4.3) og slettingen av konto (4.5). Radene kan ikke
   endres eller slettes av brukerne. Ingen `ON DELETE CASCADE`: radene slettes eksplisitt før
   oppdraget (AD-2).
+- `samtale` (story 7.1, FR-28, AD-19): én samtale per oppdrag og hjelper, sikret med unik-constrainten
+  `uq_samtale_oppdrag_id_hjelper_id`. Oppdragsgiveren er den andre parten og står på oppdraget.
+  `giver_lest_til` og `hjelper_lest_til` er id-en til siste leste melding (NULL: ingenting er lest). De
+  er ingen fremmednøkler, så `samtale` og `melding` ikke peker på hverandre, og 7.1 leser og skriver dem
+  ikke (story 7.2). Indeksen på `hjelper_id` gir «Meldinger» og slettingen av konto (FR-4).
+- `melding` (story 7.1, FR-28, AD-19): `tekst` er 1–1000 tegn etter trim og NFC (AD-10). `skjema_id`
+  er unik og stopper dobbel innsending (AD-2, NFR-5). Den er NULL for meldinger fra «Meld interesse» og
+  fra migreringen. Indeksen på `samtale_id` gir meldingene i en samtale. Ingen `ON DELETE CASCADE`:
+  meldingene slettes eksplisitt før samtalen, og samtalene før oppdraget (AD-2).
 """
 
 from __future__ import annotations
@@ -68,6 +77,9 @@ SJEKK_BELOP = f"belop IS NULL OR (belop >= {BELOP_MIN} AND belop <= {BELOP_MAKS}
 ARSAKER: tuple[str, ...] = ("fjernet", "trakk_seg", "slettet")
 SJEKK_ARSAK = "arsak IN (" + ", ".join(f"'{arsak}'" for arsak in ARSAKER) + ")"
 SJEKK_VURDERING = f"vurdering >= {VURDERING_MIN} AND vurdering <= {VURDERING_MAKS}"
+
+# Lengste melding i en samtale (FR-28, AD-19), i tegn etter `domene.normaliser_tekst`.
+MELDINGSTEKST_MAKS = 1000
 
 
 class Oppdrag(Base):
@@ -148,3 +160,30 @@ class Tilbakemelding(Base):
     vurdering: Mapped[int] = mapped_column(Integer, nullable=False)
     kommentar: Mapped[str | None] = mapped_column(String(MELDING_MAKS))
     opprettet: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+
+
+class Samtale(Base):
+    __tablename__ = "samtale"
+    __table_args__ = (
+        # Navnet settes her, fordi navnekonvensjonen for `uq` bare tar med første kolonne.
+        UniqueConstraint("oppdrag_id", "hjelper_id", name="uq_samtale_oppdrag_id_hjelper_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    oppdrag_id: Mapped[int] = mapped_column(ForeignKey("oppdrag.id"), nullable=False)
+    hjelper_id: Mapped[int] = mapped_column(ForeignKey("bruker.id"), nullable=False, index=True)
+    opprettet: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+    # Lest-status (story 7.2). 7.1 leser og skriver dem ikke.
+    giver_lest_til: Mapped[int | None] = mapped_column(Integer)
+    hjelper_lest_til: Mapped[int | None] = mapped_column(Integer)
+
+
+class Melding(Base):
+    __tablename__ = "melding"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    samtale_id: Mapped[int] = mapped_column(ForeignKey("samtale.id"), nullable=False, index=True)
+    avsender_id: Mapped[int] = mapped_column(ForeignKey("bruker.id"), nullable=False)
+    tekst: Mapped[str] = mapped_column(String(MELDINGSTEKST_MAKS), nullable=False)
+    opprettet: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+    skjema_id: Mapped[str | None] = mapped_column(String(64), unique=True)
