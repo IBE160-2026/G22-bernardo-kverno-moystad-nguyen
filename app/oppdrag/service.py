@@ -84,8 +84,9 @@
 - Gruppene (FR-18, story 3.5): `gruppe_lagt_ut` og `gruppe_hjelper` gir «Trenger handling»,
   «Pågår» eller «Ferdige» (radenes `gruppe`), `sorter_i_grupper` gir `Gruppe`-ene i den
   rekkefølgen uten tomme grupper, og `standardfane` velger fanen uten `?fane=`.
-  `antall_trenger_handling` er menykroken, som teller radene med minst ett merke i begge
-  fanene (FR-8, FR-18, NFR-11, AR-13, AD-3). Ingenting av dette lagres.
+  `antall_trenger_handling` teller radene med minst ett merke i begge fanene (FR-8, FR-18,
+  NFR-11, AR-13, AD-3). Ingenting av dette lagres. Menykroken `menytall` gir det tallet og
+  antall uleste meldinger (`meldinger.antall_uleste`) som `Menytall` (FR-29, AD-19, story 7.2).
 - `ledige_oppdrag`: kortene i oversikten (FR-10, FR-11), med `bildeversjon` når
   oppdraget har bilde, uten å lese binærkolonnene. `erfaring`: fullførte
   oppdrag som hjelper, til oppdragsgiverblokken, interessertlista og profilen
@@ -2278,6 +2279,18 @@ def antall_trenger_handling(db: Session, bruker_id: int) -> int:
     """
     lagt_ut = sum(1 for rad in lagt_ut_av(db, bruker_id) if rad.merker)
     return lagt_ut + sum(1 for rad in hjelper_med(db, bruker_id) if rad.merker)
+
+
+def menytall(db: Session, bruker_id: int) -> domene.Menytall:
+    """Menykroken `(db, bruker_id) -> Menytall` (NFR-11, FR-29, AD-3, AD-19, story 7.2).
+
+    `mine_oppdrag` er `antall_trenger_handling`, uendret, og `meldinger` er
+    `meldinger.antall_uleste`, med én spørring.
+    """
+    return domene.Menytall(
+        mine_oppdrag=antall_trenger_handling(db, bruker_id),
+        meldinger=meldinger.antall_uleste(db, bruker_id),
+    )
 
 
 # ---------- oversikten (FR-10, FR-11) ----------

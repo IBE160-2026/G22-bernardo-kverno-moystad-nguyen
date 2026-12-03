@@ -11,7 +11,8 @@
    Skrivefeltet: «Ny melding til {navn}», hjelpeteksten, telleren (`data-maks`, skjema.js), «Send»
    (primær), «Se etter nye meldinger» (laster siden på nytt, ingen polling) og et skjult engangsfelt
    `skjema_id` mot dobbel innsending (AD-2). Når det ikke kan skrives, står grunnen i stedet for feltet.
-   Uleste og «Ny» kommer i story 7.2. #}
+   Motpartens meldinger som var uleste da samtalen ble åpnet (`melding.er_ny`, bare ved GET), får «Ny»
+   som `action-tag` etter avsender og tidspunkt (story 7.2, FR-29, UX-DR35). #}
 {% block innhold %}
 <div class="lesebredde">
   <h1>{{ samtale.tittel }}</h1>
@@ -33,7 +34,7 @@
     {% for melding in meldingsliste %}
     <li class="samtale-melding{% if melding.er_egen %} samtale-melding--egen{% endif %}" id="melding-{{ melding.id }}"
       {%- if melding.id == fokus_id %} tabindex="-1"{% if fokusmal == "ny" %} autofocus{% endif %}{% endif %}>
-      <p class="samtale-melding__meta"><span class="samtale-melding__avsender">{{ melding.avsender }}</span> <span class="samtale-melding__tid">{{ melding.opprettet|tidspunkt }}</span></p>
+      <p class="samtale-melding__meta"><span class="samtale-melding__avsender">{{ melding.avsender }}</span> <span class="samtale-melding__tid">{{ melding.opprettet|tidspunkt }}</span>{% if melding.er_ny %} {{ m.handlingsmerke("Ny", skjult_foran="") }}{% endif %}</p>
       <p class="samtale-melding__tekst">{{ melding.tekst }}</p>
     </li>
     {% endfor %}

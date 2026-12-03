@@ -61,6 +61,10 @@ samtalen med feil ved tom melding, samtalen der det ikke kan skrives (Sofie på 
 og detaljene med «Skriv til …» ved hver interessert (FR-28, FR-29, UX-DR34, UX-DR35). Menyen har nå fire
 valg på alle sider.
 
+Story 7.2 la til «Meldinger» med uleste (Kari: linja «Du har 2 uleste meldinger.» og «2 nye meldinger»),
+«Ny» på de uleste i samtalen, og menyen med tall ved både «Mine oppdrag» og «Meldinger», også i bunnmenyen
+ved 320 px (FR-29, NFR-11). Tallet ved «Mine oppdrag» finnes med `MINE_OPPDRAG_TALL`.
+
 Ingen regler slås av, og ingen side utelates. Senere stories legger sine nye
 sider og tilstander inn i `SIDER` (Definition of Done).
 """
@@ -167,6 +171,10 @@ def oppdrag_detaljer_andre(page: Page, h: dict) -> None:
     expect(page.get_by_role("heading", level=2, name="Lagt ut av Nora Berg")).to_be_visible()
 
 
+# Tallet ved «Mine oppdrag». Kari og Ola har også tallet for uleste ved «Meldinger» (story 7.2).
+MINE_OPPDRAG_TALL = "a[href='/mine-oppdrag'] .menytall"
+
+
 def mine_oppdrag(page: Page, h: dict) -> None:
     """Kari med seks lenkerader i tre grupper (story 3.5): «Trenger handling» med «Tidspunktet er
     passert» og to «Velg hjelper», «Pågår» og «Ferdige», tallet 3 i menyen, og antallet interesserte
@@ -178,7 +186,7 @@ def mine_oppdrag(page: Page, h: dict) -> None:
     expect(page.locator(".listerad")).to_have_count(6)
     expect(page.locator(".listerad__fakta--interesse")).to_have_count(4)
     expect(page.locator(".handlingsmerke")).to_contain_text(["Tidspunktet er passert", "Velg hjelper", "Velg hjelper"])
-    expect(page.locator(".menytall:visible")).to_have_text("3")
+    expect(page.locator(f"{MINE_OPPDRAG_TALL}:visible")).to_have_text("3")
 
 
 def min_profil(page: Page, h: dict) -> None:
@@ -544,7 +552,7 @@ def mine_oppdrag_hjelper(page: Page, h: dict) -> None:
     expect(page.locator(".listerad")).to_have_count(3)
     expect(page.locator(".situasjon")).to_have_count(2)
     expect(page.locator(".handlingsmerke")).to_have_count(1)
-    expect(page.locator(".menytall:visible")).to_have_text("1")
+    expect(page.locator(f"{MINE_OPPDRAG_TALL}:visible")).to_have_text("1")
 
 
 def mine_oppdrag_trakk_seg(page: Page, h: dict) -> None:
@@ -555,7 +563,7 @@ def mine_oppdrag_trakk_seg(page: Page, h: dict) -> None:
     expect(page.get_by_role("heading", level=2)).to_have_text(["Trenger handling", "Pågår"])
     rad = page.locator(".listerad").filter(has_text=TRAPPA)
     expect(rad.locator(".handlingsmerke")).to_contain_text("Hjelperen trakk seg")
-    expect(page.locator(".menytall:visible")).to_have_text("1")
+    expect(page.locator(f"{MINE_OPPDRAG_TALL}:visible")).to_have_text("1")
 
 
 def oppdrag_detaljer_trakk_seg(page: Page, h: dict) -> None:
@@ -910,7 +918,7 @@ def slett_konto_feil(page: Page, h: dict) -> None:
     expect(page.locator("#passord")).to_have_value("")
 
 
-# ---------- meldinger (story 7.1, FR-28, FR-29, UX-DR34, UX-DR35) ----------
+# ---------- meldinger (story 7.1 og 7.2, FR-28, FR-29, NFR-11, UX-DR34, UX-DR35) ----------
 
 
 def meldinger_med_samtaler(page: Page, h: dict) -> None:
@@ -920,6 +928,28 @@ def meldinger_med_samtaler(page: Page, h: dict) -> None:
     page.get_by_role("link", name="Meldinger").first.click()
     expect(page.get_by_role("heading", level=1)).to_have_text("Meldinger")
     expect(page.locator(".samtale-rad__bilde").first).to_be_visible()
+
+
+def meldinger_med_uleste(page: Page, h: dict) -> None:
+    """FR-29, UX-DR34 (story 7.2): Kari har 2 uleste fra Nora etter seed. Linja «Du har 2 uleste meldinger.»
+    står under h1, og samtalen med Nora står først med «2 nye meldinger»."""
+    meldinger_med_samtaler(page, h)
+    expect(page.locator(".handlingslinje")).to_have_text("Du har 2 uleste meldinger.")
+    forste = page.locator(".samtale-rad").first
+    expect(forste).to_contain_text(MAKE)
+    expect(forste.locator(".handlingsmerke")).to_have_text("Ulest: 2 nye meldinger.")
+    expect(page.locator(".samtale-rad .handlingsmerke")).to_have_count(1)
+
+
+def meny_med_to_tall(page: Page, h: dict) -> None:
+    """NFR-11, FR-29 (story 7.2): Kari har tall ved både «Mine oppdrag» (3) og «Meldinger» (2). Den synlige
+    menyen (bunnmenyen under 768 px, ellers topplinjen) viser begge, og «Meldinger» heter «Meldinger, 2
+    uleste»."""
+    h["logg_inn_som_kari"](page)
+    page.goto("/")
+    expect(page.locator(".menytall:visible")).to_have_text(["3", "2"])
+    lenke = page.locator(".meny__valg[href='/meldinger']:visible")
+    expect(lenke).to_have_accessible_name(re.compile(r"^Meldinger\s?, 2 uleste$"))
 
 
 def meldinger_tom(page: Page, h: dict) -> None:
@@ -936,9 +966,12 @@ def _samtale_kari_nora(page: Page, h: dict) -> None:
 
 
 def samtale_kan_skrive(page: Page, h: dict) -> None:
-    """FR-28, UX-DR35: Kari og Nora på «Måke snø i innkjørselen», med meldingene og skrivefeltet."""
+    """FR-28, UX-DR35: Kari og Nora på «Måke snø i innkjørselen», med meldingene og skrivefeltet. De to
+    uleste fra Nora har «Ny» (story 7.2, FR-29), og tallet ved «Meldinger» er borte."""
     _samtale_kari_nora(page, h)
     expect(page.get_by_label("Ny melding til Nora Berg")).to_be_visible()
+    expect(page.locator(".samtale-melding .handlingsmerke")).to_have_text(["Ny.", "Ny."])
+    expect(page.locator(".meny__valg[href='/meldinger'] .menytall")).to_have_count(0)
 
 
 def samtale_sendt(page: Page, h: dict) -> None:
@@ -1097,6 +1130,9 @@ SIDER: dict[str, Callable[[Page, dict], None]] = {
     # Story 7.1
     "meldinger": meldinger_med_samtaler,
     "meldinger-tom": meldinger_tom,
+    # Story 7.2
+    "meldinger-uleste": meldinger_med_uleste,
+    "meny-to-tall": meny_med_to_tall,
     "samtale": samtale_kan_skrive,
     "samtale-sendt": samtale_sendt,
     "samtale-feil": samtale_feil,

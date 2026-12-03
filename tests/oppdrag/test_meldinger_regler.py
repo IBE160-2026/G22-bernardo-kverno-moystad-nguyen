@@ -1,9 +1,11 @@
-"""Reglene for samtaler og meldinger direkte mot `app/oppdrag/meldinger.py` (story 7.1).
+"""Reglene for samtaler og meldinger direkte mot `app/oppdrag/meldinger.py` (story 7.1 og 7.2).
 
 FR-4, FR-9, FR-12, FR-13, FR-28, FR-29, NFR-5, AD-2, AD-10, AD-19. Samtalen lages ved første «Meld
 interesse» og gjenbrukes, `samtale_for` gir den bare til partene, `kan_skrive` følger rekkefølgen i
 beslutningen i spec 7.1, `send_melding` sjekker tilgang og `kan_skrive` før feltreglene og avviser
 dobbel innsending, og `samtaler_for` sorterer, kutter og viser miniatyren bare med innsyn (FR-9).
+Story 7.2: `antall_uleste`, `marker_lest`, «Ny» i `meldinger_i`, uleste først i `samtaler_for` og
+menykroken `service.menytall`.
 """
 
 from __future__ import annotations
@@ -13,10 +15,11 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import event, func, select, update
 from sqlalchemy.orm import Session
 
 from app.core import klokke
+from app.core.domene import Menytall
 from app.core.feil import Duplikat, FinnesIkke, Konflikt, RegelBrudd
 from app.oppdrag import meldinger
 from app.oppdrag.meldinger import (
@@ -27,11 +30,14 @@ from app.oppdrag.meldinger import (
     KONFLIKT,
     SKRIV_EN_MELDING,
     TRUKKET,
+    antall_uleste,
     finn_eller_lag_samtale,
     grunntekst,
     kan_skrive,
     kort_tekst,
+    marker_lest,
     melding_for_lang,
+    meldinger_i,
     samtale_for,
     samtale_id_for,
     samtalelenker,
@@ -40,7 +46,7 @@ from app.oppdrag.meldinger import (
     slett_samtaler_for,
 )
 from app.oppdrag.models import Melding, Oppdrag, Samtale, TidligereHjelper
-from app.oppdrag.service import meld_interesse, trekk_interesse
+from app.oppdrag.service import antall_trenger_handling, meld_interesse, menytall, trekk_interesse
 
 ROT = Path(__file__).resolve().parents[2]
 
@@ -385,6 +391,215 @@ def test_slett_samtaler_for_tar_alle_der_brukeren_er_part(
     db.expire_all()
     assert list(db.scalars(select(Samtale.id))) == [andre.id]
     assert list(db.scalars(select(Melding.tekst))) == ["Står"]
+
+
+# ---------- uleste (story 7.2, FR-29, AD-19) ----------
+
+
+def lest(db: Session, samtale_id: int) -> tuple[int | None, int | None]:
+    """(giver_lest_til, hjelper_lest_til)."""
+    db.expire_all()
+    return tuple(db.execute(
+        select(Samtale.giver_lest_til, Samtale.hjelper_lest_til).where(Samtale.id == samtale_id)).one())
+
+
+def sett_lest(db: Session, samtale_id: int, **verdier) -> None:
+    with db.begin_nested():
+        db.execute(update(Samtale).where(Samtale.id == samtale_id).values(**verdier))
+
+
+def test_to_uleste_og_egne_meldinger_teller_ikke(db, kari, amir, lag_oppdrag, lag_samtale, lag_melding) -> None:
+    """FR-29, AD-19, matrisen «To uleste»: 2 fra Amir som Kari ikke har sett, gir 2 for Kari. Kari sin egen
+    melding (uten lest-status) teller ikke for henne, bare for Amir."""
+    samtale = lag_samtale(lag_oppdrag(oppdragsgiver=kari), hjelper=amir)
+    lag_melding(samtale, amir, "En")
+    lag_melding(samtale, amir, "To")
+    lag_melding(samtale, kari, "Egen")
+    assert (antall_uleste(db, kari.id), antall_uleste(db, amir.id)) == (2, 1)
+
+
+def test_send_endrer_ikke_lest_status(db, kari, amir, apen_samtale) -> None:
+    """FR-29, AD-19, matrisen «Egen melding»: det Kari sender, teller ikke for Kari og gir 1 ulest for Amir.
+    Bare GET av samtalen endrer lest-status, så begge kolonnene er urørt etter «Send»."""
+    with db.begin_nested():
+        send_melding(db, apen_samtale.id, avsender_id=kari.id, tekst="Hei", skjema_id=skjema())
+    assert lest(db, apen_samtale.id) == (None, None)
+    assert (antall_uleste(db, kari.id), antall_uleste(db, amir.id)) == (0, 1)
+    with db.begin_nested():
+        send_melding(db, apen_samtale.id, avsender_id=amir.id, tekst="Hei selv", skjema_id=skjema())
+    assert lest(db, apen_samtale.id) == (None, None)
+    assert (antall_uleste(db, kari.id), antall_uleste(db, amir.id)) == (1, 1)
+
+
+def test_melding_fra_motparten_for_eget_send_forblir_ulest(db, kari, amir, apen_samtale) -> None:
+    """FR-29, AD-19: Kari åpner samtalen, Amir skriver mens siden er åpen, og Kari sender. Amirs melding er
+    fortsatt ulest for Kari og får «Ny» ved neste GET (`marker_lest` gir den gamle verdien)."""
+    with db.begin_nested():
+        assert marker_lest(db, apen_samtale.id, kari.id) == 0
+    with db.begin_nested():
+        amirs = send_melding(db, apen_samtale.id, avsender_id=amir.id, tekst="Kommer kl. 7", skjema_id=skjema())
+    with db.begin_nested():
+        send_melding(db, apen_samtale.id, avsender_id=kari.id, tekst="Fint!", skjema_id=skjema())
+    assert antall_uleste(db, kari.id) == 1
+    with db.begin_nested():
+        ny_etter = marker_lest(db, apen_samtale.id, kari.id)
+    assert ny_etter < amirs
+    info = samtale_for(db, apen_samtale.id, kari.id)
+    assert [(m.tekst, m.er_ny) for m in meldinger_i(db, info, ny_etter=ny_etter)] == [
+        ("Kommer kl. 7", True), ("Fint!", False)]
+    assert antall_uleste(db, kari.id) == 0
+
+
+def test_meldingen_ved_interessen_er_ulest_bare_for_oppdragsgiveren(db, kari, amir, lag_oppdrag) -> None:
+    """FR-12, FR-29, AD-19: meldingen ved «Meld interesse» endrer ikke lest-status. Den er egen for Amir og
+    teller derfor bare for Kari."""
+    oppdrag = lag_oppdrag(oppdragsgiver=kari)
+    with db.begin_nested():
+        meld_interesse(db, oppdrag.id, bruker_id=amir.id, melding="Kan jeg ta det?")
+    samtale_id = samtale_id_for(db, oppdrag.id, amir.id)
+    assert lest(db, samtale_id) == (None, None)
+    assert (antall_uleste(db, kari.id), antall_uleste(db, amir.id)) == (1, 0)
+
+
+def test_samme_tidspunkt_gir_riktig_tall(db, kari, amir, lag_oppdrag, lag_samtale, lag_melding) -> None:
+    """AD-19, matrisen «Samme tidspunkt»: 2 meldinger med lik `opprettet`, der den første er lest, gir 1,
+    fordi lest-status er id, ikke tidspunkt."""
+    na = klokke.na()
+    samtale = lag_samtale(lag_oppdrag(oppdragsgiver=kari), hjelper=amir)
+    forste = lag_melding(samtale, amir, "En", opprettet=na)
+    lag_melding(samtale, amir, "To", opprettet=na)
+    sett_lest(db, samtale.id, giver_lest_til=forste.id)
+    assert antall_uleste(db, kari.id) == 1
+    assert [r.uleste for r in samtaler_for(db, kari.id)] == [1]
+
+
+def test_to_brukere_og_tre_samtaler(db, kari, amir, lag_oppdrag, lag_samtale, lag_melding, lag_bruker) -> None:
+    """FR-29, AD-19, matrisen «Flere samtaler» (påkrevd i DoD): to brukere og tre samtaler med blandet
+    lest-status, i begge roller. Tallet er summen av uleste fra motparter, og bare de. En tredje bruker uten
+    samtaler har 0."""
+    # S1: Kari er oppdragsgiver, Amir hjelper. Ingen lest-status (NULL): alt fra motparten er ulest.
+    s1 = lag_samtale(lag_oppdrag(oppdragsgiver=kari, tittel="S1"), hjelper=amir)
+    lag_melding(s1, amir, "a1")
+    lag_melding(s1, amir, "a2")
+    lag_melding(s1, kari, "k1")
+    # S2: Amir er oppdragsgiver, Kari hjelper. Kari har lest b1, Amir har lest til og med b2.
+    s2 = lag_samtale(lag_oppdrag(oppdragsgiver=amir, tittel="S2"), hjelper=kari)
+    b1 = lag_melding(s2, amir, "b1")
+    b2 = lag_melding(s2, kari, "b2")
+    lag_melding(s2, amir, "b3")
+    sett_lest(db, s2.id, hjelper_lest_til=b1.id, giver_lest_til=b2.id)
+    # S3: Kari er oppdragsgiver og har lest alt. Amir har ikke lest noe.
+    s3 = lag_samtale(lag_oppdrag(oppdragsgiver=kari, tittel="S3"), hjelper=amir)
+    lag_melding(s3, kari, "c1")
+    c2 = lag_melding(s3, amir, "c2")
+    sett_lest(db, s3.id, giver_lest_til=c2.id)
+
+    assert antall_uleste(db, kari.id) == 2 + 1 + 0
+    assert antall_uleste(db, amir.id) == 1 + 0 + 1
+    assert antall_uleste(db, lag_bruker().id) == 0
+    assert {r.tittel: r.uleste for r in samtaler_for(db, kari.id)} == {"S1": 2, "S2": 1, "S3": 0}
+    assert {r.tittel: r.uleste for r in samtaler_for(db, amir.id)} == {"S1": 1, "S2": 0, "S3": 1}
+
+
+def test_antall_uleste_er_en_sporring(db, kari, amir, lag_oppdrag, lag_samtale, lag_melding) -> None:
+    """AD-19, spec 7.2: menytallet for meldinger er én spørring, uansett antall samtaler."""
+    for tittel in ("A", "B", "C"):
+        lag_melding(lag_samtale(lag_oppdrag(oppdragsgiver=kari, tittel=tittel), hjelper=amir), amir)
+    sporringer: list[str] = []
+
+    def tell(conn, cursor, statement, *args) -> None:
+        sporringer.append(statement)
+
+    motor = db.get_bind()
+    event.listen(motor, "before_cursor_execute", tell)
+    try:
+        assert antall_uleste(db, kari.id) == 3
+    finally:
+        event.remove(motor, "before_cursor_execute", tell)
+    assert len([s for s in sporringer if s.lstrip().upper().startswith("SELECT")]) == 1
+
+
+def test_menytall_gir_begge_tallene(db, kari, amir, lag_oppdrag, lag_samtale, lag_melding) -> None:
+    """NFR-11, FR-29, AD-3 (story 7.2): menykroken gir `Menytall` med «Trenger handling» uendret og
+    antall uleste."""
+    lag_melding(lag_samtale(lag_oppdrag(oppdragsgiver=kari), hjelper=amir), amir)
+    assert menytall(db, kari.id) == Menytall(mine_oppdrag=antall_trenger_handling(db, kari.id), meldinger=1)
+    assert menytall(db, amir.id).meldinger == 0
+
+
+def test_marker_lest_gir_gammel_verdi_og_synker_aldri(db, kari, amir, lag_oppdrag, lag_samtale, lag_melding) -> None:
+    """FR-29, AD-19: `marker_lest` gir den gamle verdien (NULL gir 0) og setter seerens kolonne til høyeste
+    melding-id. Andre gang gir den den nye verdien. En høyere verdi enn nyeste melding senkes aldri, og en
+    samtale uten meldinger forblir NULL."""
+    samtale = lag_samtale(lag_oppdrag(oppdragsgiver=kari), hjelper=amir)
+    with db.begin_nested():
+        assert marker_lest(db, samtale.id, kari.id) == 0
+    assert lest(db, samtale.id) == (None, None)
+    lag_melding(samtale, amir, "En")
+    to = lag_melding(samtale, amir, "To")
+    with db.begin_nested():
+        assert marker_lest(db, samtale.id, kari.id) == 0
+    assert lest(db, samtale.id) == (to.id, None)
+    with db.begin_nested():
+        assert marker_lest(db, samtale.id, kari.id) == to.id
+    assert antall_uleste(db, kari.id) == 0
+    with db.begin_nested():
+        assert marker_lest(db, samtale.id, amir.id) == 0
+    assert lest(db, samtale.id) == (to.id, to.id)
+    sett_lest(db, samtale.id, giver_lest_til=to.id + 1000)
+    with db.begin_nested():
+        assert marker_lest(db, samtale.id, kari.id) == to.id + 1000
+    assert lest(db, samtale.id) == (to.id + 1000, to.id)
+
+
+def test_marker_lest_for_tredje_bruker_gir_finnes_ikke(
+    db, kari, amir, ola, lag_oppdrag, lag_samtale, lag_melding
+) -> None:
+    """FR-28, AD-19, matrisen «Tredje bruker»: `FinnesIkke` før noe skrives, så lest-status er uendret, også
+    for en annen interessert på samme oppdrag."""
+    oppdrag = lag_oppdrag(oppdragsgiver=kari)
+    samtale = lag_samtale(oppdrag, hjelper=amir)
+    lag_samtale(oppdrag, hjelper=ola)
+    lag_melding(samtale, amir, "En")
+    with pytest.raises(FinnesIkke), db.begin_nested():
+        marker_lest(db, samtale.id, ola.id)
+    assert lest(db, samtale.id) == (None, None)
+    assert antall_uleste(db, kari.id) == 1
+
+
+def test_ny_bare_pa_motpartens_meldinger_over_gammel_verdi(
+    db, kari, amir, lag_oppdrag, lag_samtale, lag_melding
+) -> None:
+    """FR-29, UX-DR35: `meldinger_i(..., ny_etter=...)` gir `er_ny` bare på motpartens meldinger med id over
+    den gamle verdien. Egne meldinger er aldri nye, og `None` (422-visningen) gir ingen «Ny»."""
+    samtale = lag_samtale(lag_oppdrag(oppdragsgiver=kari), hjelper=amir)
+    gammel = lag_melding(samtale, amir, "Gammel")
+    lag_melding(samtale, kari, "Egen")
+    lag_melding(samtale, amir, "Ny")
+    info = samtale_for(db, samtale.id, kari.id)
+    assert [(m.tekst, m.er_ny) for m in meldinger_i(db, info, ny_etter=gammel.id)] == [
+        ("Gammel", False), ("Egen", False), ("Ny", True)]
+    assert [m.er_ny for m in meldinger_i(db, info, ny_etter=0)] == [True, False, True]
+    assert not any(m.er_ny for m in meldinger_i(db, info))
+
+
+def test_uleste_forst_i_lista(db, kari, amir, ola, lag_oppdrag, lag_samtale, lag_melding) -> None:
+    """FR-29: samtaler med uleste står først, også når meldingen er eldre. Innenfor hver gruppe nyeste
+    melding først, som i 7.1."""
+    na = klokke.na()
+    gammel_ulest = lag_samtale(lag_oppdrag(oppdragsgiver=kari, tittel="Gammel ulest"), hjelper=amir)
+    lag_melding(gammel_ulest, amir, "Ulest", opprettet=na - timedelta(days=2))
+    ny_ulest = lag_samtale(lag_oppdrag(oppdragsgiver=kari, tittel="Ny ulest"), hjelper=ola)
+    lag_melding(ny_ulest, ola, "Ulest", opprettet=na - timedelta(days=1))
+    nyeste_lest = lag_samtale(lag_oppdrag(oppdragsgiver=kari, tittel="Nyeste lest"), hjelper=amir)
+    lag_melding(nyeste_lest, kari, "Egen", opprettet=na)
+    eldre_lest = lag_samtale(lag_oppdrag(oppdragsgiver=amir, tittel="Eldre lest"), hjelper=kari)
+    m = lag_melding(eldre_lest, amir, "Lest", opprettet=na - timedelta(hours=1))
+    sett_lest(db, eldre_lest.id, hjelper_lest_til=m.id)
+    assert [r.tittel for r in samtaler_for(db, kari.id)] == ["Ny ulest", "Gammel ulest", "Nyeste lest", "Eldre lest"]
+    with db.begin_nested():
+        marker_lest(db, gammel_ulest.id, kari.id)
+    assert [r.tittel for r in samtaler_for(db, kari.id)] == ["Ny ulest", "Nyeste lest", "Eldre lest", "Gammel ulest"]
 
 
 # ---------- arkitektur (spec 7.1 § Never) ----------

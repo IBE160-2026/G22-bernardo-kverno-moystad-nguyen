@@ -110,6 +110,9 @@ som utført (FR-5–FR-9, FR-12–FR-19, FR-21 grunnsider, NFR-11, UX-DR7, UX-DR
   på en samtale. Detaljene får lenkene «Skriv til …» eller «Se samtalen med …» fra
   `meldinger.samtalelenker`: ved hver interessert og ved telefonboksen hos oppdragsgiveren, og under
   interesseteksten eller telefonboksen hos hjelperen.
+  Story 7.2: GET av samtalen markerer den som lest (`meldinger.marker_lest`) i en egen transaksjon
+  før siden rendres, og motpartens meldinger som var uleste, får «Ny». Ingen andre GET-er, heller
+  ikke «Send» eller 422-visningen, endrer lest-status.
 """
 
 from __future__ import annotations
@@ -1368,7 +1371,7 @@ def send_avbryt(
     return svar
 
 
-# ---------- meldinger (FR-28, FR-29, AD-19, story 7.1) ----------
+# ---------- meldinger (FR-28, FR-29, AD-19, story 7.1 og 7.2) ----------
 
 FOKUS_NY = "ny"  # eneste godtatte verdi av `?fokus=` i samtalen: den nye meldingen
 
@@ -1379,7 +1382,12 @@ def meldinger_side(
     innlogget: Innlogget = Depends(innlogget_bruker),
     db: Session = Depends(hent_db),
 ) -> HTMLResponse:
-    """«Meldinger»: alle samtalene til brukeren, nyeste melding først, eller tomtilstanden (FR-29)."""
+    """«Meldinger»: alle samtalene til brukeren, eller tomtilstanden (FR-29).
+
+    Samtaler med uleste først, så nyeste melding først (story 7.2). Linja «Du har 2 uleste meldinger.»
+    bruker `meny_uleste` fra `render`, så linja og menyen viser samme tall. Siden endrer ikke
+    lest-status.
+    """
     return render(
         request,
         "oppdrag/meldinger.html",
@@ -1400,13 +1408,18 @@ def _vis_samtale(
     skjema_id: str | None = None,
     feil: list[tuple[str, str]] | None = None,
     status_code: int = 200,
+    ny_etter: int | None = None,
 ) -> HTMLResponse:
-    """Samtalen, også med 422 ved feltfeil (FR-28, NFR-10). Andre enn partene får 404."""
+    """Samtalen, også med 422 ved feltfeil (FR-28, NFR-10). Andre enn partene får 404.
+
+    `ny_etter` er seerens gamle lest-status fra `marker_lest` (bare ved GET): motpartens meldinger
+    over den får «Ny» (FR-29, story 7.2). Bare 422-visningen gir `None`, og da får ingen melding «Ny».
+    """
     samtale = meldinger.samtale_for(db, samtale_id, innlogget.bruker_id)
     kan, grunn = meldinger.kan_skrive(db, samtale)
     motpart = hent_offentlig_bruker(db, samtale.motpart_id)
     motpartnavn = motpart.visningsnavn if motpart is not None else ""
-    liste = meldinger.meldinger_i(db, samtale)
+    liste = meldinger.meldinger_i(db, samtale, ny_etter=ny_etter)
     # Fokus på den nye meldingen etter «Send» (`?fokus=ny`): den nyeste egne meldingen.
     fokus_id = None
     if fokus == FOKUS_NY:
@@ -1444,9 +1457,18 @@ def samtale_side(
     innlogget: Innlogget = Depends(innlogget_bruker),
     db: Session = Depends(hent_db),
 ) -> HTMLResponse:
-    """Samtalen om et oppdrag (FR-28). `?fokus=ny` gir fokus på den nyeste egne meldingen."""
+    """Samtalen om et oppdrag (FR-28). `?fokus=ny` gir fokus på den nyeste egne meldingen.
+
+    Samtalen markeres som lest for seeren i en egen transaksjon før siden rendres, så menytallet på
+    samme side er uten disse meldingene (FR-29, AD-19, story 7.2). Det er det eneste unntaket fra at
+    bare POST endrer. `marker_lest` gir 404 til andre enn partene før noe skrives.
+    """
     _sjekk_id(samtale_id)
-    return _vis_samtale(request, db, samtale_id, innlogget, fokus=request.query_params.get("fokus"))
+    with db.begin():
+        ny_etter = meldinger.marker_lest(db, samtale_id, innlogget.bruker_id)
+    return _vis_samtale(
+        request, db, samtale_id, innlogget, fokus=request.query_params.get("fokus"), ny_etter=ny_etter
+    )
 
 
 @router.post("/meldinger/{samtale_id:int}", name="oppdrag.send_melding", response_class=HTMLResponse)

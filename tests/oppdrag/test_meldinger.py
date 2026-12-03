@@ -1,10 +1,10 @@
-"""Samtaler og «Meldinger» over HTTP: radene i I/O-matrisen i spec 7.1.
+"""Samtaler og «Meldinger» over HTTP: radene i I/O-matrisen i spec 7.1 og 7.2.
 
 FR-9, FR-12, FR-13, FR-28, FR-29, NFR-5, NFR-11, NFR-12, AD-2, AD-19, AR-28, UX-DR3, UX-DR34,
 UX-DR35. Klokka står fast på tirsdag 24.11.2026 kl. 13:00 norsk tid, og databasen har eksempeldataene
 fra seed. Kari og Nora har skrevet sammen om «Måke snø i innkjørselen» (med bilde), Jonas har en samtale
 uten meldinger der, Ola har en samtale om det avbrutte «Lufte hunden mens jeg er bortreist», og Amir har
-ingen samtaler.
+ingen samtaler. Fra story 7.2 har Kari 2 uleste fra Nora og Ola 1 («Takk, Ola!»).
 """
 
 from __future__ import annotations
@@ -132,14 +132,20 @@ def test_lista_for_kari(som, db: Session) -> None:
         .where(Oppdrag.oppdragsgiver_id == hent_testbruker(db, "kari").id))
 
 
-def test_lista_er_sortert_med_nyeste_melding_forst(som, db: Session) -> None:
-    """FR-29: en ny melding flytter samtalen øverst."""
+def rekkefolge(html: str) -> list[int]:
+    return [int(i) for i in re.findall(r'<a class="listerad__lenke" href="/meldinger/(\d+)"', html)]
+
+
+def test_lista_har_uleste_forst_og_ellers_nyeste_melding_forst(som, db: Session) -> None:
+    """FR-29: en ny melding flytter samtalen øverst blant samtalene uten uleste. Samtalen med Nora har
+    uleste og står først til Kari har åpnet den (story 7.2)."""
     klient = som("kari")
     raking_jonas = samtale(db, "Raking av løv i hagen", "jonas")
+    make_nora = samtale(db, MAKE, "nora")
     assert send(klient, raking_jonas, "Hei Jonas").status_code == 303
-    html = klient.get("/meldinger").text
-    forste = re.search(r'<a class="listerad__lenke" href="/meldinger/(\d+)"', html).group(1)
-    assert int(forste) == raking_jonas
+    assert rekkefolge(klient.get("/meldinger").text)[:2] == [make_nora, raking_jonas]
+    klient.get(f"/meldinger/{make_nora}")
+    assert rekkefolge(klient.get("/meldinger").text)[0] == raking_jonas
 
 
 def test_tomtilstanden_for_amir(som) -> None:
@@ -151,13 +157,143 @@ def test_tomtilstanden_for_amir(som) -> None:
     assert "samtale-rad" not in html
 
 
-def test_ingen_tall_ved_meldinger(som) -> None:
-    """NFR-11, spec 7.1 § Never: «Meldinger» har aldri tall eller «Ny» i 7.1."""
-    html = som("kari").get("/meldinger").text
+def uleste_i_menyen(html: str, variant: str) -> tuple[str | None, str | None]:
+    """(synlig tall, skjult tekst) ved «Meldinger» i menyen «topp» eller «bunn» (story 7.2)."""
+    lenke = re.search(rf'<nav class="meny meny--{variant}".*?(<a [^>]*href="/meldinger"[^>]*>.*?</a>)', html, re.S)
+    tall = re.search(r'<span class="menytall" aria-hidden="true">([^<]*)</span>', lenke.group(1))
+    skjult = re.search(r'<span class="skjult-tekst">([^<]*)</span>', lenke.group(1))
+    return (tall.group(1) if tall else None, skjult.group(1) if skjult else None)
+
+
+def antall_ny(html: str) -> int:
+    """Antall «Ny»-merker i samtalen (story 7.2, UX-DR35)."""
+    return len(re.findall(r'<span class="handlingsmerke">.*?<span>Ny<span class="skjult-tekst">\.</span></span>',
+                          html, re.S))
+
+
+def lest_til(db: Session, samtale_id: int) -> tuple[int | None, int | None]:
+    db.expire_all()
+    rad = db.execute(select(Samtale.giver_lest_til, Samtale.hjelper_lest_til).where(Samtale.id == samtale_id)).one()
+    return tuple(rad)
+
+
+# ---------- uleste (story 7.2, FR-29, NFR-11, AD-19, UX-DR34, UX-DR35) ----------
+
+
+@pytest.mark.parametrize("sti", ["/", "/mine-oppdrag", "/meldinger", "/profil"])
+def test_tallet_ved_meldinger_etter_seed(som, sti: str) -> None:
+    """FR-29, NFR-11, AC 1 og 2: Kari ser 2 med navnet «Meldinger, 2 uleste» i begge menyene på hver side,
+    Ola ser 1, og Amir (ingen samtaler) har intet tall og ingen skjult tekst."""
+    html = som("kari").get(sti).text
     for variant in ("topp", "bunn"):
-        lenke = re.search(rf'<nav class="meny meny--{variant}".*?(<a [^>]*href="/meldinger".*?</a>)', html, re.S)
-        assert "menytall" not in lenke.group(1)
-    assert ">Ny<" not in html
+        assert uleste_i_menyen(html, variant) == ("2", ", 2 uleste"), variant
+        assert ("/meldinger", "page" if sti == "/meldinger" else None, "Meldinger") in menyvalg(html, variant)
+    html = som("ola").get(sti).text
+    assert uleste_i_menyen(html, "topp") == uleste_i_menyen(html, "bunn") == ("1", ", 1 ulest")
+    html = som("amir").get(sti).text
+    assert uleste_i_menyen(html, "topp") == uleste_i_menyen(html, "bunn") == (None, None)
+    assert "uleste" not in html
+
+
+def test_lista_med_uleste_for_kari(som, db: Session) -> None:
+    """FR-29, UX-DR34, matrisen «To uleste»: samtalen med Nora står først med «2 nye meldinger» (skjult
+    «Ulest: » foran) blant linjene lenken beskrives av, og linja «Du har 2 uleste meldinger.» står under h1.
+    Bare den raden har merket."""
+    html = som("kari").get("/meldinger").text
+    make_nora = samtale(db, MAKE, "nora")
+    assert rekkefolge(html)[0] == make_nora
+    assert re.search(r'<h1>Meldinger</h1>\s*<p class="handlingslinje">.*?<span>Du har 2 uleste meldinger\.</span>',
+                     html, re.S)
+    linjer = re.search(rf'<div class="samtale-rad__linjer" id="samtale-{make_nora}-linjer">(.*?)</div>', html, re.S)
+    assert ('<span class="skjult-tekst">Ulest: </span>2 nye meldinger<span class="skjult-tekst">.</span>'
+            in linjer.group(1))
+    assert html.count("Ulest: ") == 1
+    assert f'aria-describedby="samtale-{make_nora}-linjer"' in html
+
+
+def test_ola_har_en_ulest_melding(som, db: Session) -> None:
+    """FR-29, EXPERIENCE.md: entall i linja og merket, «Du har 1 ulest melding.» og «1 ny melding»."""
+    html = som("ola").get("/meldinger").text
+    assert "<span>Du har 1 ulest melding.</span>" in html
+    assert '<span class="skjult-tekst">Ulest: </span>1 ny melding<span' in html
+    assert rekkefolge(html)[0] == samtale(db, "Raking av løv i hagen", "ola")
+
+
+def test_a_apne_samtalen_gir_ny_og_nullstiller_tallet(som, db: Session) -> None:
+    """FR-29, AD-19, UX-DR35, matrisen «Åpne samtalen» og AC 3: de 2 uleste fra Nora har «Ny» etter avsender
+    og tidspunkt, menyen på samme side har ikke tallet, neste lasting har ingen «Ny», og lista har verken
+    linja eller merket. Kari sine egne meldinger får aldri «Ny»."""
+    klient = som("kari")
+    make_nora = samtale(db, MAKE, "nora")
+    html = klient.get(f"/meldinger/{make_nora}").text
+    assert antall_ny(html) == 2
+    nye = re.findall(r'<p class="samtale-melding__meta"><span class="samtale-melding__avsender">([^<]*)</span> '
+                     r'<span class="samtale-melding__tid">[^<]*</span> <span class="handlingsmerke">', html)
+    assert nye == ["Nora Berg", "Nora Berg"]
+    assert uleste_i_menyen(html, "topp") == uleste_i_menyen(html, "bunn") == (None, None)
+    assert antall_ny(klient.get(f"/meldinger/{make_nora}").text) == 0
+    liste = klient.get("/meldinger").text
+    assert "uleste" not in liste and "Ulest: " not in liste and "nye meldinger" not in liste
+    giver, _ = lest_til(db, make_nora)
+    db.expire_all()
+    assert giver == db.scalar(select(func.max(Melding.id)).where(Melding.samtale_id == make_nora))
+
+
+def test_egen_melding_teller_for_motparten(som, db: Session) -> None:
+    """FR-29, matrisen «Egen melding»: det Kari sender, teller ikke for Kari, men gir 1 ulest for Nora,
+    som får «Ny» på den når hun åpner samtalen."""
+    klient = som("kari")
+    make_nora = samtale(db, MAKE, "nora")
+    assert send(klient, make_nora, "Takk, da sees vi!").status_code == 303
+    html = klient.get("/").text
+    assert uleste_i_menyen(html, "topp") == (None, None)
+    klient = som("nora")
+    assert uleste_i_menyen(klient.get("/").text, "topp") == ("1", ", 1 ulest")
+    html = klient.get(f"/meldinger/{make_nora}").text
+    assert antall_ny(html) == 1 and "Takk, da sees vi!" in html
+
+
+def test_meldinger_lista_endrer_ikke_lest_status(som, db: Session) -> None:
+    """AD-19, spec 7.2 § Never: bare GET av samtalen endrer lest-status, ikke lista, detaljene eller andre
+    sider."""
+    make_nora = samtale(db, MAKE, "nora")
+    for_ = lest_til(db, make_nora)
+    klient = som("kari")
+    for sti in ("/meldinger", "/", "/mine-oppdrag", f"/oppdrag/{oppdrag_med_tittel(db, MAKE).id}"):
+        assert klient.get(sti).status_code == 200, sti
+    assert lest_til(db, make_nora) == for_
+
+
+def test_422_etter_send_endrer_ikke_lest_status(som, db: Session) -> None:
+    """AD-19, spec 7.2 § Never: 422-visningen etter «Send» endrer ikke lest-status og viser ingen «Ny»."""
+    klient = som("kari")
+    make_nora = samtale(db, MAKE, "nora")
+    for_ = lest_til(db, make_nora)
+    csrf = CSRF.search(klient.get("/profil").text).group(1)
+    svar = klient.post(f"/meldinger/{make_nora}", data={
+        "csrf_token": csrf, "skjema_id": "a" * 22, "tekst": "  ",
+    }, follow_redirects=False)
+    assert svar.status_code == 422
+    assert antall_ny(svar.text) == 0
+    assert uleste_i_menyen(svar.text, "topp") == ("2", ", 2 uleste")
+    assert lest_til(db, make_nora) == for_
+
+
+def test_tredje_bruker_endrer_ikke_lest_status(som, db: Session) -> None:
+    """FR-28, AD-19, matrisen «Tredje bruker»: Amir får 404 på samtalen mellom Kari og Nora, og lest-status
+    er uendret, så Kari har fortsatt 2 uleste."""
+    make_nora = samtale(db, MAKE, "nora")
+    for_ = lest_til(db, make_nora)
+    assert som("amir").get(f"/meldinger/{make_nora}").status_code == 404
+    assert lest_til(db, make_nora) == for_
+    assert uleste_i_menyen(som("kari").get("/").text, "topp") == ("2", ", 2 uleste")
+
+
+def test_feilside_har_ikke_tallet(som) -> None:
+    """NFR-11, matrisen «feilside»: 404-siden har intet tall og ingen skjult tekst ved «Meldinger»."""
+    svar = som("kari").get("/finnes-ikke")
+    assert svar.status_code == 404
+    assert uleste_i_menyen(svar.text, "topp") == uleste_i_menyen(svar.text, "bunn") == (None, None)
 
 
 def test_miniatyren_ikke_uten_innsyn(som, db: Session, lag_bilde) -> None:

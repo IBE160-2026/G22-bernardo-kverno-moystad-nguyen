@@ -23,9 +23,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app import lag_app, seed
+from app.core.domene import Menytall
 from app.identity.models import Bruker
+from app.oppdrag import service
 from app.oppdrag.models import Oppdrag
-from app.oppdrag.service import antall_trenger_handling
 
 from ..core.test_render import les_side
 from .test_grunnsider import menyvalg
@@ -79,9 +80,9 @@ class Spion:
     def __init__(self) -> None:
         self.kall: list[tuple[Session, int]] = []
 
-    def __call__(self, db: Session, bruker_id: int) -> int:
+    def __call__(self, db: Session, bruker_id: int) -> Menytall:
         self.kall.append((db, bruker_id))
-        return antall_trenger_handling(db, bruker_id)
+        return service.menytall(db, bruker_id)
 
 
 @pytest.fixture
@@ -289,7 +290,8 @@ def test_tallet_i_begge_menyene_pa_alle_sider(som, db: Session, side: str) -> No
     for variant in ("topp", "bunn"):
         assert menytall(html, variant) == ("3", ", 3 trenger handling"), variant
         assert [t for _, _, t in menyvalg(html, variant)] == ["Oppdrag", "Mine oppdrag", "Meldinger", "Profil"]
-    assert html.count('class="menytall"') == 2
+    # To ved «Mine oppdrag» og to ved «Meldinger» (Kari har 2 uleste fra seed, story 7.2).
+    assert html.count('class="menytall"') == 4 and html.count(", 2 uleste") == 2
     assert "aria-live" not in re.search(r'<nav class="meny meny--bunn".*?</nav>', html, re.S).group(0)
 
 

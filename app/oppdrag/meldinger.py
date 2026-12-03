@@ -1,4 +1,4 @@
-"""Regler for samtaler og meldinger (FR-28, FR-29, FR-4, FR-9, AD-19, story 7.1).
+"""Regler for samtaler og meldinger (FR-28, FR-29, FR-4, FR-9, AD-19, story 7.1 og 7.2).
 
 - `finn_eller_lag_samtale`: én samtale per oppdrag og hjelper (`uq_samtale_oppdrag_id_hjelper_id`).
   `service.meld_interesse` kaller den i samme transaksjon som interessen, så samtalen finnes fra første
@@ -17,11 +17,21 @@
   `domene.normaliser_tekst`. En `skjema_id` som finnes fra før, gir `Duplikat` til samtalen. Meldingen
   øker ikke `oppdrag.versjon`, så bildet beholder URL-en (AD-19). I SQLite starter transaksjonen med
   `BEGIN IMMEDIATE`. I Postgres låses oppdragsraden med `FOR UPDATE` før sjekken.
-- `meldinger_i`: meldingene eldste først, med «Du» eller fullt navn.
-- `samtaler_for(db, bruker_id)`: radene i «Meldinger», nyeste melding først, og en samtale uten
-  meldinger etter når den ble opprettet (uleste først kommer i story 7.2). Siste melding kuttes ved
-  120 tegn. Miniatyren er med bare når oppdraget har bilde og brukeren har innsyn i detaljene etter
-  FR-9, med samme regel som `service.hent_for_visning`.
+- Lest-status (story 7.2, AD-19): `samtale.giver_lest_til` og `samtale.hjelper_lest_til` er id-en til
+  siste melding parten har sett (NULL betyr at ingenting er lest). En melding er ulest for mottakeren
+  når den er fra motparten og id-en er større enn `COALESCE(<mottakers>_lest_til, 0)`. Id brukes i
+  stedet for tidspunkt, så to meldinger i samme sekund gir riktig tall. Egne meldinger er aldri
+  uleste, fordi vilkåret bare teller meldinger fra motparten. Bare GET av samtalen endrer lest-status:
+  `marker_lest` flytter seerens kolonne til nyeste melding, aldri nedover, og gir den gamle verdien, så
+  meldingene over den får «Ny». `send_melding` og `legg_inn_forste_melding` endrer den ikke, så en
+  melding fra motparten som kom mens siden var åpen, er fortsatt ulest og får «Ny» ved neste GET. `antall_uleste` gir menytallet med én
+  spørring. Lest-status er det eneste appen lagrer om hva brukeren har sett.
+- `meldinger_i`: meldingene eldste først, med «Du» eller fullt navn, og `er_ny` for motpartens
+  meldinger over `ny_etter`.
+- `samtaler_for(db, bruker_id)`: radene i «Meldinger», samtaler med uleste først, og innenfor hver
+  gruppe nyeste melding først, og en samtale uten meldinger etter når den ble opprettet. Siste
+  melding kuttes ved 120 tegn. Miniatyren er med bare når oppdraget har bilde og brukeren har innsyn
+  i detaljene etter FR-9, med samme regel som `service.hent_for_visning`.
 - `samtale_id_for` og `samtalelenker`: lenkene «Skriv til …» og «Se samtalen med …» i detaljene.
 - `slett_samtaler_for(db, bruker_id)` (FR-4): alle samtaler der brukeren er part, med alle meldingene,
   også motpartens. `slett_samtaler_for_oppdrag` sletter samtalene til oppdrag som slettes.
@@ -37,7 +47,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import Select, delete, func, or_, select
+from sqlalchemy import Select, and_, case, delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -256,6 +266,8 @@ def send_melding(
     3. Tom tekst eller over 1000 tegn etter `normaliser_tekst` gir `RegelBrudd` ved feltet `tekst`.
     4. Innsettingen kjører i `begin_nested()`. En `skjema_id` som finnes fra før (dobbel innsending),
        gir `Duplikat` til samtalen.
+    Lest-status endres ikke (FR-29, story 7.2): egne meldinger telles aldri som uleste, og en melding
+    fra motparten som kom før denne, er fortsatt ulest til samtalen åpnes på nytt.
     «database is locked» i SQLite gir `Konflikt`. Meldingen øker ikke `oppdrag.versjon`.
     """
     url = samtale_url(samtale_id)
@@ -294,20 +306,95 @@ def send_melding(
 
 
 def legg_inn_forste_melding(db: Session, samtale_id: int, avsender_id: int, tekst: str, na: datetime) -> None:
-    """Meldingen fra «Meld interesse» som første melding fra hjelperen, uten `skjema_id` (AD-19)."""
+    """Meldingen fra «Meld interesse» som første melding fra hjelperen, uten `skjema_id` (AD-19).
+
+    Lest-status endres ikke. Meldingen er egen for hjelperen og telles derfor aldri som ulest for hen
+    (story 7.2).
+    """
     db.add(Melding(samtale_id=samtale_id, avsender_id=avsender_id, tekst=tekst, opprettet=na, skjema_id=None))
     db.flush()
 
 
+# ---------- lest-status (FR-29, AD-19, story 7.2) ----------
+
+
+def _lest_kolonne(er_hjelper: bool):
+    return Samtale.hjelper_lest_til if er_hjelper else Samtale.giver_lest_til
+
+
+def _flytt_lest_til(db: Session, samtale_id: int, *, er_hjelper: bool, melding_id: int) -> None:
+    """Setter partens `*_lest_til` til `melding_id` når den er høyere. Verdien synker aldri."""
+    kolonne = _lest_kolonne(er_hjelper)
+    db.execute(
+        update(Samtale)
+        .where(Samtale.id == samtale_id, or_(kolonne.is_(None), kolonne < melding_id))
+        .values({kolonne.key: melding_id})
+    )
+
+
+def marker_lest(db: Session, samtale_id: int, seer_id: int) -> int:
+    """Markerer samtalen som lest for seeren og gir den gamle verdien (NULL gir 0) (FR-29, AD-19).
+
+    `samtale_for` kjører før skrivingen, så andre enn partene får `FinnesIkke` og ingenting endres.
+    Seerens `*_lest_til` settes til høyeste melding-id i samtalen når den er høyere enn i dag, så
+    verdien aldri synker. Meldinger fra motparten med id over den gamle verdien får «Ny» i visningen.
+    Kalles bare fra GET av samtalen, i en egen `with db.begin():` før siden rendres.
+    """
+    samtale = samtale_for(db, samtale_id, seer_id)
+    kolonne = _lest_kolonne(samtale.er_hjelper)
+    gammel = db.scalar(select(kolonne).where(Samtale.id == samtale.id)) or 0
+    nyeste = db.scalar(select(func.max(Melding.id)).where(Melding.samtale_id == samtale.id))
+    if nyeste is not None and nyeste > gammel:
+        _flytt_lest_til(db, samtale.id, er_hjelper=samtale.er_hjelper, melding_id=nyeste)
+    return gammel
+
+
+def _uleste_vilkar(bruker_id: int):
+    """Vilkåret for at en melding er ulest for brukeren, over `Melding` ⋈ `Samtale` ⋈ `Oppdrag`.
+
+    Meldingen er fra motparten, og id-en er over brukerens `*_lest_til` i rollen hen har i samtalen.
+    """
+    som_hjelper = and_(
+        Samtale.hjelper_id == bruker_id,
+        Melding.id > func.coalesce(Samtale.hjelper_lest_til, 0),
+    )
+    som_giver = and_(
+        Oppdrag.oppdragsgiver_id == bruker_id,
+        Melding.id > func.coalesce(Samtale.giver_lest_til, 0),
+    )
+    return and_(Melding.avsender_id != bruker_id, or_(som_hjelper, som_giver))
+
+
+def antall_uleste(db: Session, bruker_id: int) -> int:
+    """Uleste meldinger fra motparter i alle samtalene til brukeren, med én `COUNT` (FR-29, AD-19).
+
+    Tallet ved «Meldinger» i menyen og linja «Du har 2 uleste meldinger.».
+    """
+    return (
+        db.scalar(
+            select(func.count(Melding.id))
+            .select_from(Melding)
+            .join(Samtale, Samtale.id == Melding.samtale_id)
+            .join(Oppdrag, Oppdrag.id == Samtale.oppdrag_id)
+            .where(_uleste_vilkar(bruker_id))
+        )
+        or 0
+    )
+
+
 @dataclass(frozen=True)
 class MeldingVisning:
-    """En melding i samtalen (FR-28). `avsender` er «Du» eller det fulle navnet."""
+    """En melding i samtalen (FR-28). `avsender` er «Du» eller det fulle navnet.
+
+    `er_ny` gir «Ny» ved motpartens meldinger som var uleste da samtalen ble åpnet (FR-29, story 7.2).
+    """
 
     id: int
     avsender: str
     er_egen: bool
     tekst: str
     opprettet: datetime
+    er_ny: bool = False
 
 
 def _navn(brukere: dict, bruker_id: int) -> str:
@@ -315,8 +402,12 @@ def _navn(brukere: dict, bruker_id: int) -> str:
     return bruker.visningsnavn if bruker is not None else SLETTET_BRUKER
 
 
-def meldinger_i(db: Session, samtale: SamtaleInfo) -> list[MeldingVisning]:
-    """Meldingene i samtalen, eldste først (FR-28). Kalleren har fått samtalen fra `samtale_for`."""
+def meldinger_i(db: Session, samtale: SamtaleInfo, ny_etter: int | None = None) -> list[MeldingVisning]:
+    """Meldingene i samtalen, eldste først (FR-28). Kalleren har fått samtalen fra `samtale_for`.
+
+    `ny_etter` er seerens gamle `*_lest_til` fra `marker_lest`: motpartens meldinger med id over den
+    får `er_ny` (FR-29). `None` gir ingen «Ny», og det er bare 422-visningen som gir `None`.
+    """
     rader = db.execute(
         select(Melding.id, Melding.avsender_id, Melding.tekst, Melding.opprettet)
         .where(Melding.samtale_id == samtale.id)
@@ -330,6 +421,7 @@ def meldinger_i(db: Session, samtale: SamtaleInfo) -> list[MeldingVisning]:
             er_egen=rad.avsender_id == samtale.seer_id,
             tekst=rad.tekst,
             opprettet=rad.opprettet,
+            er_ny=ny_etter is not None and rad.avsender_id != samtale.seer_id and rad.id > ny_etter,
         )
         for rad in rader
     ]
@@ -348,7 +440,8 @@ class SamtaleRad:
 
     `siste` er «Du: …», starten av motpartens melding eller «Ingen meldinger ennå.». `tidspunkt` er
     når siste melding ble sendt, eller når samtalen ble opprettet. `bildeversjon` er `?v=` til
-    miniatyren, og `None` uten bilde eller uten innsyn (FR-9, FR-27).
+    miniatyren, og `None` uten bilde eller uten innsyn (FR-9, FR-27). `uleste` er antall uleste
+    meldinger fra motparten (story 7.2).
     """
 
     id: int
@@ -358,13 +451,15 @@ class SamtaleRad:
     siste: str
     tidspunkt: datetime
     bildeversjon: str | None
+    uleste: int = 0
 
 
 def samtaler_for(db: Session, bruker_id: int) -> list[SamtaleRad]:
     """Alle samtaler der brukeren er oppdragsgiver eller hjelper (FR-29).
 
-    Nyeste melding først, og en samtale uten meldinger etter når den ble opprettet (uten 7.2). Tre
-    spørringer uansett antall: samtalene med siste melding og bildet, og navnene.
+    Samtaler med uleste først (story 7.2). Innenfor hver gruppe nyeste melding først, og en samtale
+    uten meldinger etter når den ble opprettet. Tre spørringer uansett antall: samtalene med siste
+    melding, antall uleste og bildet, og navnene.
     """
     from app.oppdrag.service import bildeversjon  # lokalt: service importerer denne modulen
 
@@ -379,6 +474,18 @@ def samtaler_for(db: Session, bruker_id: int) -> list[SamtaleRad]:
         .correlate(Samtale)
         .scalar_subquery()
     )
+    # Uleste fra motparten i samtalen, som korrelert delspørring med vilkåret i `antall_uleste`.
+    lest_til = case(
+        (Samtale.hjelper_id == bruker_id, func.coalesce(Samtale.hjelper_lest_til, 0)),
+        else_=func.coalesce(Samtale.giver_lest_til, 0),
+    )
+    uleste = (
+        select(func.count(Melding.id))
+        .where(Melding.samtale_id == Samtale.id, Melding.avsender_id != bruker_id, Melding.id > lest_til)
+        .correlate(Samtale)
+        .scalar_subquery()
+    )
+    har_uleste = case((uleste > 0, 1), else_=0)
     sortering = func.coalesce(siste.c.opprettet, Samtale.opprettet)
     rader = db.execute(
         select(
@@ -396,12 +503,13 @@ def samtaler_for(db: Session, bruker_id: int) -> list[SamtaleRad]:
             siste.c.avsender_id.label("siste_avsender"),
             siste.c.tekst.label("siste_tekst"),
             siste.c.opprettet.label("siste_opprettet"),
+            uleste.label("uleste"),
         )
         .join(Oppdrag, Oppdrag.id == Samtale.oppdrag_id)
         .outerjoin(Oppdragsbilde, Oppdragsbilde.oppdrag_id == Oppdrag.id)
         .outerjoin(siste, siste.c.id == siste_id)
         .where(or_(Samtale.hjelper_id == bruker_id, Oppdrag.oppdragsgiver_id == bruker_id))
-        .order_by(sortering.desc(), Samtale.id.desc())
+        .order_by(har_uleste.desc(), sortering.desc(), Samtale.id.desc())
     ).all()
     if not rader:
         return []
@@ -428,6 +536,7 @@ def samtaler_for(db: Session, bruker_id: int) -> list[SamtaleRad]:
                 bildeversjon=bildeversjon(rad.versjon, rad.bilde_opprettet)
                 if rad.bilde_id is not None and innsyn
                 else None,
+                uleste=rad.uleste or 0,
             )
         )
     return resultat
