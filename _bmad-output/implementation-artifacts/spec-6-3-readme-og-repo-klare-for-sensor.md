@@ -40,7 +40,7 @@ context: ['docs/sensorveiledning-del1.md']
 - [ ] `docs/tester/` — prøv oppsettet i et isolert miljø, rett README ved behov og dokumenter resultatet fra den uavhengige README-testen.
 - [ ] `docs/tester/` — dokumenter gitleaks over hele historikken, NFR-9 mot modellen og migreringene, og kontroller at repoet bare inneholder tiltenkte filer.
 - [x] `docs/tester/`, `tests/core/test_migrering.py` — spor R1–R13 til beståtte tester og følg opp utsatt downgrade-dekning. R12 kan utelates hvis KI kuttes.
-- [ ] `README.md`, `epics.md` og PRD — avstem faktisk leveranse, inkludert OpenRouter og Meldinger. Oppgi brukere med samtaler og uleste meldinger der funksjonene leveres. Før eventuelle kutt i PRD §9.2 og endringsloggen.
+- [x] `README.md`, `epics.md` og PRD — avstem faktisk leveranse, inkludert OpenRouter og Meldinger. Oppgi brukere med samtaler og uleste meldinger der funksjonene leveres. Før eventuelle kutt i PRD §9.2 og endringsloggen.
 - [ ] `docs/tester/`, `sprint-status.yaml` — registrer testresultat for endelig main og kontroll av produksjon og Supabase rett før innlevering. Oppdater story-status etter verifisering.
 
 **Acceptance Criteria:**
@@ -53,6 +53,7 @@ context: ['docs/sensorveiledning-del1.md']
 - README har skjermbilde, klonekommandoer, oppdatert status og lenker til leveransekontroll og logger.
 - Oppsettet er prøvd i en ny Windows-arbeidskopi. Gitleaks-resultat, R1–R13, gjennomgang av skjema 0001–0009 og foreløpig produksjonssjekk er dokumentert i leveransekontrollen.
 - Ny test kjører hele migreringskjeden ned til base og tilbake til head. Lokal fullkjøring ga 1941 bestått, én Postgres-test hoppet over og 366 nettlesertester valgt bort. Baseline-CI var grønn i alle jobber.
+- Etter innfletting av Epic 7 (PR #32, #33) og story 5.2 (PR #34): README-statusen, PRD v1.5 (§6.1, FR-24 og endringsloggen), epics og leveransekontrollen (NFR-9 med 0010, sporing av OpenRouter og FR-28–FR-29) dekker leveransen uten kutt. README nevner brukerne med samtaler og uleste. Lokal fullkjøring ga 2078 bestått og én Postgres-test hoppet over.
 - Uavhengig README-test og kontroll av innleveringsversjonen gjenstår.
 
 ## Spec Change Log
