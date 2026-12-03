@@ -2,7 +2,7 @@
 title: PRD – Nabolagshelten
 status: final
 created: 2026-11-05
-updated: 2026-11-27
+updated: 2026-12-03
 ---
 
 # PRD – Nabolagshelten
@@ -10,7 +10,7 @@ updated: 2026-11-27
 | | |
 |---|---|
 | **Gruppe** | G22 – Bernardo, Kverno, Møystad, Nguyen |
-| **Versjon** | 1.3 (ferdig) |
+| **Versjon** | 1.4 (ferdig) |
 | **Bygger på** | [Product brief v2.2](../../product-brief-nabolagshelten.md) (= «proposal» i sensorveiledningen), [skisser av skjermbilder](../../skisser-skjermbilder.md) (erstattet av UX-spinene) |
 | **Avstemt mot (v1.2)** | UX-spinene [DESIGN.md](../../ux-designs/ux-G22-bernardo-kverno-moystad-nguyen-2026-11-07/DESIGN.md) og [EXPERIENCE.md](../../ux-designs/ux-G22-bernardo-kverno-moystad-nguyen-2026-11-07/EXPERIENCE.md), [arkitekturspinen](../../architecture/architecture-G22-bernardo-kverno-moystad-nguyen-2026-11-08/ARCHITECTURE-SPINE.md) |
 
@@ -93,6 +93,9 @@ Personer under 18 år (§6.2), og firmaer, håndverkere og større eller komplek
 - **Hjelper** – En bruker som melder interesse for eller utfører oppdrag for andre. Samme rolle som «oppdragstaker» i briefen; PRD-en bruker bare «hjelper».
 - **Interesse** – En brukers ønske om å ta et oppdrag, eventuelt med en kort melding til oppdragsgiveren (regler: FR-12, FR-13).
 - **Interessert** – En bruker som har meldt interesse for et oppdrag og ikke trukket den.
+- **Samtale** – Meldingene mellom oppdragsgiveren og én hjelper om ett oppdrag. Et oppdrag kan ha én samtale per hjelper som har meldt interesse. Samtalen opprettes når hjelperen melder interesse første gang (FR-28).
+- **Melding** – En tekst i en samtale, skrevet av oppdragsgiveren eller hjelperen (FR-28). Ikke det samme som kvitteringer og feilmeldinger i appen.
+- **Meldinger** – Siden med alle samtalene til brukeren. Menyvalget heter «Meldinger» (FR-29, NFR-11).
 - **Valgt hjelper** – Den interesserte som oppdragsgiveren har valgt. Et oppdrag har null eller én valgt hjelper. Koblingen beholdes når oppdraget blir Utført eller Avbrutt.
 - **Tidligere valgt hjelper** – En bruker som var valgt hjelper og ble fjernet av oppdragsgiveren eller trakk seg selv (FR-17). Appen husker hvem det var og hvorfor (FR-12, FR-18).
 - **Status** – Tilstanden til et oppdrag: **Åpen**, **Hjelper valgt**, **Utført** eller **Avbrutt**. Utført og Avbrutt er endelige. Overgangene står i §4.0.
@@ -179,7 +182,7 @@ En innlogget bruker kan slette sin egen konto etter å ha bekreftet det med pass
 **Sporing:** — · R13 · SK1 (briefen: «Sletting av konto») · **Prioritet:** Må
 
 **Konsekvenser (testbare):**
-- Før sletting får brukeren beskjed om hva som skjer, inkludert at tilbakemeldinger hen har gitt, beholdes med navnet «Slettet bruker», og at kommentarene i noen tilfeller kan avsløre hvem som skrev dem.
+- Før sletting får brukeren beskjed om hva som skjer, inkludert at tilbakemeldinger hen har gitt, beholdes med navnet «Slettet bruker», og at kommentarene i noen tilfeller kan avsløre hvem som skrev dem, og at samtalene hen er part i (FR-28), slettes, også meldingene fra den andre.
 - Brukeren må skrive passordet sitt for å bekrefte. Feil passord avviser slettingen.
 - Bare brukeren selv kan slette sin konto; forsøk på å slette andres konto avvises.
 - Navn, e-post, passord-hash, telefonnummer, postnummer, fødselsdato og «om meg» slettes. Testes ved at databasen etter sletting ikke inneholder den gamle e-postadressen eller telefonnummeret.
@@ -198,6 +201,7 @@ En innlogget bruker kan slette sin egen konto etter å ha bekreftet det med pass
 | Interesser brukeren har meldt | Slettes |
 | Brukeren er valgt hjelper på oppdrag med status Hjelper valgt | Oppdraget går tilbake til Åpen som i FR-17, og oppdragsgiveren ser merket «Hjelperen trakk seg» (FR-18) |
 | Brukeren er valgt hjelper på oppdrag med status Avbrutt | Brukeren vises som «Slettet bruker» |
+| Samtaler der brukeren er oppdragsgiver eller hjelper | Slettes med alle meldingene (FR-28) |
 | Tilbakemeldinger brukeren har gitt | Beholdes som «Slettet bruker» og teller fortsatt i mottakerens gjennomsnitt |
 | Tilbakemeldinger brukeren har fått | Slettes |
 | Tilbakemelding som ennå ikke er gitt til brukeren | Kan ikke lenger gis (FR-20) |
@@ -257,7 +261,7 @@ Hvem som ser detaljene i et oppdrag, avhenger av status og rolle.
 **Sporing:** UJ-2 · R9 · — · **Prioritet:** Må
 
 **Konsekvenser (testbare):**
-- Detaljene viser alle feltene i oppdraget, bildet med bildeteksten hvis det finnes (FR-27), og status. De viser også oppdragsgiverens navn, antall fullførte oppdrag og gjennomsnittlig vurdering (som i FR-21), med lenke til oppdragsgiverens profil.
+- Detaljene viser alle feltene i oppdraget, bildet med bildeteksten hvis det finnes (FR-27), og status. De viser også oppdragsgiverens navn, antall fullførte oppdrag og gjennomsnittlig vurdering (som i FR-21), med lenke til oppdragsgiverens profil. Partene i en samtale om oppdraget har en lenke til den (FR-28).
 - Status Åpen: alle innloggede ser detaljene, men bare oppdragsgiveren ser lista over interesserte.
 - Andre statuser: bare oppdragsgiveren og valgt hjelper ser detaljene. Forespørsler fra andre brukere avvises.
 - Interesserte som ikke ble valgt, ser bare tittel og status under «Mine oppdrag» (FR-18).
@@ -319,6 +323,7 @@ En innlogget bruker kan melde interesse for et oppdrag, eventuelt med en kort me
 - En hjelper som oppdragsgiveren har fjernet (FR-17), kan ikke melde interesse for samme oppdrag igjen; forsøket avvises. Hen ser detaljene som andre innloggede (FR-9), men i stedet for knappen «Meld interesse» står det «Du er ikke lenger valgt til dette oppdraget». En hjelper som trakk seg selv, kan melde interesse på nytt.
 - Meldingen er valgfri og maks 500 tegn.
 - Etter at hjelperen har meldt interesse, ser hen «Du har meldt interesse» i stedet for knappen «Meld interesse», og oppdraget vises under «Oppdrag jeg hjelper med».
+- Interessen oppretter samtalen med oppdragsgiveren, og meldingen blir første melding i den (FR-28).
 
 #### FR-13: Trekke interesse
 En interessert kan trekke interessen sin.
@@ -327,13 +332,14 @@ En interessert kan trekke interessen sin.
 **Konsekvenser (testbare):**
 - Tillatt bare mens status er Åpen og tidspunktet ikke er passert; ellers avvises det.
 - Etter tilbaketrekking er interessen borte fra lista over interesserte (FR-14), og brukeren kan melde interesse på nytt.
+- Samtalen beholdes, men det kan ikke sendes nye meldinger i den før hjelperen melder interesse igjen (FR-28).
 
 #### FR-14: Se interesserte
 Oppdragsgiveren ser alle som har meldt interesse for sitt oppdrag.
 **Sporing:** UJ-1 · R9 · SK4 · **Prioritet:** Må
 
 **Konsekvenser (testbare):**
-- For hver interessert vises navn, antall fullførte oppdrag, gjennomsnittlig vurdering (som i FR-21, eller «Ingen vurderinger ennå»), meldingen og eventuelt merket «Meldt før endring» (FR-6), med lenke til profilen.
+- For hver interessert vises navn, antall fullførte oppdrag, gjennomsnittlig vurdering (som i FR-21, eller «Ingen vurderinger ennå»), meldingen og eventuelt merket «Meldt før endring» (FR-6), med lenke til profilen og til samtalen (FR-28).
 - Lista er sortert etter når interessen ble meldt, eldste først.
 - Lista vises ikke for andre enn oppdragsgiveren.
 - Ingen interesserte gir en tomtilstand med forklaring.
@@ -367,6 +373,7 @@ Mens status er Hjelper valgt, kan oppdragsgiveren fjerne valgt hjelper, og valgt
 - Status blir Åpen, og oppdraget vises igjen i oversikten hvis tidspunktet ikke er passert.
 - Den tidligere valgte hjelperens interesse slettes; de andre interessene beholdes.
 - Telefonnumrene skjules (FR-16).
+- Samtalen med den tidligere valgte hjelperen beholdes, men det kan ikke sendes nye meldinger i den (FR-28).
 - Hva begge parter ser etterpå under «Mine oppdrag», står i FR-18.
 - Forsøk fra andre, eller ved annen status enn Hjelper valgt, avvises.
 
@@ -413,7 +420,7 @@ En innlogget bruker ser sine oppdrag i to faner.
 - Like tidspunkt sorteres som i FR-10.
 - Situasjonene i situasjonstabellen er ikke merker. Situasjonen «Tidspunktet er passert» i «Oppdrag jeg hjelper med» står derfor under «Ferdige»: interessen kan ikke trekkes, og ingen kan velges etter tidspunktet (FR-15). Endrer oppdragsgiveren tidspunktet (FR-6), blir situasjonen «Venter på svar» igjen. Merket med samme tekst hos oppdragsgiveren er et merke, fordi hen kan endre tidspunktet eller avbryte (FR-8).
 - I «Oppdrag jeg hjelper med» avgjør brukerens egen situasjon gruppen, ikke oppdragets status. «Ikke valgt», «Du er ikke lenger valgt» og «Du trakk deg» står under «Ferdige» selv om oppdraget ikke er Utført eller Avbrutt, fordi brukeren ikke venter på svar fra oppdragsgiveren.
-- Menyvalget «Mine oppdrag» (NFR-11) viser antall oppdrag under «Trenger handling» i de to fanene til sammen. Et oppdrag med flere merker telles én gang. Tallet regnes ut på nytt ved hver sidelasting; appen lagrer ikke hva brukeren har sett. Tallet vises ikke når det er 0, og skjermleser leser det sammen med menyvalget (for eksempel «Mine oppdrag, 2 trenger handling»).
+- Menyvalget «Mine oppdrag» (NFR-11) viser antall oppdrag under «Trenger handling» i de to fanene til sammen. Et oppdrag med flere merker telles én gang. Tallet regnes ut på nytt ved hver sidelasting; appen lagrer ikke hva brukeren har sett. Tallet vises ikke når det er 0, og skjermleser leser det sammen med menyvalget (for eksempel «Mine oppdrag, 2 trenger handling»). Meldinger er det eneste stedet appen lagrer hva brukeren har sett (FR-29). Merkene i Mine oppdrag påvirkes ikke.
 - Tom fane gir en tomtilstand med forklaring og lenke videre: «Oppdrag jeg har lagt ut» lenker til «Legg ut oppdrag», og «Oppdrag jeg hjelper med» lenker til oversikten.
 
 ### 4.6 Fullføre og gi tilbakemelding
@@ -544,6 +551,39 @@ Når ingen API-nøkkel er satt, brukes mock-modus, som lager svar etter faste re
 - «måke snø i innkjørselen» gir kategorien Snømåking og tittelforslaget «Måke snø i innkjørselen». En tekst uten nøkkelord gir Annet.
 - Samme tekst gir alltid samme svar. Automatiske tester kjører alltid i mock-modus, også når `.env` har en API-nøkkel; unntaket er testdoblene i FR-25.
 
+### 4.9 Meldinger
+
+Oppdragsgiveren og hver interessert kan skrive til hverandre i appen, både før og etter at hjelperen er valgt. Uten varsler (§6.2) ser brukeren nye meldinger på tallet ved «Meldinger» i menyen. FR-28 og FR-29 har prioritet Bør, men bygges før story 5.2 og 6.3 (§9.2).
+
+#### FR-28: Samtale om et oppdrag
+Oppdragsgiveren og en hjelper som har meldt interesse for oppdraget, kan sende meldinger til hverandre.
+**Sporing:** UJ-1, UJ-2 · — · — (tillegg fra Heidi 2026-12-03, §9.2) · **Prioritet:** Bør
+
+**Konsekvenser (testbare):**
+- Samtalen opprettes når hjelperen melder interesse for oppdraget første gang (FR-12). Skrev hjelperen en melding ved interessen, blir den første melding i samtalen. Melder hjelperen interesse igjen etter å ha trukket den, brukes samme samtale.
+- Bare oppdragsgiveren og hjelperen ser samtalen. Andre får samme svar som for en samtale som ikke finnes.
+- Begge kan sende meldinger når
+  - status er Åpen og hjelperen er interessert, også når tidspunktet er passert, eller
+  - hjelperen er valgt hjelper og status er Hjelper valgt eller Utført.
+  Ellers kan samtalen leses, men nye meldinger avvises, og samtalen sier hvorfor (interessen er trukket, en annen hjelper er valgt, hjelperen er fjernet eller har trukket seg, eller oppdraget er avbrutt).
+- En melding er 1–1 000 tegn etter samme normalisering som andre tekstfelt. Tom melding og for lang melding avvises med melding ved feltet, og teksten beholdes.
+- Dobbel innsending av samme skjema gir én melding (§4.0).
+- Meldingene vises i samtalen med eldste først, med avsender («Du» eller navnet) og tidspunkt. Hjelpeteksten ved feltet er «Ikke del adresse eller telefonnummer før hjelperen er valgt.» (NFR-9).
+- Detaljene (FR-9) har en lenke til samtalen for den interesserte, for valgt hjelper og, ved hver interessert i lista, for oppdragsgiveren (FR-14).
+- Nye meldinger fra motparten vises når siden lastes på nytt. Samtalen har lenken «Se etter nye meldinger».
+
+#### FR-29: Meldinger-fanen og uleste meldinger
+Brukeren ser alle samtalene sine på ett sted, og ser hvor mange meldinger som er uleste.
+**Sporing:** UJ-1, UJ-2 · — · — (tillegg fra Heidi 2026-12-03, §9.2) · **Prioritet:** Bør
+
+**Konsekvenser (testbare):**
+- «Meldinger» viser alle samtaler der brukeren er oppdragsgiver eller hjelper. For hver samtale vises oppdragets tittel som overskrift og lenke, navnet på motparten, antall uleste meldinger i ord («2 nye meldinger») når det er minst én, starten av siste melding («Du: …» når brukeren skrev den, eller «Ingen meldinger ennå.») og når den ble sendt.
+- Har oppdraget bilde (FR-27), og kan brukeren se detaljene (FR-9), vises miniatyren av bildet ved samtalen. Ellers vises ingen miniatyr.
+- Samtaler med uleste meldinger står først. Innenfor hver gruppe er samtalen med nyeste melding først, og en samtale uten meldinger sorteres etter når den ble opprettet.
+- En melding er ulest til mottakeren åpner samtalen. Egne meldinger er aldri uleste. Når samtalen åpnes, merkes de nye meldingene med «Ny» i den visningen.
+- Menyvalget «Meldinger» (NFR-11) viser antall uleste meldinger i alle samtalene til sammen. Tallet regnes ut på nytt ved hver sidelasting, vises ikke når det er 0, og skjermleser leser det sammen med menyvalget (for eksempel «Meldinger, 2 uleste»).
+- Ingen samtaler gir en tomtilstand med forklaring og lenke til oversikten.
+
 ## 5. Tverrgående kvalitetskrav
 
 Kvalitetskravene gjelder for alle FR-ene og er med i Definition of Done for hver story.
@@ -628,11 +668,12 @@ All tekst i appen er på norsk bokmål, med enkelt språk.
 *Testes ved:* Manuell gjennomgang av kjerneflyten mot ordlisten, dokumentert.
 
 ### NFR-9: Personvern
-Appen lagrer bare navn, e-post, hashet passord, telefonnummer, postnummer, fødselsdato og innhold brukeren selv legger inn (også bilde av oppdraget, lagret uten metadata), pluss data appen trenger for å virke (innlogginger, mislykkede innloggingsforsøk, antall KI-forslag og tidligere valgte hjelpere). Appen ber aldri om eksakt adresse.
+Appen lagrer bare navn, e-post, hashet passord, telefonnummer, postnummer, fødselsdato og innhold brukeren selv legger inn (også bilde av oppdraget, lagret uten metadata, og meldinger mellom partene, FR-28), pluss data appen trenger for å virke (innlogginger, mislykkede innloggingsforsøk, antall KI-forslag, tidligere valgte hjelpere og hvilke meldinger som er lest). Appen ber aldri om eksakt adresse.
 **Sporing:** briefen: «Personvern og sikkerhet i v1» · **Prioritet:** Må
 
 - Hjelpeteksten ved beskrivelsesfeltet ber brukeren ikke skrive adresse eller telefonnummer (FR-5).
 - Bilder lagres uten EXIF og GPS-posisjon, og hjelpeteksten ved bildet ber brukeren ikke vise husnummer, bilskilt, navn eller ansikter (FR-27).
+- Hjelpeteksten ved meldingsfeltet ber brukeren ikke dele adresse eller telefonnummer før hjelperen er valgt (FR-28).
 - Eksempeldata inneholder ingen ekte personopplysninger.
 
 *Testes ved:* Gjennomgang av databaseskjemaet mot lista over, dokumentert.
@@ -644,10 +685,10 @@ All input valideres på serveren, også når nettleseren allerede har sjekket de
 *Testes ved:* Automatiske tester som sender ugyldige verdier til hvert skjema og hver handling.
 
 ### NFR-11: Navigasjon
-Etter innlogging har appen en fast meny med tre valg: Oppdrag, Mine oppdrag og Profil. Ved «Mine oppdrag» står antall oppdrag som trenger handling (FR-18).
+Etter innlogging har appen en fast meny med fire valg: Oppdrag, Mine oppdrag, Meldinger og Profil. Ved «Mine oppdrag» står antall oppdrag som trenger handling (FR-18), og ved «Meldinger» antall uleste meldinger (FR-29).
 **Sporing:** briefen: «Viktigste skjermbilder»; sensorveiledningen, kriterium 4 · **Prioritet:** Må
 
-*Testes ved:* Manuell gjennomgang av kjerneflyten, den automatiske tilgjengelighetstesten (SM-5) og de automatiske testene for tallet i FR-18.
+*Testes ved:* Manuell gjennomgang av kjerneflyten, den automatiske tilgjengelighetstesten (SM-5) og de automatiske testene for tallene i FR-18 og FR-29.
 
 ### NFR-12: Sikkerhet mot vanlige angrep
 Tekst fra brukere og fra KI-tjenesten vises alltid som tekst, aldri som HTML, og handlinger som endrer data, kan ikke utløses fra andre nettsteder.
@@ -655,7 +696,7 @@ Tekst fra brukere og fra KI-tjenesten vises alltid som tekst, aldri som HTML, og
 
 - Opplastede filer åpnes og kodes om på serveren, og bare JPEG, PNG og WebP godtas (FR-27, AD-18).
 
-*Testes ved:* En automatisk test sjekker at `<script>alert(1)</script>` i tittel, beskrivelse, bildetekst, melding, kommentar og «om meg» vises som tekst. Mekanismen mot forespørsler fra andre nettsteder velges i arkitekturen og testes der.
+*Testes ved:* En automatisk test sjekker at `<script>alert(1)</script>` i tittel, beskrivelse, bildetekst, melding ved interesse, melding i en samtale, kommentar og «om meg» vises som tekst. Mekanismen mot forespørsler fra andre nettsteder velges i arkitekturen og testes der.
 
 ## 6. Omfang og avgrensning
 
@@ -666,13 +707,15 @@ Alle FR-er og NFR-er i dette dokumentet er med i v1, prioritert slik:
 | Prioritet | Krav | Betyr |
 |---|---|---|
 | Må | FR-1–FR-21, NFR-1–NFR-12 | Kjerneflyten og kvalitetskravene. Bygges først; v1 er ikke ferdig uten dem. |
-| Bør | FR-22, FR-23–FR-26, FR-27 | Bygges når kjerneflyten er ferdig og stabil. |
+| Bør | FR-22, FR-23–FR-26, FR-27, FR-28, FR-29 | Bygges når kjerneflyten er ferdig og stabil. FR-28 og FR-29 bygges før FR-23–FR-26 er ferdige (§9.2). |
 
 Blir tiden for knapp, kuttes Bør-krav før noe Må-krav, og hvert kutt føres i endringsloggen med begrunnelse. Et kutt endrer andre krav slik:
 
 - **Kuttes FR-22:** Ingen bruker får skrevet «om meg», og postnummer og telefonnummer kan ikke endres etter registrering. «Om meg» og redigering av profil tas da ut av FR-21, NFR-12 og SM-5.
 - **Kuttes FR-23–FR-26:** Appen har ingen KI-funksjon. R12 og SK10 gjelder ikke, NFR-5 og SM-2 gjelder da R1–R11 og R13, og SM-4 måler UJ-1 steg 1 og 3. Avviket føres i §9.2.
 - **Kuttes FR-27:** Oppdrag har ikke bilde. FR-4, FR-9, FR-10, NFR-9 og NFR-12 mister linjene om bildet, og «Hva viser bildet?» og bildet tas ut av SM-5.
+- **Kuttes FR-29:** Ingen uleste og intet tall ved «Meldinger». Samtalene sorteres med nyeste melding først. NFR-9 og NFR-11 mister linjene om lest-status og tallet.
+- **Kuttes FR-28 (og dermed FR-29):** Menyen har tre valg. FR-4, FR-9, FR-12, FR-13, FR-14, FR-17, FR-18, NFR-9, NFR-11 og NFR-12 mister linjene om samtaler, og sidene tas ut av SM-5. «Meldinger/chat i appen» står igjen i §6.2.
 
 ### 6.2 Utsatt til senere trinn
 
@@ -680,8 +723,7 @@ Blir tiden for knapp, kuttes Bør-krav før noe Må-krav, og hvert kutt føres i
 - Identitetsverifisering med BankID eller Vipps
 - Brukere under 18 år med godkjenning fra foresatte
 - Kart og avstandsbasert matching (erstatter postnummer)
-- Meldinger/chat i appen
-- Varsler på e-post eller push – uten varsler må brukeren selv åpne «Mine oppdrag» for å se endringer
+- Varsler på e-post eller push – uten varsler må brukeren selv åpne «Mine oppdrag» for å se endringer og se på tallet ved «Meldinger» for å se nye meldinger
 - Glemt passord (tilbakestilling via e-post) – krever utsending av e-post, som er utsatt sammen med varsler. I v1 kan passord ikke tilbakestilles; passordene til testbrukerne står i README (NFR-2). En bruker som har glemt passordet, kan verken logge inn, slette kontoen (FR-4) eller registrere seg på nytt med samme e-post. Da må gruppen hjelpe manuelt ved å tilbakestille passordet eller slette kontoen direkte i databasen
 - Rapportering og blokkering av brukere – i v1 bygges tillit gjennom vurderinger og tilbakemeldinger (FR-20, FR-21), og oppdragsgiveren velger selv hjelper og kan fjerne hen (FR-15, FR-17)
 - Eksport av erfaringsoversikt til PDF
@@ -694,13 +736,13 @@ Nabolagshelten har ingen betaling i appen. Den skal heller ikke være en jobbpor
 ## 7. Suksessmål
 
 **Primære**
-- **SM-1:** Alle krav FR-1–FR-27 og NFR-1–NFR-12 er dekket av akseptansekriterier i stories, og testene for dem passerer. Bør-krav som er kuttet etter §6.1, er unntatt. Dermed er også suksesskriteriene i briefen (SK1–SK10) oppfylt, med avvikene i §9.2 og bortsett fra det som er kuttet.
+- **SM-1:** Alle krav FR-1–FR-29 og NFR-1–NFR-12 er dekket av akseptansekriterier i stories, og testene for dem passerer. Bør-krav som er kuttet etter §6.1, er unntatt. Dermed er også suksesskriteriene i briefen (SK1–SK10) oppfylt, med avvikene i §9.2 og bortsett fra det som er kuttet.
 - **SM-2:** Hver regel R1–R13 har minst én automatisk test som passerer, unntatt R12 hvis KI-forslag er kuttet (§6.1). Validerer NFR-5.
 - **SM-3:** En person utenfor gruppen får appen i gang ved å følge README, uten hjelp. Validerer NFR-1, NFR-2.
 
 **Sekundære**
 - **SM-4:** I en brukertest med minst to testpersoner utenfor gruppen, der minst én er over 60 år eller lite vant med apper, klarer hver av dem å legge ut et oppdrag (UJ-1, steg 1–3) på under to minutter på mobil eller nettbrett. Tiden måles fra testpersonen trykker «Legg ut oppdrag» til oppdraget er publisert. Enhet, nettleser og tid dokumenteres som manuell test. Validerer FR-5, NFR-6, NFR-7.
-- **SM-5:** Automatisk tilgjengelighetstest (axe) finner ingen feil på nivåene «serious» eller «critical» på sidene og tilstandene i test T1 i [EXPERIENCE.md § Accessibility Floor](../../ux-designs/ux-G22-bernardo-kverno-moystad-nguyen-2026-11-07/EXPERIENCE.md#accessibility-floor). Lista dekker minst de fem viktigste skjermbildene i briefen (oppdragsoversikt, nytt oppdrag, oppdragsdetaljer, Mine oppdrag og profil), registrering, innlogging, redigering av profil, et skjema med valideringsfeil og hver bekreftelsesdialog, og i tillegg tomme tilstander (oversikt uten treff, tom fane i «Mine oppdrag» og detaljer uten interesserte), KI-forslag og KI-feil, tilbakemelding, oversikt og detaljer med bilde, feilside og slettet bruker. Den samme testen sjekker at det ikke er vannrett rulling ved 320 px. Validerer NFR-7, NFR-11.
+- **SM-5:** Automatisk tilgjengelighetstest (axe) finner ingen feil på nivåene «serious» eller «critical» på sidene og tilstandene i test T1 i [EXPERIENCE.md § Accessibility Floor](../../ux-designs/ux-G22-bernardo-kverno-moystad-nguyen-2026-11-07/EXPERIENCE.md#accessibility-floor). Lista dekker minst de fem viktigste skjermbildene i briefen (oppdragsoversikt, nytt oppdrag, oppdragsdetaljer, Mine oppdrag og profil), registrering, innlogging, redigering av profil, et skjema med valideringsfeil og hver bekreftelsesdialog, og i tillegg tomme tilstander (oversikt uten treff, tom fane i «Mine oppdrag» og detaljer uten interesserte), KI-forslag og KI-feil, tilbakemelding, oversikt og detaljer med bilde, Meldinger (med samtaler og tom), samtale (der det kan skrives, der det ikke kan skrives, og med feil), feilside og slettet bruker. Den samme testen sjekker at det ikke er vannrett rulling ved 320 px. Validerer NFR-7, NFR-11.
 
 **Motmål (skal ikke optimeres)**
 - **SM-C1:** Andel oppdrag laget med KI-forslag. Skal ikke presses opp; KI-en er et valgfritt hjelpemiddel, og manuell utfylling skal være like enkel. Måles ikke, men brukes som retningslinje i UX-steget. Motvekt til SM-4.
@@ -740,6 +782,7 @@ Ingen åpne spørsmål blokkerer stories. Alle punktene under er løst (v1.2): U
 | R12 | KI endrer aldri oppdrag; bare beskrivelsen sendes | FR-23, FR-24, FR-25 |
 | R13 | Bare brukeren selv sletter konto | FR-4 |
 | — | Bilde av oppdraget: tillegg fra produkteier, ingen regel i briefen (§9.2) | FR-27 |
+| — | Meldinger: tillegg fra produkteier, utsatt i briefen (§9.2) | FR-28, FR-29 |
 
 | Suksesskriterium i briefen | Krav |
 |---|---|
@@ -807,6 +850,7 @@ Briefen v2.2 avgjør ikke alt. Tabellen viser hvor PRD-en presiserer, avviker el
 | Universell utforming, robusthet og repo | Delvis | WCAG 2.1 AA (NFR-7), robust mot ugyldig input (NFR-10), navigasjon (NFR-11), `.gitignore` og testkommando i README (NFR-1, NFR-3) | Fra sensorveiledningen |
 | Beskyttelse av `main` | Ikke sagt | **Avvik fra arkitekturen (2026-11-24):** `main` kan ikke beskyttes teknisk. README har regelen i stedet: all kode går via PR med grønn CI før merge, mens logger (`.logs/`) og `sprint-status.yaml` kan pushes direkte til `main` | Ingen i gruppen har admin-rettighet på repoet i organisasjonen IBE160-2026, så GitHub sin beskyttelse av grener kan ikke slås på (beslutning av Heidi, story 1.1) |
 | Bilde av oppdraget | Ikke nevnt | **Tillegg (2026-11-27):** ett valgfritt bilde per oppdrag med påkrevd bildetekst, vist i oversikten og detaljene. Lagret uten metadata. Kjent begrensning for store bilder uten JavaScript (FR-27) | Gjør det lettere for hjelperen å anslå jobben. Ønsket av Heidi under Epic 2. Bør, så kjerneflyten avhenger ikke av det |
+| Meldinger i appen | Utsatt til senere trinn | **Avvik (2026-12-03):** samtaler mellom oppdragsgiveren og hver interessert, fanen «Meldinger» med miniatyr av oppdragsbildet, og tall for uleste i menyen (FR-28, FR-29). Bør. Bygges før story 5.2 og 6.3, mot motmålet SM-C2 (§7) | Heidi testet appen og fant at partene ikke kan avklare noe før valget uten å dele telefonnummer. Story 6.3 ligger fast, og kravene er Bør, så innleveringen avhenger ikke av dem |
 
 ## Endringslogg
 
@@ -820,3 +864,4 @@ Briefen v2.2 avgjør ikke alt. Tabellen viser hvor PRD-en presiserer, avviker el
 | 2026-11-23 | 1.2 | Avstemt mot UX-spinene og arkitekturspinen. **FR-18:** nytt merke «Velg hjelper»; flere merker på samme oppdrag vises alle; gruppene «Trenger handling», «Pågår» og «Ferdige» i begge faner; hjelper-fanen grupperes etter brukerens egen situasjon, ikke oppdragets status (endrer v1.1); tall ved «Mine oppdrag» i menyen (også NFR-11). **NFR-7:** flyter om ved 320 px (WCAG 1.4.10), og «Testes ved» viser til T1–T5 i EXPERIENCE.md. **SM-5:** viser til test T1 i EXPERIENCE.md, med flere tilstander (tomme tilstander, KI-feil, feilside, slettet bruker) og sjekk ved 320 px. **FR-5:** tid angis og vises i norsk tid, med testbare regler ved sommertid; lagringen avgjøres i arkitekturen (AD-9). **Etter rubrikk-review (`review-rubric-v1.2.md`):** «Merke» og «Situasjon» i ordlisten (§3), og UJ-2 bruker «står som» om situasjoner; merket «Oppdraget er endret …» vises bare ved «Venter på svar» (FR-6, FR-18); situasjonen «Tidspunktet er passert» står under «Ferdige»; avveiningen for «Hjelperen trakk seg» er skrevet inn. §8 markert som løst, ny rad i §9.2. |
 | 2026-11-24 | 1.2.1 | To rader i §9.2 fra story 1.1: postnumre bare for gateadresser (Brings kategori G og B), og regelen om PR med grønn CI i README i stedet for teknisk beskyttelse av `main`. |
 | 2026-11-27 | 1.3 | Ny FR-27 Bilde av oppdraget (Bør), fra Heidi under Epic 2. Linjer i FR-4, FR-9, FR-10, NFR-9, NFR-12, §6.1, SM-1, SM-5, §9.1 og §9.2. Se [sprint-change-proposal-2026-11-27.md](../../sprint-change-proposal-2026-11-27.md). |
+| 2026-12-03 | 1.4 | Nye FR-28 Samtale om et oppdrag og FR-29 Meldinger-fanen og uleste meldinger (Bør), fra Heidi etter test av appen. Ny §4.9 og tre begreper i §3. Linjer i FR-4, FR-9, FR-12, FR-13, FR-14, FR-17, FR-18, NFR-9, NFR-11, NFR-12, §6.1, §6.2, SM-1, SM-5, §9.1 og §9.2. Avvik fra SM-C2 begrunnet i §9.2. Se [sprint-change-proposal-2026-12-03.md](../../sprint-change-proposal-2026-12-03.md). |
