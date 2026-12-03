@@ -19,7 +19,7 @@ excluded:
 
 ## Overview
 
-Dokumentet deler kravene i PRD v1.3, UX-spinene (DESIGN.md og EXPERIENCE.md) og arkitekturspinen opp i epics og stories som kan implementeres. Krav-ID-ene (FR-N, NFR-N, AD-N, UX-DR-N) brukes i stories, commits, tester og PR-er, slik PRD §0 og arkitekturkonvensjonen «Sporbarhet» krever.
+Dokumentet deler kravene i PRD v1.4, UX-spinene (DESIGN.md og EXPERIENCE.md) og arkitekturspinen opp i epics og stories som kan implementeres. Krav-ID-ene (FR-N, NFR-N, AD-N, UX-DR-N) brukes i stories, commits, tester og PR-er, slik PRD §0 og arkitekturkonvensjonen «Sporbarhet» krever.
 
 **Kildeprioritet:** PRD > arkitekturspinen og UX-spinene > mockups. Kravteksten under er et sammendrag for sporing. Ved tvil gjelder ordlyden i PRD-en, og tekstene i EXPERIENCE.md gjelder ordrett.
 
@@ -27,7 +27,7 @@ Dokumentet deler kravene i PRD v1.3, UX-spinene (DESIGN.md og EXPERIENCE.md) og 
 
 ### Functional Requirements
 
-Prioritet etter PRD §6.1: **Må** = FR-1–FR-21, **Bør** = FR-22–FR-27.
+Prioritet etter PRD §6.1: **Må** = FR-1–FR-21, **Bør** = FR-22–FR-29.
 
 **Konto og innlogging (§4.1)**
 
@@ -80,6 +80,11 @@ Prioritet etter PRD §6.1: **Må** = FR-1–FR-21, **Bør** = FR-22–FR-27.
 - **FR-25: Kontroll av KI-svar** (Bør). Gyldig JSON med kategori fra lista, tittel og beskrivelse som følger reglene i FR-5, og tips på høyst 200 tegn. Ugyldige svar vises ikke. Tidsavbrudd etter 10 s. Vennlig melding, og skjemaet beholdes. Svaret vises som ren tekst. Testdobler for ugyldig JSON, ukjent kategori, for lang tekst, feil og for sent svar.
 - **FR-26: Mock-modus** (Bør). Tom nøkkel eller plassholder betyr mock. Nøkkelordtabellen der nøkkelordet treffer starten av et ord, og den første kategorien som treffer, gjelder. Tittel fra første setning, og beskrivelse med stor forbokstav og eventuelt punktum. Ingen tips. Deterministisk. Testene kjører alltid i mock-modus.
 
+**Meldinger (§4.9, Bør, tillegg 2026-12-03)**
+
+- **FR-28: Samtale om et oppdrag** (Bør). Samtalen opprettes når hjelperen melder interesse første gang, og meldingen ved interessen blir første melding. Samme samtale ved ny interesse. Bare oppdragsgiveren og hjelperen ser den, og andre får 404. Begge kan skrive når status er Åpen og hjelperen er interessert (også etter tidspunktet), eller når hjelperen er valgt og status er Hjelper valgt eller Utført. Ellers kan samtalen leses, og grunnen står. 1–1 000 tegn, og dobbel innsending gir én melding. Eldste først med avsender og tidspunkt. Hjelpetekst om adresse og telefon. Lenker fra detaljene og interessertlista. Nye meldinger vises ved sidelasting («Se etter nye meldinger»).
+- **FR-29: Meldinger-fanen og uleste meldinger** (Bør). Alle samtaler med oppdragets tittel som overskrift og lenke, motpart, «2 nye meldinger», starten av siste melding og tidspunkt. Miniatyr av oppdragsbildet når brukeren ser detaljene. Uleste først, ellers nyeste først. Ulest til mottakeren åpner samtalen, og egne meldinger er aldri uleste. «Ny» på uleste i samtalen. Tall ved «Meldinger» i menyen («Meldinger, 2 uleste»), ikke ved 0. Tomtilstand med lenke til oversikten.
+
 ### NonFunctional Requirements
 
 Alle er **Må** og med i Definition of Done for hver story (PRD §5).
@@ -92,9 +97,9 @@ Alle er **Må** og med i Definition of Done for hver story (PRD §5).
 - **NFR-6: Responsiv.** Kjerneflyten fungerer fra 360 px til PC uten vannrett rulling. *Testes ved:* UJ-1 og UJ-2 ved 360, 768 og 1280 px med skjermbilder.
 - **NFR-7: Universell utforming, WCAG 2.1 AA.** Kontrast, tastatur med synlig fokus (også dato og klokkeslett), etiketter og feil ved feltet, tekst på knapper, 18 px brødtekst, 48 px trykkflater, 200 % zoom og omflyt ved 320 px, status med ord, statusmeldinger som leses opp, fokus inn i og ut av dialoger, `lang="nb"` og tomtilstander. *Testes ved:* T1–T5 i EXPERIENCE.md.
 - **NFR-8: Tydelig og enkelt språk.** Ordene fra ordlisten, kvittering for hver handling og bekreftelse for handlinger som ikke kan angres. *Testes ved:* manuell gjennomgang mot ordlisten.
-- **NFR-9: Personvern.** Lagrer bare de listede opplysningene og aldri adresse. Eksempeldata er oppdiktet. *Testes ved:* gjennomgang av databaseskjemaet.
+- **NFR-9: Personvern.** Lagrer bare de listede opplysningene (også meldinger og lest-status, PRD v1.4) og aldri adresse. Eksempeldata er oppdiktet. *Testes ved:* gjennomgang av databaseskjemaet.
 - **NFR-10: Robust mot ugyldig input.** Validering på serveren og forståelige meldinger, aldri en teknisk feil. *Testes ved:* automatiske tester med ugyldige verdier til hvert skjema og hver handling.
-- **NFR-11: Navigasjon.** Fast meny med Oppdrag, Mine oppdrag og Profil, og antallet ved «Mine oppdrag». *Testes ved:* manuelt, med axe og med testene for tallet.
+- **NFR-11: Navigasjon.** Fast meny med Oppdrag, Mine oppdrag, Meldinger og Profil, antallet ved «Mine oppdrag» og antallet uleste ved «Meldinger» (PRD v1.4). *Testes ved:* manuelt, med axe og med testene for tallene.
 - **NFR-12: Sikkerhet mot vanlige angrep.** Tekst vises alltid som tekst, og handlinger kan ikke utløses fra andre nettsteder. *Testes ved:* en automatisk XSS-test på alle tekstfelt og en CSRF-test.
 
 ### Additional Requirements
@@ -137,6 +142,7 @@ Fra arkitekturspinen. **Startmal:** Arkitekturen bruker ingen startmal. Det er e
 - **AR-29 Tester:** `uv run pytest`. Midlertidig SQLite (Postgres i CI) med `alembic upgrade head` én gang, og hver test rulles tilbake. Fabrikkene `lag_bruker`, `lag_oppdrag`, `lag_interesse`, `lag_tilbakemelding` og `sett_na` ligger bare i `tests/conftest.py`. Hver regel testes mot serveren, også dobbel innsending. FR-3-testen forventer 303 for GET og 401 for POST. Tester av CSRF, headere og rekkefølgen på mellomvaren. E2E bruker `POST /_test/tilstand`. T1 kjøres med axe ved 360 og 1280 px og sjekk ved 320 px. T2–T6 er protokoller i `docs/tester/`.
 - **AR-30 Logging og sporbarhet:** Passord, telefon, e-post, sesjonsnøkler og KI-tekst logges aldri. Commits, tester og docstrings for regler oppgir krav-ID-en.
 - **AR-31 Bilder (AD-18):** Bare `oppdrag/bilde.py` åpner opplastede filer, med Pillow 13.0.x (12.x har kjente sårbarheter, beslutning i spec 2.7): formatet etter innholdet (JPEG, PNG eller WebP), høyst 4 MB og 40 megapiksler sjekket før dekoding, snudd etter EXIF-orienteringen, og lagret som JPEG på høyst 1 600 px og miniatyr på høyst 640 px uten metadata. Tabellen `oppdragsbilde` (én rad per oppdrag, `LargeBinary`) eies av `oppdrag`. `GET /oppdrag/{oppdrag_id:int}/bilde` og `/bilde/liten` krever innlogging og har samme tilgangsregel og samme 404 som detaljene (FR-9), med `Cache-Control: private, max-age=31536000, immutable` og `?v=` i URL-en. Ved 422 ligger bildet i det skjulte feltet `bilde_beholdt` (base64) og behandles på nytt ved neste innsending. Skjemaet har `enctype="multipart/form-data"`, og CSRF-mellomvaren leser filfelt uten å gjøre dem til tekst. `bilde.js` skalerer bildet ned i nettleseren før innsending. Bildet slettes med oppdraget og ved sletting av konto (AD-8).
+- **AR-32 Meldinger (AD-19):** `oppdrag` eier `samtale` (unik `(oppdrag_id, hjelper_id)`, `giver_lest_til` og `hjelper_lest_til` som melding-id) og `melding` (unik `skjema_id`). Reglene ligger i `oppdrag/meldinger.py`: `samtale_for` (bare partene, ellers `FinnesIkke`) og `kan_skrive` (Åpen med interesse, eller valgt hjelper på Hjelper valgt eller Utført), beregnet ved lesing. `meld_interesse` lager samtalen og første melding i samme transaksjon. Å sende en melding øker ikke `oppdrag.versjon` (unntak fra AD-2), og GET av samtalen merker den som lest (unntak fra AD-5). Menykroken gir `Menytall(mine_oppdrag, meldinger)`. Ved sletting av konto slettes samtalene først (AD-8). Miniatyren vises bare med innsyn i detaljene (AD-18). Ingen polling. Rutene `/meldinger` og `/meldinger/{samtale_id:int}`. Fabrikkene `lag_samtale` og `lag_melding`. Meldingstekst logges aldri.
 
 ### UX Design Requirements
 
@@ -190,6 +196,11 @@ Fra DESIGN.md og EXPERIENCE.md. Tekstene markert [ASSUMPTION] i EXPERIENCE.md og
 
 - **UX-DR33 Bilde av oppdraget:** Filfeltet «Bilde (valgfritt)» i steg 1 rett etter beskrivelsen (etter «Få forslag» og KI-teksten), med `accept="image/jpeg,image/png,image/webp"` og hjelpetekstene «Ikke vis husnummer, bilskilt, navn eller ansikter.» og «JPEG, PNG eller WebP, høyst 4 MB.». «Hva viser bildet?» med teller (120) vises med CSS `:has()` når en fil er valgt eller et bilde er beholdt. Et beholdt bilde vises som miniatyr (høyst 160 px bred) med «Fjern bildet», og ved redigering står «Bytt bilde» og «Fjern bildet». Filfeltet har 48 px trykkflate og samme fokusring som andre felt. Kortet i oversikten har miniatyren øverst (16:9, `object-fit: cover`, `alt=""`, `loading="lazy"`, `width` og `height`), og kort uten bilde har ingen plassholder. Detaljene viser bildet under tittelen med bildeteksten som `alt`, i full innholdsbredde og høyst 480 px høyt (`object-fit: contain`), uten lenke. Forhåndsvisningen viser bildet. Radene under «Mine oppdrag» viser ikke bildet.
 
+**Meldinger (FR-28, FR-29, Bør)**
+
+- **UX-DR34 Meldinger og samtale:** Flatene «Meldinger» og «Samtale», tekstene, fokusreglene og sidetitlene i EXPERIENCE.md. `samtale-rad` med miniatyr (72 × 72 px, `alt=""`, bare med innsyn), tittel som lenke og `h2`, motpart, «2 nye meldinger» som `action-tag` og siste melding kuttet ved 120 tegn. `melding` i en `<ol>`, eldste først, med avsender som tekst og «Ny» på uleste. Skrivefelt med teller (1 000), hjelpeteksten om adresse og telefon, «Send», «Skriv en melding» og «Se etter nye meldinger». Grunnen står i stedet for feltet når det ikke kan skrives. Lenkene «Skriv til …» / «Se samtalen med …» i detaljene. Fokus på den nye meldingen etter «Send». Komponentavsnittet for kvitteringer heter «Kvitteringer og feil».
+- **UX-DR35 Fire menyvalg:** Oppdrag · Mine oppdrag · Meldinger · Profil. Bunnmeny med `repeat(4, minmax(0, 1fr))` og snakkeboble-ikon, `nav-badge` på «Mine oppdrag» og «Meldinger», og tekst som brytes ved 320 px. «Meldinger, 2 uleste» for skjermleser. Samtalen markerer «Meldinger» med `aria-current="true"`.
+
 ### FR Coverage Map
 
 | Krav | Epic | Kort |
@@ -221,6 +232,8 @@ Fra DESIGN.md og EXPERIENCE.md. Tekstene markert [ASSUMPTION] i EXPERIENCE.md og
 | FR-25 | Epic 5 | Kontroll av KI-svar (Bør) |
 | FR-26 | Epic 5 | Mock-modus (Bør) |
 | FR-27 | Epic 2 | Bilde av oppdraget (Bør), story 2.7, med linjer i 4.5 (sletting) og 6.1 |
+| FR-28 | Epic 7 | Samtale om et oppdrag (Bør), story 7.1 |
+| FR-29 | Epic 7 | Meldinger-fanen og uleste (Bør). Lista og miniatyren kommer i 7.1, og uleste og tallet i 7.2 |
 
 | Kvalitetskrav | Epic |
 |---|---|
@@ -231,14 +244,14 @@ Fra DESIGN.md og EXPERIENCE.md. Tekstene markert [ASSUMPTION] i EXPERIENCE.md og
 | NFR-5, NFR-8, NFR-10, NFR-12 | Alle epics (Definition of Done); mekanismene (AD-5, AD-11, feilhandlere) i Epic 1 |
 | NFR-6, NFR-7 | Alle epics (T1 med axe for nye sider); T2–T5 i Epic 6 |
 | NFR-9 | Epic 1 (datamodell for bruker), Epic 4 (sletting), gjennomgang i Epic 6 |
-| NFR-11 | Epic 1 (meny), Epic 3 (antallet ved «Mine oppdrag») |
+| NFR-11 | Epic 1 (meny), Epic 3 (antallet ved «Mine oppdrag»), Epic 7 (fjerde valg og antallet ved «Meldinger») |
 | SM-4 (T6) | Epic 6 |
 
 **Definition of Done for hver story:** akseptansekriteriene er oppfylt og testet automatisk der det er mulig; regler testes direkte mot serveren (NFR-5) inkludert dobbel innsending der det gjelder; ugyldig input gir forståelige meldinger (NFR-10); tekst vises som tekst (NFR-12); nye sider og tilstander er med i T1 (axe) og har ingen vannrett rulling ved 320 px; den nye flaten er sjekket med tastatur i cirka fem minutter (Tab gjennom alt, synlig fokus, dialoger og skjema virker; dette er ikke den fullstendige T2-protokollen); seed dekker det nye (NFR-2); ingen av mønstrene i UX-DR30 (skjulte funksjoner, hover som eneste måte, meldinger som forsvinner, interaktive elementer i lenker osv.) er brukt; README er oppdatert; én Alembic-migrering hvis skjemaet endres (AD-13); commits og tester oppgir krav-ID-ene.
 
 ## Epic List
 
-**Tidsramme:** Frist 15. desember 2026; målet er å være ferdig noen dager før. **Arbeidsfordeling:** Den kritiske veien er lagt opp slik at én person kan fullføre den. Oppgaver som ikke blokkerer noe (testprotokoller, brukertest, README-test, gjennomlesing av PR-er), kan tas av hvem som helst i gruppen. Blir tiden knapp, kuttes Epic 5 (Bør) først, deretter FR-22, og infrastruktur etter kuttlista i AR-11. Hvert kutt føres i PRD §9.2.
+**Tidsramme:** Frist 15. desember 2026; målet er å være ferdig noen dager før. **Arbeidsfordeling:** Den kritiske veien er lagt opp slik at én person kan fullføre den. Oppgaver som ikke blokkerer noe (testprotokoller, brukertest, README-test, gjennomlesing av PR-er), kan tas av hvem som helst i gruppen. Blir tiden knapp, kuttes Epic 5 (Bør) først, deretter FR-22, og infrastruktur etter kuttlista i AR-11. **Fra 2026-12-03:** Epic 7 (Meldinger) bygges før 6.3 og 5.2, og kuttrekkefølgen er 5.2, så 7.2, så 7.1. Story 6.3 ligger fast. Hvert kutt føres i PRD §9.2.
 
 **Sjekkpunkter med kuttregler** (bestemt på forhånd, så det ikke må vurderes under tidspress):
 
@@ -247,11 +260,14 @@ Fra DESIGN.md og EXPERIENCE.md. Tekstene markert [ASSUMPTION] i EXPERIENCE.md og
 | lørdag 28. nov. | Epic 1 | Kutt story 2.6 (fullstendig AD-7) og 2.2 (to steg på mobil) |
 | torsdag 3. des. | Epic 2 | Kutt Epic 5 (KI) |
 | tirsdag 8. des. | Epic 3 | Kutt story 4.4 (redigere profil, FR-22) |
+| søndag 6. des. | Story 7.1 merget (lagt til 2026-12-03) | Kutt 5.2. Fortsett med 7.1 |
+| tirsdag 8. des. | Story 7.2 merget | Kutt 7.2 (uleste og tallet). 7.1 virker alene |
+| torsdag 10. des. | Epic 7 ferdig eller kuttet | Start 6.3 uansett |
 | lørdag 12. des. | Epic 4 og story 6.3 | Lever det som er ferdig, med kuttene dokumentert i PRD §9.2 |
 
 Testpersonene til story 6.2 (to personer utenfor gruppen, minst én over 60 år) og 6.3 (én person som setter opp appen på en ren maskin) avtales tidlig, med tidspunkt rundt 8.–10. desember.
 
-**Avhengigheter:** Epic 1 → 2 → 3 → 4. Epic 5 kan starte etter Epic 2. Epic 6 kommer til slutt og er uavhengig av Epic 5. Innad i en epic kan flere jobbe parallelt når første story er ferdig.
+**Avhengigheter:** Epic 1 → 2 → 3 → 4. Epic 5 kan starte etter Epic 2. Epic 6 kommer til slutt og er uavhengig av Epic 5. Epic 7 kommer etter Epic 4 og før story 6.3. Innad i en epic kan flere jobbe parallelt når første story er ferdig.
 
 ### Epic 1: Konto og innlogging
 En person kan registrere seg, logge inn og logge ut, og alt annet i appen krever innlogging. Appen kjører lokalt med eksempeldata og i produksjon på Vercel med Supabase. Skjelettet (AR-1) er story 1.1 (lokalt og CI) og 1.3 (Vercel og Supabase), med innloggingen (1.2) imellom, slik at produksjonssjekken kan bruke et ekte skjema. **Tidsramme:** Virker ikke produksjonspubliseringen etter cirka én dag med feilsøking, deles storyen. Skjelettet merges med lokal kjøring og CI, og publiseringen blir en egen story. Publiseringen går fra Actions med `VERCEL_TOKEN`, så Vercels GitHub-app trengs ikke (det bekreftes i et akseptansekriterium).
@@ -282,6 +298,11 @@ Kari kan få forslag til tittel, kategori og beskrivelse når hun legger ut et o
 En person utenfor gruppen får appen i gang fra README på en ren maskin, og testene for universell utforming og brukertesten er gjennomført og dokumentert.
 **FRs covered:** ingen nye
 **Også:** NFR-1 (SM-3), NFR-3 (dokumentert gitleaks), NFR-6, NFR-7 (T2–T5), NFR-9 (gjennomgang av skjemaet), SM-4 (T6); UX-DR31, UX-DR32.
+
+### Epic 7: Meldinger (Bør)
+Kari og de som har meldt interesse, kan skrive til hverandre i appen, både før og etter at hjelperen er valgt. Alle samtalene samles under «Meldinger» i menyen, med oppdragets tittel og bilde, og tallet i menyen viser uleste meldinger. Tillegg fra Heidi 2026-12-03 ([sprint-change-proposal-2026-12-03.md](sprint-change-proposal-2026-12-03.md)). Bygges før story 6.3 og 5.2.
+**FRs covered:** FR-28, FR-29 (og linjene om samtaler i FR-4, FR-9, FR-12, FR-13, FR-14, FR-17)
+**Også:** NFR-5, NFR-7, NFR-9, NFR-10, NFR-11 (fjerde menyvalg og antallet ved «Meldinger»), NFR-12; AR-32; UX-DR34, UX-DR35.
 
 ---
 
@@ -1417,7 +1438,11 @@ slik at jeg kan vurdere både produktet og prosessen innen 15–20 minutter.
 
 **Gitt** databaseskjemaet
 **Når** det gjennomgås mot lista i NFR-9
-**Så** lagres bare navn, e-post, passord-hash, telefon, postnummer, fødselsdato, innhold brukeren selv legger inn og data appen trenger for å virke, og gjennomgangen er dokumentert (NFR-9).
+**Så** lagres bare navn, e-post, passord-hash, telefon, postnummer, fødselsdato, innhold brukeren selv legger inn (også meldinger), lest-status for meldinger og data appen trenger for å virke, og gjennomgangen er dokumentert (NFR-9).
+
+**Gitt** at Epic 7 er bygget (eller kuttet)
+**Når** README leses
+**Så** nevner den meldinger og hvilke testbrukere som har samtaler og uleste meldinger, eller står det i statustabellen hva som er kuttet og hvorfor.
 
 **Gitt** planleggingsdokumentene
 **Når** de sammenlignes med appen som er levert
@@ -1427,3 +1452,126 @@ slik at jeg kan vurdere både produktet og prosessen innen 15–20 minutter.
 **Gitt** rotmappen
 **Når** den sjekkes
 **Så** finnes ingen løse filer, sikkerhetskopier, `.env`, `.venv`, `node_modules` eller byggmapper i repoet (sensorveiledningen, kriterium 7).
+
+---
+
+## Epic 7: Meldinger (Bør)
+
+Kari og de som har meldt interesse, kan skrive til hverandre i appen, både før og etter at hjelperen er valgt. Alle samtalene samles under «Meldinger» i menyen. Epicen kom til 2026-12-03 og bygges før story 6.3 og 5.2. Story 7.2 kan kuttes alene, og 7.1 virker uten den.
+
+### Story 7.1: Samtale om et oppdrag og fanen «Meldinger»
+
+Som oppdragsgiver eller interessert
+vil jeg kunne skrive til den andre om oppdraget i appen, og finne alle samtalene mine på ett sted,
+slik at vi kan avklare spørsmål før og etter valget uten å dele telefonnummer.
+
+**Krav:** FR-28, FR-29 (lista, miniatyren og tomtilstanden), FR-4, FR-9, FR-12, FR-13, FR-14, FR-17, NFR-2, NFR-5, NFR-9, NFR-10, NFR-11, NFR-12, AD-19, AR-32; UX-DR34, UX-DR35. **Kan kuttes** (Bør).
+
+**Acceptance Criteria:**
+
+**Gitt** et åpent oppdrag fra Kari
+**Når** Amir melder interesse med meldingen «Har egen spade»
+**Så** finnes én samtale mellom Kari og Amir om oppdraget, med «Har egen spade» som første melding fra Amir (FR-12, FR-28)
+**Og** melder Amir interesse uten melding, opprettes samtalen uten meldinger.
+
+**Gitt** en samtale der det kan skrives
+**Når** Kari skriver en melding og trykker «Send»
+**Så** lagres meldingen, siden lastes med den nye meldingen i fokus, og Amir ser den med Karis navn og tidspunktet neste gang han åpner samtalen (FR-28).
+
+**Gitt** en tom melding, bare mellomrom, eller 1 001 tegn
+**Når** den sendes
+**Så** vises «Skriv en melding.» eller «Teksten kan ha høyst 1000 tegn. Nå har den 1001.» ved feltet, ingenting lagres, og teksten beholdes (NFR-10).
+
+**Gitt** samme skjema sendt to ganger (samme `skjema_id`)
+**Når** begge forespørslene kommer
+**Så** finnes bare én melding, og den andre sendes tilbake til samtalen (AD-19, NFR-5).
+
+**Gitt** en tredje bruker, også en annen interessert på samme oppdrag
+**Når** hen åpner samtalen eller sender en melding direkte til serveren
+**Så** er svaret samme 404 som for en samtale som ikke finnes (FR-28, NFR-5).
+
+**Gitt** hver situasjon der det ikke kan skrives (interesse trukket, annen hjelper valgt, hjelper fjernet, hjelper trakk seg, oppdraget avbrutt)
+**Når** en av partene åpner samtalen
+**Så** vises meldingene, feltet er borte, grunnen står med teksten fra EXPERIENCE.md, og en melding sendt direkte til serveren avvises (FR-13, FR-17, FR-28)
+**Og** på Åpen der tidspunktet er passert, og på Hjelper valgt og Utført med valgt hjelper, kan begge skrive.
+
+**Gitt** en hjelper som trakk interessen
+**Når** hen melder interesse igjen med en ny melding
+**Så** brukes samme samtale, og den nye meldingen legges til etter de gamle (FR-28).
+
+**Gitt** detaljene
+**Når** den interesserte, valgt hjelper eller oppdragsgiveren åpner dem
+**Så** finnes lenken «Skriv til Kari» eller, hos oppdragsgiveren, «Skriv til Amir» ved hver interessert og ved telefonboksen («Se samtalen med …» når det ikke kan skrives), og ingen lenke står inne i en annen lenke (FR-9, FR-14, UX-DR34).
+
+**Gitt** en innlogget bruker
+**Når** hen ser menyen
+**Så** er valgene Oppdrag · Mine oppdrag · Meldinger · Profil, under 768 px i en bunnmeny med fire kolonner, og ved 320 px brytes teksten uten vannrett rulling (NFR-11, UX-DR35)
+**Og** på en samtale er «Meldinger» markert med `aria-current="true"`.
+
+**Gitt** «Meldinger»
+**Når** brukeren har samtaler
+**Så** står hver samtale som en `samtale-rad` med oppdragets tittel som lenke (`h2`), motpartens navn, starten av siste melding («Du: …» eller «Ingen meldinger ennå.») og tidspunktet, med nyeste melding først (FR-29)
+**Og** når oppdraget har bilde og brukeren kan se detaljene, vises miniatyren med `alt=""`. Ellers vises ingen `<img>`
+**Og** uten samtaler vises tomtilstanden med lenken «Se ledige oppdrag».
+
+**Gitt** en bruker som er part i samtaler, både som oppdragsgiver og som hjelper
+**Når** hen sletter kontoen (FR-4)
+**Så** finnes ingen av samtalene og meldingene hens i databasen, og teksten før sletting sier det
+**Og** testen i AD-8, som feiler slettingen til slutt med vilje, viser at ingenting er slettet når slettingen feiler.
+
+**Gitt** `<script>alert(1)</script>` i en melding
+**Når** samtalen og lista vises
+**Så** står teksten som tekst (NFR-12), og linjeskift i meldingen vises som linjeskift.
+
+**Gitt** seed
+**Når** eksempeldataene lastes
+**Så** finnes samtaler mellom testbrukerne: en før valget (med melding ved interessen), en med valgt hjelper og en der det ikke kan skrives (annen hjelper valgt), og minst én på et oppdrag med bilde (NFR-2)
+**Og** README beskriver hvilke testbrukere som har samtaler.
+
+**Gitt** T1
+**Når** testen kjøres
+**Så** er Meldinger (med samtaler og tom), samtale der det kan skrives, der det ikke kan skrives, og med feil, uten brudd på nivåene «serious» eller «critical», og uten vannrett rulling ved 320 px
+**Og** en kort T2-runde (tastatur) og T3-runde (skjermleser) gjennom å sende en melding og åpne Meldinger er lagt til protokollene i `docs/tester/`.
+
+### Story 7.2: Uleste meldinger og tall i menyen
+
+Som bruker uten varsler
+vil jeg se i menyen at noen har skrevet til meg, og hvilke samtaler som har nye meldinger,
+slik at jeg svarer uten å lete gjennom alle samtalene.
+
+**Krav:** FR-29, NFR-2, NFR-11, AD-19 (lest-status), AR-32; UX-DR34, UX-DR35. **Kan kuttes** (Bør), etter 5.2.
+
+**Acceptance Criteria:**
+
+**Gitt** at Amir har sendt to meldinger Kari ikke har sett
+**Når** Kari laster en hvilken som helst side
+**Så** viser menyen «Meldinger» med tallet 2, som skjermleser leser som «Meldinger, 2 uleste», og tallet vises ikke ved 0 (FR-29, NFR-11).
+
+**Gitt** samme situasjon
+**Når** Kari åpner «Meldinger»
+**Så** står linja «Du har 2 uleste meldinger.» under overskriften, samtalen står først med «2 nye meldinger» (med skjult «Ulest: »), og samtaler med uleste står foran de andre (FR-29).
+
+**Gitt** samme situasjon
+**Når** Kari åpner samtalen
+**Så** har de to meldingene «Ny» i denne visningen, og etterpå er tallet i menyen 0 og «Ny» borte ved neste lasting (FR-29).
+
+**Gitt** at Kari sender en melding
+**Når** hun ser menyen
+**Så** teller ikke hennes egen melding som ulest for henne, og den teller som én ulest for Amir.
+
+**Gitt** to meldinger med samme tidspunkt
+**Når** den ene er lest
+**Så** er tallet riktig, fordi lest-status lagres som melding-id (AD-19).
+
+**Gitt** samtaler med uleste meldinger fra flere oppdrag
+**Når** menyen vises
+**Så** er tallet summen av uleste meldinger fra motparter i alle samtalene til brukeren, og bare de (en test med to brukere og tre samtaler).
+
+**Gitt** seed
+**Når** eksempeldataene lastes
+**Så** har minst én testbruker uleste meldinger, slik at tallet synes ved første innlogging (NFR-2).
+
+**Gitt** T1
+**Når** testen kjøres
+**Så** er Meldinger med uleste og bunnmenyen med to tall ved 320 px uten brudd og uten vannrett rulling
+**Og** T3-runden fra 7.1 er utvidet med tallet i menyen og «Ny» i samtalen.
