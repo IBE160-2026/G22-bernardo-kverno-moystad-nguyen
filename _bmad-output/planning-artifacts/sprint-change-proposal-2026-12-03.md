@@ -1,7 +1,7 @@
 ---
 title: 'Sprint Change Proposal – Meldinger mellom oppdragsgiver og hjelper'
 date: '2026-12-03'
-status: 'til godkjenning'
+status: 'godkjent'
 trigger: 'Nytt krav fra Heidi (produkteier) etter egen test av appen'
 scope: 'Moderat'
 ---
