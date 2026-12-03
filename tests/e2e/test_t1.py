@@ -1134,3 +1134,20 @@ def test_ingen_vannrett_rulling_ved_320(page: Page, hjelpere: dict, side: str) -
     assert scroll <= klient, (
         f"Vannrett rulling på «{side}» ved 320 px: scrollWidth {scroll} > clientWidth {klient}"
     )
+
+
+@pytest.mark.parametrize("side", ["oppdrag-detaljer", "oppdrag-detaljer-med-bilde", "tilbakemelding-skjema"])
+def test_detaljer_med_stor_tekst_og_tekstavstand(page: Page, hjelpere: dict, side: str) -> None:
+    """T4: logo, kvittering og kategorimerke skal brytes ved økt tekststørrelse og tekstavstand."""
+    page.set_viewport_size({"width": 320, "height": 640})
+    SIDER[side](page, hjelpere)
+    page.add_style_tag(content="html { font-size: 200%; }")
+    scroll, klient = page.evaluate(RULLING)
+    assert scroll == klient
+
+    page.add_style_tag(content="""
+        * { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; }
+        p { margin-bottom: 2em !important; }
+    """)
+    scroll, klient = page.evaluate(RULLING)
+    assert scroll == klient

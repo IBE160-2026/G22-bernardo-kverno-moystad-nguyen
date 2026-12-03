@@ -274,6 +274,7 @@ main[tabindex="-1"]:focus-visible {
 }
 
 .logo__navn {
+  overflow-wrap: anywhere;
   font-family: var(--font-heading);
   font-size: var(--text-brand);
   font-weight: var(--weight-brand);
@@ -725,6 +726,7 @@ button.tekstknapp {
 .melding__overskrift,
 .melding__tekst {
   display: flex;
+  overflow-wrap: anywhere;
   gap: var(--spacing-2);
   align-items: flex-start;
   margin: 0;
@@ -1083,6 +1085,7 @@ input[type="file"]::file-selector-button {
 .statusmerke,
 .kategorimerke {
   display: inline-flex;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: 6px;
   padding: 3px 12px;
