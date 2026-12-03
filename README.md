@@ -14,14 +14,15 @@ Appen har én kjerneflyt: legge ut et oppdrag → melde interesse → velge hjel
 
 ## Status
 
-Frist for innlevering er 15. desember 2026. Tabellen viser status ved oppstart av story 6.3.
+Frist for innlevering er 15. desember 2026. Tabellen viser status 3. desember 2026. Ingen krav er kuttet: alle Må- og Bør-krav i PRD-en (FR-1–FR-29, NFR-1–NFR-12) er levert.
 
 | Område | Status |
 |---|---|
+| Planlegging | Ferdig: product brief v2.2, PRD v1.5, UX-design, arkitektur (AD-1–AD-19) og epics. PRD og epics er avstemt mot det som er levert. |
 | Kjerneflyt og profiler (Epic 1–4) | Ferdig, inkludert bilder, tilbakemeldinger og kontosletting |
-| KI-forslag (Epic 5) | Mock-modus er ferdig. OpenRouter (5.2) er ferdig på egen branch og avventer innfletting. |
-| Kvalitetssikring (Epic 6) | T2–T5 er ferdige. T6 er gjennomført med målebegrensningen i protokollen. Klargjøring for sensor (6.3) pågår. |
-| Meldinger (Epic 7) | Samtaler og fanen Meldinger (7.1) er under arbeid på egen branch. Uleste meldinger og menytall (7.2) står i backlog. |
+| KI-forslag (Epic 5) | Ferdig. Mock-modus (5.1) er standard lokalt og i tester. OpenRouter (5.2) brukes når nøkkel og den faste gratismodellen er satt, se [Forslag i «Nytt oppdrag»](#forslag-i-nytt-oppdrag). |
+| Meldinger (Epic 7) | Ferdig: samtaler og fanen «Meldinger» (7.1), og uleste meldinger med tall i menyen (7.2), med tilleggsrunder i T2 og T3 |
+| Kvalitetssikring (Epic 6) | T2–T5 er ferdige. T6 er gjennomført med målebegrensningen i protokollen. Klargjøring for sensor (6.3) pågår: README-testen med en person utenfor gruppen og sluttkontrollen gjenstår. |
 
 Se [sprintstatus](_bmad-output/implementation-artifacts/sprint-status.yaml) og [epics og stories](_bmad-output/planning-artifacts/epics.md).
 
@@ -76,6 +77,8 @@ Seed legger inn seks oppdiktede brukere i tre postnumre (NFR-2). E-post og passo
 | Nora Berg | nora@eksempel.no | nora-lokal-1 | 0572 Oslo | Oppdragsgiver i 0572: oppdrag i et annet postnummer enn Kari. |
 | Sofie Lie | sofie@eksempel.no | sofie-lokal-1 | 5006 Bergen | Oppdragsgiver i Bergen: viser at oversikten bare viser eget postnummer. |
 | Jonas Dahl | jonas@eksempel.no | jonas-lokal-1 | 5006 Bergen | Hjelper i Bergen: tester postnummerfilteret og andre postnumre. |
+
+Kari har 2 uleste meldinger og Ola 1, og Amir har ingen samtaler. Se [Samtaler](#samtaler-bare-for-lokal-testing).
 
 Etter fem feil passord på samme e-post innen 15 minutter er innloggingen sperret i 15 minutter (FR-2).
 
