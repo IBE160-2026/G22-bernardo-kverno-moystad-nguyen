@@ -1054,6 +1054,17 @@ def alvorlige_brudd(page: Page) -> list[str]:
 
 RULLING = "() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]"
 
+# Ved feil: de innerste elementene som går forbi høyrekanten, så feilmeldingen sier hva som stikker ut.
+FOR_BREDE = r"""() => {
+  const kant = document.documentElement.clientWidth;
+  const brede = [...document.querySelectorAll("body *")].filter((el) => el.getBoundingClientRect().right > kant + 0.5);
+  return brede
+    .filter((el) => !brede.some((annet) => annet !== el && el.contains(annet)))
+    .slice(0, 5)
+    .map((el) => `${el.tagName.toLowerCase()}${el.className ? "." + [...el.classList].join(".") : ""}`
+      + ` (høyre ${el.getBoundingClientRect().right.toFixed(1)} px): «${(el.textContent || "").trim().slice(0, 40)}»`);
+}"""
+
 
 def test_tilbakemelding_vises_pa_profilen(page: Page, hjelpere: dict) -> None:
     """FR-20, FR-21: en ny tilbakemelding oppdaterer mottakerens profil."""
@@ -1101,6 +1112,8 @@ def test_axe_og_rulling_fanger_bevisst_brudd(page: Page) -> None:
     assert any(linje.startswith("label (critical)") for linje in brudd), brudd
     scroll, klient = page.evaluate(RULLING)
     assert scroll > klient, (scroll, klient)
+    brede = page.evaluate(FOR_BREDE)
+    assert len(brede) == 1 and brede[0].startswith("div (høyre 4"), brede
 
 
 @pytest.mark.parametrize("bredde", BREDDER_AXE, ids=lambda b: f"{b}px")
@@ -1132,5 +1145,44 @@ def test_ingen_vannrett_rulling_ved_320(page: Page, hjelpere: dict, side: str) -
     SIDER[side](page, hjelpere)
     scroll, klient = page.evaluate(RULLING)
     assert scroll <= klient, (
-        f"Vannrett rulling på «{side}» ved 320 px: scrollWidth {scroll} > clientWidth {klient}"
+        f"Vannrett rulling på «{side}» ved 320 px: scrollWidth {scroll} > clientWidth {klient}; "
+        f"{page.evaluate(FOR_BREDE)}"
+    )
+
+
+@pytest.mark.parametrize(
+    "side",
+    [
+        "oppdrag-detaljer",
+        "oppdrag-detaljer-med-bilde",
+        "tilbakemelding-skjema",
+        "tilbakemelding-feltfeil",
+        "nytt-oppdrag-steg-2",
+        "mine-oppdrag-med-hjelper",
+    ],
+)
+def test_stor_tekst_og_tekstavstand_ved_320(page: Page, hjelpere: dict, side: str) -> None:
+    """NFR-6, NFR-7 (story 6.1, T4): logo, kvittering, feiloppsummering, status- og kategorimerker brytes
+    ved 200 % tekst og tekstavstand etter WCAG 1.4.12, uten vannrett rulling ved 320 px."""
+    page.set_viewport_size({"width": 320, "height": 640})
+    SIDER[side](page, hjelpere)
+    page.add_style_tag(content="html { font-size: 200%; }")
+    scroll, klient = page.evaluate(RULLING)
+    assert scroll <= klient, f"«{side}» med 200 % tekst: scrollWidth {scroll} > clientWidth {klient}; {page.evaluate(FOR_BREDE)}"
+
+    page.add_style_tag(content="""
+        * { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; }
+        p { margin-bottom: 2em !important; }
+    """)
+    scroll, klient = page.evaluate(RULLING)
+    assert scroll <= klient, (
+        f"«{side}» med 200 % tekst og tekstavstand: scrollWidth {scroll} > clientWidth {klient}; "
+        f"{page.evaluate(FOR_BREDE)}"
+    )
+
+    page.get_by_role("link", name="Hopp til innholdet").focus()
+    scroll, klient = page.evaluate(RULLING)
+    assert scroll <= klient, (
+        f"«{side}» med fokus på «Hopp til innholdet»: scrollWidth {scroll} > clientWidth {klient}; "
+        f"{page.evaluate(FOR_BREDE)}"
     )

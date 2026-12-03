@@ -36,7 +36,13 @@
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-5-redigere-og-avbryte.md`
   summary: Detaljsiden ruller vannrett ved 320 px når rotstørrelsen er 200 % (366 px > 320 px), også før dialogen åpnes.
-  evidence: Funnet av implementeringen i 2.5 under testen av dialogen ved 200 % tekst. Det er ikke forårsaket av 2.5, og T1 sjekker 320 px med vanlig tekststørrelse. Bør sjekkes i story 6.1 (T3, 200 % tekst) og rettes der.
+  evidence: Funnet i 2.5 under testen av dialogen ved 200 % tekst, reprodusert i story 6.1.
+  resolution: Løst for 200 % CSS-rotstørrelse 2026-12-03. Logo, kategorimerke og kvittering kan bryte lange ord. Detaljsiden med og uten bilde og tilbakemeldingsskjemaet målte 320 px også med økt tekstavstand. Full flyt med 200 % nettleserzoom, 200 % skjermskalering i Windows og liggende Android-telefon med skjermtastatur ble bestått manuelt 2026-12-03 ([T4](../../docs/tester/T4-bredder-og-zoom.md)).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-1-manuelle-tester-av-universell-utforming.md`
+  summary: Full tastaturgjennomgang, skjermleseropplesning og visuelle kontrast- og tilstandskontroller gjenstår.
+  evidence: Åpne kontrollpunkter i [T2](../../docs/tester/T2-tastatur.md), [T3](../../docs/tester/T3-skjermleser.md) og [T5](../../docs/tester/T5-kontrast-og-farge.md).
+  resolution: Løst 2026-12-03. Heidi gjennomførte T2 med bare tastatur, T3 med NVDA i Chrome på Windows og T5 med Windows' kontrasttema. Alle besto, og det ble ikke funnet feil. Kontrasten for valgt stjerne (5,39 / 6,36:1) og for fokus i toppmenyen (5,09:1) er regnet ut fra CSS og ført i T5.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-6-utlopt-innlogging.md`
   summary: CSRF-cookien har ingen `Max-Age`, så etter at nettleseren har vært lukket, gir en innsending 403 før AD-7 slår inn, og det utfylte innholdet går tapt.
@@ -59,3 +65,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-5-slette-egen-konto.md`
   summary: Slettes en testkonto som eier utførte oppdrag i seed (for eksempel Kari eller Sofie), og `python -m app.seed` kjøres på nytt, blir gravsteinens utførte oppdrag stående ved siden av de nye kopiene. Hjelperen får da dobbelt opp i profil og «Mine oppdrag».
   evidence: Funnet i planleggingen av 4.5. `bytt_ut_eksempeloppdrag` finner testbrukerne på e-post, og gravsteinen har ikke lenger e-post. `seed=1` i T1 tømmer alle tabellene og påvirkes ikke. Mulig retting: la `bytt_ut_eksempeloppdrag` også slette oppdrag som en gravstein eier, når tittelen står i `EKSEMPELOPPDRAG`. Severity low.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-1-manuelle-tester-av-universell-utforming.md`
+  summary: Forstørring av bare tekst gjennom operativsystemet (største skriftstørrelse på Android, eller «Tekststørrelse» i Windows) er ikke prøvd manuelt. T4 brukte skjermskalering i Windows, og forstørring av bare tekst er emulert med 200 % CSS-rotstørrelse.
+  evidence: Funnet i reviewen av 6.1 (Edge Case Hunter), medium og ikke verifisert. Det avgjøres med fem minutter på Android-telefonen med største skriftstørrelse gjennom UJ-1 og UJ-2, gjerne i økten for T6 (story 6.2). Resultatet føres i T4. I samme økt kan NVDAs ordlyd for treffantallet, feiloppsummeringen og en kvittering skrives ned ordrett i T3.

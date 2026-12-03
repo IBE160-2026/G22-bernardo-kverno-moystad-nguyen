@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-24-2026 00:00
-last_updated: 12-03-2026 15:35
+last_updated: 12-03-2026 17:31
 project: G22-bernardo-kverno-moystad-nguyen
 project_key: NOKEY
 tracking_system: file-system
@@ -75,8 +75,9 @@ development_status:
   5-2-ekte-ki-tjeneste-via-openrouter: backlog
   epic-5-retrospective: optional
 
-  epic-6: backlog
-  6-1-manuelle-tester-av-universell-utforming-t2-t5: backlog
+  epic-6: in-progress
+  # Protokollene ligger under docs/tester/. T2–T5 bestått 3.12.2026.
+  6-1-manuelle-tester-av-universell-utforming-t2-t5: review
   6-2-brukertest-med-personer-utenfor-gruppen-t6: backlog
   6-3-readme-og-repo-klare-for-sensor: backlog
   epic-6-retrospective: optional

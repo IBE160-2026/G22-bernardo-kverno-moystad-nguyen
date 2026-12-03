@@ -231,6 +231,9 @@ main[tabindex="-1"]:focus-visible {
   border-radius: var(--rounded-md);
   font-weight: var(--weight-bold);
   text-decoration: none;
+  /* Brytes heller enn å gi vannrett rulling når den får fokus ved 200 % tekst. */
+  overflow-wrap: anywhere;
+  hyphens: auto;
   transform: translateY(-200%);
 }
 
@@ -274,6 +277,8 @@ main[tabindex="-1"]:focus-visible {
 }
 
 .logo__navn {
+  overflow-wrap: anywhere;
+  hyphens: auto;
   font-family: var(--font-heading);
   font-size: var(--text-brand);
   font-weight: var(--weight-brand);
@@ -362,7 +367,9 @@ main[tabindex="-1"]:focus-visible {
   line-height: 1.2;
   text-align: center;
   white-space: normal;
-  overflow-wrap: break-word;
+  /* anywhere (ikke break-word) senker minstebredden, så «Profil» brytes ved 200 % tekst og 320 px. */
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .meny--bunn .meny__valg[aria-current] {
@@ -628,6 +635,9 @@ textarea[aria-invalid="true"] {
   line-height: var(--leading-label);
   text-align: center;
   text-decoration: none;
+  /* Senker minstebredden, så «Avbryt oppdrag» brytes ved 200 % tekst og 320 px. */
+  overflow-wrap: anywhere;
+  hyphens: auto;
   cursor: pointer;
 }
 
@@ -725,6 +735,7 @@ button.tekstknapp {
 .melding__overskrift,
 .melding__tekst {
   display: flex;
+  overflow-wrap: anywhere;
   gap: var(--spacing-2);
   align-items: flex-start;
   margin: 0;
@@ -1083,6 +1094,8 @@ input[type="file"]::file-selector-button {
 .statusmerke,
 .kategorimerke {
   display: inline-flex;
+  overflow-wrap: anywhere;
+  hyphens: auto;
   align-items: center;
   gap: 6px;
   padding: 3px 12px;
