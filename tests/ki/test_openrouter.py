@@ -91,6 +91,9 @@ def test_nyttelast_og_validert_svar(transport):
         assert all(kode in system["content"] for kode in KATEGORIKODER)
         assert "bokmål" in system["content"]
         assert bruker == {"role": "user", "content": beskrivelse}
+        assert data["temperature"] == 0
+        assert data["reasoning"] == {"enabled": False}
+        assert data["max_tokens"] == 800
         assert set(data) == {
             "model", "messages", "response_format", "temperature", "reasoning", "max_tokens"
         }
@@ -105,6 +108,7 @@ def test_nyttelast_og_validert_svar(transport):
     ("status", "data"),
     [
         (401, {"error": {"message": "Avvist"}}),
+        (502, _svar(json.dumps(GYLDIG))),
         (429, {"error": {"message": "Kvote hos leverandøren"}}),
         (200, {"error": {"message": "Leverandørfeil"}}),
         (200, {**_svar(json.dumps(GYLDIG)), "error": {"message": "Avvist"}}),
@@ -143,6 +147,18 @@ def test_nokkel_beskrivelse_og_svar_logges_ikke(transport, caplog, status):
     assert nokkel not in caplog.text
     assert beskrivelse not in caplog.text
     assert svarsentinel not in caplog.text
+
+
+def test_for_stort_svar_avbrytes_for_hele_responsen_er_lest(transport):
+    class StorRespons(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            yield b" " * (openrouter._MAKS_SVARBYTE + 4096)
+            pytest.fail("Klienten ba om mer data etter at grensen var overskredet")
+
+    transport(lambda request: httpx.Response(200, stream=StorRespons()))
+    assert asyncio.run(
+        service.hent_forslag(openrouter.OpenRouter(TESTNOKKEL), GYLDIG["beskrivelse"])
+    ) is None
 
 
 def test_samlet_frist_avbryter_openrouter(transport, monkeypatch):

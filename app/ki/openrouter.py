@@ -1,5 +1,6 @@
 """OpenRouter-leverandøren for KI-forslag (FR-23–FR-25, AD-12)."""
 
+import json
 import re
 from pathlib import Path
 
@@ -8,6 +9,7 @@ import httpx
 from app.core.domene import KATEGORIER
 
 MODELL = "baidu/ernie-5.5-flash-preview:free"
+_MAKS_SVARBYTE = 64 * 1024
 _ENDEPUNKT = "https://openrouter.ai/api/v1/chat/completions"
 _PROMPT = Path(__file__).with_name("prompt.txt").read_text(encoding="utf-8").format(
     kategorier=", ".join(f"{kode} ({navn})" for kode, navn in KATEGORIER)
@@ -28,7 +30,8 @@ class OpenRouter:
     async def foresla(self, beskrivelse: str) -> str:
         # hent_forslag håndhever den samlede fristen, også ved lesing av svaret.
         async with httpx.AsyncClient(timeout=None, trust_env=False) as klient:
-            svar = await klient.post(
+            async with klient.stream(
+                "POST",
                 _ENDEPUNKT,
                 headers={"Authorization": f"Bearer {self._api_nokkel}"},
                 json={
@@ -42,18 +45,23 @@ class OpenRouter:
                     "reasoning": {"enabled": False},
                     "max_tokens": 800,
                 },
-            )
-            svar.raise_for_status()
-            data = svar.json()
-            if data.get("error"):
-                raise ValueError("OpenRouter avviste forespørselen")
-            valg = data["choices"][0]
-            melding = valg["message"]
-            innhold = melding.get("content")
-            if (
-                valg.get("finish_reason") != "stop"
-                or melding.get("refusal")
-                or not isinstance(innhold, str)
-            ):
-                raise ValueError("OpenRouter ga ikke et fullstendig tekstsvar")
-            return innhold
+            ) as svar:
+                svar.raise_for_status()
+                svarinnhold = bytearray()
+                async for delinnhold in svar.aiter_bytes(chunk_size=4096):
+                    if len(svarinnhold) + len(delinnhold) > _MAKS_SVARBYTE:
+                        raise ValueError("OpenRouter-svaret er for stort")
+                    svarinnhold.extend(delinnhold)
+        data = json.loads(svarinnhold)
+        if data.get("error"):
+            raise ValueError("OpenRouter avviste forespørselen")
+        valg = data["choices"][0]
+        melding = valg["message"]
+        innhold = melding.get("content")
+        if (
+            valg.get("finish_reason") != "stop"
+            or melding.get("refusal")
+            or not isinstance(innhold, str)
+        ):
+            raise ValueError("OpenRouter ga ikke et fullstendig tekstsvar")
+        return innhold
