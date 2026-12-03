@@ -1179,3 +1179,10 @@ def test_stor_tekst_og_tekstavstand_ved_320(page: Page, hjelpere: dict, side: st
         f"«{side}» med 200 % tekst og tekstavstand: scrollWidth {scroll} > clientWidth {klient}; "
         f"{page.evaluate(FOR_BREDE)}"
     )
+
+    page.get_by_role("link", name="Hopp til innholdet").focus()
+    scroll, klient = page.evaluate(RULLING)
+    assert scroll <= klient, (
+        f"«{side}» med fokus på «Hopp til innholdet»: scrollWidth {scroll} > clientWidth {klient}; "
+        f"{page.evaluate(FOR_BREDE)}"
+    )

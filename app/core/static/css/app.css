@@ -231,6 +231,9 @@ main[tabindex="-1"]:focus-visible {
   border-radius: var(--rounded-md);
   font-weight: var(--weight-bold);
   text-decoration: none;
+  /* Brytes heller enn å gi vannrett rulling når den får fokus ved 200 % tekst. */
+  overflow-wrap: anywhere;
+  hyphens: auto;
   transform: translateY(-200%);
 }
 
@@ -632,6 +635,9 @@ textarea[aria-invalid="true"] {
   line-height: var(--leading-label);
   text-align: center;
   text-decoration: none;
+  /* Senker minstebredden, så «Avbryt oppdrag» brytes ved 200 % tekst og 320 px. */
+  overflow-wrap: anywhere;
+  hyphens: auto;
   cursor: pointer;
 }
 
