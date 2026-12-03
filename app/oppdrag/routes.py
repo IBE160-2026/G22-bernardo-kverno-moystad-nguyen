@@ -99,6 +99,20 @@ som utført (FR-5–FR-9, FR-12–FR-19, FR-21 grunnsider, NFR-11, UX-DR7, UX-DR
   miniatyren med samme tilgangsregel og samme 404 som detaljene (FR-9), og med
   `Cache-Control: private, max-age=31536000, immutable`. Malene lenker med
   `?v={versjon}`, så et nytt bilde får ny URL.
+- Meldinger (story 7.1, FR-28, FR-29, AD-19, UX-DR34, UX-DR35): GET `/meldinger` (`oppdrag.meldinger`)
+  viser alle samtalene til brukeren fra `meldinger.samtaler_for`, eller tomtilstanden. GET
+  `/meldinger/{samtale_id}` (`oppdrag.samtale`) viser samtalen til de to partene, med meldingene eldste
+  først og skrivefeltet, eller grunnen til at det ikke kan skrives. Alle andre får 404. POST på samme
+  sti (`oppdrag.send_melding`) sender en melding med `skjema_id` (som `send_ny`) og gir 303 til
+  `?fokus=ny`, så den nye meldingen får fokus. Tom eller for lang tekst gir 422 med teksten beholdt.
+  `Duplikat` gir 303 til samtalen, og en samtale som ikke lenger kan skrives i, gir `Konflikt` med
+  «Oppdraget er endret. Last siden på nytt.». «Meldinger» er aktivt menyvalg, med `aria-current="true"`
+  på en samtale. Detaljene får lenkene «Skriv til …» eller «Se samtalen med …» fra
+  `meldinger.samtalelenker`: ved hver interessert og ved telefonboksen hos oppdragsgiveren, og under
+  interesseteksten eller telefonboksen hos hjelperen.
+  Story 7.2: GET av samtalen markerer den som lest (`meldinger.marker_lest`) i en egen transaksjon
+  før siden rendres, og motpartens meldinger som var uleste, får «Ny». Ingen andre GET-er, heller
+  ikke «Send» eller 422-visningen, endrer lest-status.
 """
 
 from __future__ import annotations
@@ -123,6 +137,7 @@ from app.core.render import render, render_fragment, sidetittel, tilbake_url
 from app.core.sesjon import Innlogget, innlogget_bruker
 from app.identity.service import POSTNUMMER_UKJENT, SKRIV_POSTNUMMER, hent_offentlig_bruker, las_aktiv_bruker
 from app.ki.service import hent_forslag, registrer_ki_bruk, velg_utgave
+from app.oppdrag import meldinger
 from app.oppdrag.bilde import miniatyr_data_url, til_beholdt
 from app.oppdrag.service import (
     AVBRYTBAR,
@@ -776,6 +791,18 @@ def _vis_detaljer(
     if tilbakemeldingsfeil and not mottakernavn:
         # En ny innsending eller sletting kan ha blitt synlig etter at POST rullet tilbake.
         raise Konflikt(KONFLIKT, detaljer_url(id))
+    # Lenkene til samtalene (story 7.1, FR-28): oppdragsgiveren får én per hjelper, andre bare sin egen.
+    samtaler = meldinger.samtalelenker(db, oppdrag.id, innlogget.bruker_id)
+    egen_samtale = None if oppdrag.er_eier else samtaler.get(innlogget.bruker_id)
+    telefon = telefon_for_motpart(db, oppdrag, innlogget.bruker_id)
+    if egen_samtale is None:
+        samtale_plass = None
+    elif telefon is not None:
+        samtale_plass = "telefon"
+    elif valg is not None:
+        samtale_plass = "interesse"
+    else:
+        samtale_plass = "slutt"
     return render(
         request,
         "oppdrag/detaljer.html",
@@ -795,7 +822,10 @@ def _vis_detaljer(
         # «Velg {navn}» per interessert: eier, Åpen og ikke passert (FR-15, FR-8).
         kan_velge=oppdrag.er_eier and oppdrag.status == "apen" and not passert,
         # Telefonboksen bare fra `telefon_for_motpart` (FR-16, AD-16).
-        telefon=telefon_for_motpart(db, oppdrag, innlogget.bruker_id),
+        telefon=telefon,
+        samtaler=samtaler if oppdrag.er_eier else {},
+        egen_samtale=egen_samtale,
+        samtale_plass=samtale_plass,
         # «Fjern hjelper» for eieren og «Trekk meg fra oppdraget» for valgt hjelper (FR-17).
         kan_fjerne=valgt_hjelper is not None,
         valgt_hjelper=valgt_hjelper,
@@ -1339,3 +1369,142 @@ def send_avbryt(
     svar = RedirectResponse(str(til), status_code=303)
     sett_kvittering(request, svar, "oppdrag_avbrutt")
     return svar
+
+
+# ---------- meldinger (FR-28, FR-29, AD-19, story 7.1 og 7.2) ----------
+
+FOKUS_NY = "ny"  # eneste godtatte verdi av `?fokus=` i samtalen: den nye meldingen
+
+
+@router.get("/meldinger", name="oppdrag.meldinger", response_class=HTMLResponse)
+def meldinger_side(
+    request: Request,
+    innlogget: Innlogget = Depends(innlogget_bruker),
+    db: Session = Depends(hent_db),
+) -> HTMLResponse:
+    """«Meldinger»: alle samtalene til brukeren, eller tomtilstanden (FR-29).
+
+    Samtaler med uleste først, så nyeste melding først (story 7.2). Linja «Du har 2 uleste meldinger.»
+    bruker `meny_uleste` fra `render`, så linja og menyen viser samme tall. Siden endrer ikke
+    lest-status.
+    """
+    return render(
+        request,
+        "oppdrag/meldinger.html",
+        tittel="Meldinger",
+        aktiv_meny="meldinger",
+        rader=meldinger.samtaler_for(db, innlogget.bruker_id),
+    )
+
+
+def _vis_samtale(
+    request: Request,
+    db: Session,
+    samtale_id: int,
+    innlogget: Innlogget,
+    *,
+    fokus: str | None = None,
+    tekst: str = "",
+    skjema_id: str | None = None,
+    feil: list[tuple[str, str]] | None = None,
+    status_code: int = 200,
+    ny_etter: int | None = None,
+) -> HTMLResponse:
+    """Samtalen, også med 422 ved feltfeil (FR-28, NFR-10). Andre enn partene får 404.
+
+    `ny_etter` er seerens gamle lest-status fra `marker_lest` (bare ved GET): motpartens meldinger
+    over den får «Ny» (FR-29, story 7.2). Bare 422-visningen gir `None`, og da får ingen melding «Ny».
+    """
+    samtale = meldinger.samtale_for(db, samtale_id, innlogget.bruker_id)
+    kan, grunn = meldinger.kan_skrive(db, samtale)
+    motpart = hent_offentlig_bruker(db, samtale.motpart_id)
+    motpartnavn = motpart.visningsnavn if motpart is not None else ""
+    liste = meldinger.meldinger_i(db, samtale, ny_etter=ny_etter)
+    # Fokus på den nye meldingen etter «Send» (`?fokus=ny`): den nyeste egne meldingen.
+    fokus_id = None
+    if fokus == FOKUS_NY:
+        fokus_id = next((melding.id for melding in reversed(liste) if melding.er_egen), None)
+    return render(
+        request,
+        "oppdrag/samtale.html",
+        tittel=f"{samtale.tittel} – samtale med {motpartnavn}",
+        aktiv_meny="meldinger",
+        underside=True,
+        fokus=FOKUS_NY if fokus_id is not None else None,
+        status_code=status_code,
+        samtale=samtale,
+        motpart=motpart,
+        motpartnavn=motpartnavn,
+        meldingsliste=liste,
+        fokus_id=fokus_id,
+        kan_skrive=kan,
+        grunntekst=None
+        if kan
+        else meldinger.grunntekst(grunn or "", er_hjelper=samtale.er_hjelper, motpart=motpartnavn),
+        tekst=tekst,
+        tekst_antall=domene.antall_tegn(tekst),
+        tekst_maks=meldinger.MELDINGSTEKST_MAKS,
+        skjema_id=skjema_id or meldinger.ny_skjema_id(),
+        feil=feil or [],
+        feltfeil=dict(feil or []),
+    )
+
+
+@router.get("/meldinger/{samtale_id:int}", name="oppdrag.samtale", response_class=HTMLResponse)
+def samtale_side(
+    request: Request,
+    samtale_id: int,
+    innlogget: Innlogget = Depends(innlogget_bruker),
+    db: Session = Depends(hent_db),
+) -> HTMLResponse:
+    """Samtalen om et oppdrag (FR-28). `?fokus=ny` gir fokus på den nyeste egne meldingen.
+
+    Samtalen markeres som lest for seeren i en egen transaksjon før siden rendres, så menytallet på
+    samme side er uten disse meldingene (FR-29, AD-19, story 7.2). Det er det eneste unntaket fra at
+    bare POST endrer. `marker_lest` gir 404 til andre enn partene før noe skrives.
+    """
+    _sjekk_id(samtale_id)
+    with db.begin():
+        ny_etter = meldinger.marker_lest(db, samtale_id, innlogget.bruker_id)
+    return _vis_samtale(
+        request, db, samtale_id, innlogget, fokus=request.query_params.get("fokus"), ny_etter=ny_etter
+    )
+
+
+@router.post("/meldinger/{samtale_id:int}", name="oppdrag.send_melding", response_class=HTMLResponse)
+def send_melding(
+    request: Request,
+    samtale_id: int,
+    innlogget: Innlogget = Depends(innlogget_bruker),
+    db: Session = Depends(hent_db),
+) -> Response:
+    """Sender en melding og gir 303 til samtalen med `?fokus=ny` (FR-28, NFR-5, AR-28).
+
+    Tom eller for lang tekst gir 422 med feilen ved feltet og teksten beholdt. En `skjema_id` som
+    mangler eller har feil form, gir 400. `Duplikat` og `Konflikt` går til handlerne i `core/feil.py`.
+    """
+    _sjekk_id(samtale_id)
+    skjema: dict[str, str] = request.state.skjema
+    skjema_id = skjema.get("skjema_id", "")
+    if not SKJEMA_ID.fullmatch(skjema_id):
+        return feilside(request, 400)
+    tekst = skjema.get("tekst", "")
+    try:
+        with db.begin():
+            meldinger.send_melding(
+                db, samtale_id, avsender_id=innlogget.bruker_id, tekst=tekst, skjema_id=skjema_id
+            )
+    except RegelBrudd as brudd:
+        with laas_gir_konflikt(meldinger.KONFLIKT, meldinger.samtale_url(samtale_id)):
+            return _vis_samtale(
+                request,
+                db,
+                samtale_id,
+                innlogget,
+                tekst=tekst,
+                skjema_id=skjema_id,
+                feil=brudd.feil,
+                status_code=422,
+            )
+    til = request.app.url_path_for("oppdrag.samtale", samtale_id=samtale_id)
+    return RedirectResponse(f"{til}?fokus={FOKUS_NY}", status_code=303)

@@ -173,7 +173,7 @@ def test_skjemaet_er_underside_av_mine_oppdrag(kari_klient: TestClient) -> None:
     html = kari_klient.get("/oppdrag/ny").text
     for variant in ("topp", "bunn"):
         assert [(h, c) for h, c, _ in menyvalg(html, variant)] == [
-            ("/", None), ("/mine-oppdrag", "true"), ("/profil", None),
+            ("/", None), ("/mine-oppdrag", "true"), ("/meldinger", None), ("/profil", None),
         ]
     assert 'aria-current="page"' not in html
 
@@ -246,7 +246,7 @@ def test_eget_oppdrag_markerer_mine_oppdrag_og_tilbake_gar_dit(kari_klient: Test
     url = send(kari_klient).headers["location"]
     html = kari_klient.get(url, headers={"referer": "http://testserver/oppdrag/ny"}).text
     assert [(h, c) for h, c, _ in menyvalg(html, "topp")] == [
-        ("/", None), ("/mine-oppdrag", "true"), ("/profil", None),
+        ("/", None), ("/mine-oppdrag", "true"), ("/meldinger", None), ("/profil", None),
     ]
     assert '<a class="tekstknapp" href="/mine-oppdrag?fane=lagt-ut">Tilbake</a>' in html
     html = kari_klient.get(url, headers={"referer": "http://testserver/mine-oppdrag"}).text
@@ -441,7 +441,7 @@ def test_andres_apne_oppdrag_markerer_oppdrag(kari_klient: TestClient, lag_oppdr
     assert "<h1>Ola sitt oppdrag</h1>" in svar.text
     for variant in ("topp", "bunn"):
         assert [(h, c) for h, c, _ in menyvalg(svar.text, variant)] == [
-            ("/", "true"), ("/mine-oppdrag", None), ("/profil", None),
+            ("/", "true"), ("/mine-oppdrag", None), ("/meldinger", None), ("/profil", None),
         ]
     assert 'aria-current="page"' not in svar.text
 

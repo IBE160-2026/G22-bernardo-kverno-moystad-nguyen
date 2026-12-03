@@ -152,11 +152,11 @@ def test_lag_app_uten_menykrok_stopper(caplog: pytest.LogCaptureFixture, menykro
     assert "menykroken" in caplog.text
 
 
-def test_lag_app_kobler_inn_antall_trenger_handling() -> None:
-    """AD-1: standardkroken er `antall_trenger_handling` fra oppdrag, lagret i `app.state`."""
-    from app.oppdrag.service import antall_trenger_handling
+def test_lag_app_kobler_inn_menytall() -> None:
+    """AD-1, AD-19 (story 7.2): standardkroken er `menytall` fra oppdrag, lagret i `app.state`."""
+    from app.oppdrag.service import menytall
 
-    assert lag_app().state.menykrok is antall_trenger_handling
+    assert lag_app().state.menykrok is menytall
 
 
 def test_ren_start_seed_og_oppstart_uten_env(

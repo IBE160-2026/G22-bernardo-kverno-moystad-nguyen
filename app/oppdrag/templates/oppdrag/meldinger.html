@@ -1,0 +1,56 @@
+{% extends "core/base.html" %}
+{% import "core/makroer.html" as m with context %}
+{# «Meldinger» (story 7.1 og 7.2, FR-29, FR-27, FR-9, UX-DR34, DESIGN.md § samtale-rad, EXPERIENCE.md § Samtaler).
+   Malen får bare `SamtaleRad` fra `meldinger.samtaler_for`, samtaler med uleste først og ellers nyeste
+   melding først. Når noe er ulest, står «Du har 2 uleste meldinger.» / «Du har 1 ulest melding.» under
+   `h1`, med `meny_uleste`, så linja og menyen viser samme tall (story 7.2). Hver rad er en
+   lenkerad (`list-row`) med miniatyren til venstre (72 × 72 px, `alt=""`, `loading="lazy"`, med
+   `width` og `height`) når oppdraget har bilde og brukeren ser detaljene; ellers ingen `<img>` og
+   ingen plassholder. Tittelen er lenken og `h2`, og lenken har `aria-describedby` til linjene under:
+   motpartens fulle navn, «2 nye meldinger» / «1 ny melding» som `action-tag` med skjult «Ulest: » når
+   samtalen har uleste, starten av siste melding («Du: …» eller «Ingen meldinger ennå.», kuttet på
+   serveren ved 120 tegn) og tidspunktet. Teksten er brukertekst og vises alltid som tekst (NFR-12).
+   Uten samtaler: tomtilstanden med «Se ledige oppdrag». #}
+{% block innhold %}
+<div class="lesebredde">
+  <h1>Meldinger</h1>
+  {% if meny_uleste > 0 %}
+  <p class="handlingslinje">
+    <svg class="ikon" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h10M9 4.5 12.5 8 9 11.5"/></svg>
+    <span>Du har {{ meny_uleste }} {{ "ulest melding" if meny_uleste == 1 else "uleste meldinger" }}.</span>
+  </p>
+  {% endif %}
+  {{ m.meldinger() }}
+  {% if rader %}
+  <ul class="listerader samtaleliste">
+    {% for rad in rader %}
+    <li class="listerad listerad--lenke samtale-rad">
+      <div class="listerad__hoved samtale-rad__hoved">
+        {% if rad.bildeversjon %}
+        <img class="samtale-rad__bilde" src="{{ url_for('oppdrag.bilde_liten', id=rad.oppdrag_id) }}?v={{ rad.bildeversjon }}" alt="" width="72" height="72" loading="lazy">
+        {% endif %}
+        <div class="samtale-rad__tekst">
+          <h2 class="listerad__tittel samtale-rad__tittel"><a class="listerad__lenke" href="{{ url_for('oppdrag.samtale', samtale_id=rad.id) }}" aria-describedby="samtale-{{ rad.id }}-linjer">{{ rad.tittel }}</a></h2>
+          <div class="samtale-rad__linjer" id="samtale-{{ rad.id }}-linjer">
+            <p class="samtale-rad__motpart">{{ rad.motpart }}</p>
+            {% if rad.uleste %}
+            <p class="samtale-rad__uleste">{{ m.handlingsmerke(("1 ny melding" if rad.uleste == 1 else rad.uleste ~ " nye meldinger"), skjult_foran="Ulest: ") }}</p>
+            {% endif %}
+            <p class="samtale-rad__siste">{{ rad.siste }}</p>
+            <p class="samtale-rad__tid">{{ rad.tidspunkt|tidspunkt }}</p>
+          </div>
+        </div>
+        <svg class="listerad__pil" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.5 15.5 12 9 18.5"/></svg>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="tomtilstand">
+    <svg class="tomtilstand__ikon" aria-hidden="true" focusable="false" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10H9.5L5 19.5v-4H4z"/></svg>
+    <p>Du har ingen samtaler ennå. En samtale starter når noen melder interesse for et oppdrag ditt, eller når du melder interesse for et oppdrag.</p>
+    <a class="tekstknapp tomtilstand__lenke" href="{{ url_for('oppdrag.oversikt') }}">Se ledige oppdrag</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

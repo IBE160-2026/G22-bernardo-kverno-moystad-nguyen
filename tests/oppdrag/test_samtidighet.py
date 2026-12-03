@@ -22,7 +22,10 @@ Story 4.1 (FR-19): oppdragsgiveren og valgt hjelper markerer oppdraget som utfø
 venter på den første, og da endrer dens `UPDATE` 0 rader (status er ikke lenger Hjelper valgt), og det gir
 `Konflikt`. Nøyaktig én overgang, og `versjon` er økt én gang.
 
-Radene committes og slettes i `finally`, interessene og radene i `tidligere_hjelper` før oppdraget
+Story 7.1 (FR-28, AD-19): samme skjema sendt to ganger samtidig gir én melding og `Duplikat`, og en
+melding som sendes mens oppdraget avbrytes, venter på avbruddet og gir `Konflikt`, uten melding.
+
+Radene committes og slettes i `finally`, samtalene og meldingene først, interessene og radene i `tidligere_hjelper` før oppdraget
 (ingen `ON DELETE CASCADE`), og `valgt_hjelper_id` nullstilles før hjelperne slettes. Kjøres mot SQLite lokalt og mot Postgres i jobben `test-postgres` i CI
 (`TEST_DATABASE_URL`).
 """
@@ -40,9 +43,10 @@ from sqlalchemy import Engine, delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.core import tid
-from app.core.feil import Konflikt
+from app.core.feil import Duplikat, Konflikt
 from app.identity.models import Bruker
-from app.oppdrag.models import Interesse, Oppdrag, TidligereHjelper, Tilbakemelding
+from app.oppdrag import meldinger
+from app.oppdrag.models import Interesse, Melding, Oppdrag, TidligereHjelper, Tilbakemelding
 from app.oppdrag.service import (
     avbryt_oppdrag,
     fjern_hjelper,
@@ -96,6 +100,7 @@ def oppdrag_i_egen_tilkobling(motor: Engine) -> Iterator[tuple[int, int]]:
         yield ider
     finally:
         with Session(motor) as db:
+            meldinger.slett_samtaler_for_oppdrag(db, [ider[0]])
             db.execute(delete(Interesse).where(Interesse.oppdrag_id == ider[0]))
             db.execute(delete(TidligereHjelper).where(TidligereHjelper.oppdrag_id == ider[0]))
             db.execute(delete(Oppdrag).where(Oppdrag.id == ider[0]))
@@ -123,6 +128,7 @@ def hjelper_i_egen_tilkobling(motor: Engine, oppdrag_i_egen_tilkobling) -> Itera
         yield bruker_id
     finally:
         with Session(motor) as db:
+            meldinger.slett_samtaler_for(db, bruker_id)
             db.execute(delete(Interesse).where(Interesse.bruker_id == bruker_id))
             db.execute(delete(Bruker).where(Bruker.id == bruker_id))
             db.commit()
@@ -158,6 +164,8 @@ def to_hjelpere_med_interesse(motor: Engine, oppdrag_i_egen_tilkobling) -> Itera
     finally:
         with Session(motor) as db:
             db.execute(update(Oppdrag).where(Oppdrag.id == oppdrag_id).values(valgt_hjelper_id=None))
+            for hjelper_id in ider:
+                meldinger.slett_samtaler_for(db, hjelper_id)
             db.execute(delete(Interesse).where(Interesse.bruker_id.in_(ider)))
             db.execute(delete(TidligereHjelper).where(TidligereHjelper.bruker_id.in_(ider)))
             db.execute(delete(Bruker).where(Bruker.id.in_(ider)))
@@ -448,3 +456,60 @@ def test_tilbakemelding_og_sletting_av_mottaker(
     finally:
         with Session(motor) as db, db.begin():
             db.execute(delete(Tilbakemelding).where(Tilbakemelding.oppdrag_id == oppdrag_id))
+
+
+# ---------- meldinger (story 7.1, FR-28, AD-19) ----------
+
+
+@pytest.fixture
+def samtale_i_egen_tilkobling(motor: Engine, oppdrag_i_egen_tilkobling, hjelper_i_egen_tilkobling) -> int:
+    """Id-en til samtalen fra en committet «Meld interesse». Slettes av fixturene over."""
+    oppdrag_id, _ = oppdrag_i_egen_tilkobling
+    with Session(motor) as db, db.begin():
+        meld_interesse(db, oppdrag_id, bruker_id=hjelper_i_egen_tilkobling, melding=None)
+    with Session(motor) as db:
+        return meldinger.samtale_id_for(db, oppdrag_id, hjelper_i_egen_tilkobling)
+
+
+def _send(samtale_id: int, avsender_id: int, skjema_id: str) -> Callable[[Session], None]:
+    return lambda db: meldinger.send_melding(
+        db, samtale_id, avsender_id=avsender_id, tekst="Kan jeg ta det lørdag?", skjema_id=skjema_id
+    )
+
+
+def _antall_meldinger(motor: Engine, samtale_id: int) -> int:
+    with Session(motor) as db:
+        return db.scalar(select(func.count()).select_from(Melding).where(Melding.samtale_id == samtale_id))
+
+
+def test_samme_skjema_sendt_to_ganger_samtidig_gir_en_melding(
+    motor: Engine, samtale_i_egen_tilkobling, hjelper_i_egen_tilkobling
+) -> None:
+    """AD-2, AD-19, FR-28, NFR-5: dobbel innsending i to tråder gir én melding og `Duplikat` til samtalen."""
+    skjema_id = secrets.token_urlsafe(16)
+    hent = _send(samtale_i_egen_tilkobling, hjelper_i_egen_tilkobling, skjema_id)
+    utfall, ventetid = kjor_samtidig(motor, hent, hent)
+    assert ventetid >= HOLD * 0.8, ventetid
+    assert utfall[0] == "ok", utfall
+    assert isinstance(utfall[1], Duplikat), utfall
+    assert utfall[1].til_url == f"/meldinger/{samtale_i_egen_tilkobling}?fokus=ny"
+    assert _antall_meldinger(motor, samtale_i_egen_tilkobling) == 1
+
+
+def test_melding_mens_oppdraget_avbrytes_gir_konflikt(
+    motor: Engine, oppdrag_i_egen_tilkobling, samtale_i_egen_tilkobling, hjelper_i_egen_tilkobling
+) -> None:
+    """AD-19, FR-28: `kan_skrive` sjekkes i samme transaksjon som innsettingen. Meldingen venter på
+    avbruddet, og gir så `Konflikt` uten å lagre noe. `versjon` økes bare av avbruddet."""
+    oppdrag_id, eier_id = oppdrag_i_egen_tilkobling
+    utfall, ventetid = kjor_samtidig(
+        motor,
+        _avbryt(oppdrag_id, eier_id),
+        _send(samtale_i_egen_tilkobling, hjelper_i_egen_tilkobling, secrets.token_urlsafe(16)),
+    )
+    assert ventetid >= HOLD * 0.8, ventetid
+    assert utfall[0] == "ok", utfall
+    assert isinstance(utfall[1], Konflikt), utfall
+    assert utfall[1].til_url == f"/meldinger/{samtale_i_egen_tilkobling}"
+    assert _antall_meldinger(motor, samtale_i_egen_tilkobling) == 0
+    assert les(motor, oppdrag_id) == ("avbrutt", 3, "Måke snø i innkjørselen")

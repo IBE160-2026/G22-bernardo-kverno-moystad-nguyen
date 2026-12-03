@@ -16,6 +16,8 @@
   `stjerner_tekst` gir «4 av 5 stjerner».
 - `eieform`: «Jonas Dahls», og «Lars'» når navnet slutter på s, x eller z (story 4.2), til
   «Kommentaren vises i Jonas Dahls profil.» og kvitteringen (Jinja-filteret `eieform`).
+- `Menytall`: tallene ved «Mine oppdrag» og «Meldinger» i menyen, som menykroken gir
+  (NFR-11, FR-29, AD-3, AD-19, story 7.2).
 """
 
 from __future__ import annotations
@@ -175,3 +177,15 @@ def eieform(navn: str) -> str:
     if not navn:
         return navn
     return f"{navn}'" if navn[-1].lower() in "sxz" else f"{navn}s"
+
+
+@dataclass(frozen=True)
+class Menytall:
+    """Tallene i menyen fra menykroken `(db, bruker_id) -> Menytall` (NFR-11, FR-29, AD-3, AD-19).
+
+    `mine_oppdrag` er antall oppdrag under «Trenger handling», og `meldinger` antall uleste
+    meldinger fra motparter i alle samtalene til brukeren. Begge beregnes ved hver sidelasting.
+    """
+
+    mine_oppdrag: int
+    meldinger: int

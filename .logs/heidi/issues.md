@@ -122,11 +122,10 @@
 - [x] 2026-12-03 [story-6-1-manuelle-uu-tester](960-2026-12-03-15-08-21-story-6-1-manuelle-uu-tester.md) — sprintstatus står på `review` for 6.1 etter fletting av PR #27. Sett `done` nå eller etter de manuelle punktene i T2–T5 (løst 2026-12-03: satt til `done`)
 - [ ] 2026-12-03 [story-6-2-brukertest](958-2026-12-03-18-36-11-story-6-2-brukertest.md) — avgjør om 6.2 settes til `done` med tiden for hele runden, eller om TP1 (57 år) måles på nytt for utleggingen alene (SM-4)
 - [ ] 2026-12-03 [story-6-2-brukertest](958-2026-12-03-18-36-11-story-6-2-brukertest.md) — finn en testperson utenfor gruppen til README-testen på ren maskin i 6.3 (SM-3)
-- [ ] 2026-12-03 [meldinger-endring](957-2026-12-03-19-04-43-meldinger-endring.md) — merge PR #31 (planendring Meldinger) når CI er grønn
-- [ ] 2026-12-03 [meldinger-endring](957-2026-12-03-19-04-43-meldinger-endring.md) — story 7.1 (samtale og fanen Meldinger) merget innen søn 6.12, ellers kuttes 5.2
-- [ ] 2026-12-03 [meldinger-endring](957-2026-12-03-19-04-43-meldinger-endring.md) — story 7.2 (uleste og tall i menyen) merget innen tirs 8.12, ellers kuttes 7.2
-- [ ] 2026-12-03 [meldinger-endring](957-2026-12-03-19-04-43-meldinger-endring.md) — Epic 7: tilleggsrunder med T2 og T3 for Meldinger og Samtale i `docs/tester/`
-
+- [x] 2026-12-03 [meldinger-endring](957-2026-12-03-19-04-43-meldinger-endring.md) — merge PR #31 (planendring Meldinger) når CI er grønn (løst 2026-12-03: merget, se [story-7-1-samtaler-og-meldinger](956-2026-12-03-22-26-40-story-7-1-samtaler-og-meldinger.md))
+- [x] 2026-12-03 [meldinger-endring](957-2026-12-03-19-04-43-meldinger-endring.md) — story 7.1 (samtale og fanen Meldinger) merget innen søn 6.12, ellers kuttes 5.2 (løst 2026-12-03: PR #32 merget)
+- [x] 2026-12-03 [meldinger-endring](957-2026-12-03-19-04-43-meldinger-endring.md) — story 7.2 (uleste og tall i menyen) merget innen tirs 8.12, ellers kuttes 7.2 (løst 2026-12-03, PR #33)
+- [x] 2026-12-03 [meldinger-endring](957-2026-12-03-19-04-43-meldinger-endring.md) — Epic 7: tilleggsrunder med T2 og T3 for Meldinger og Samtale i `docs/tester/` (løst 2026-12-03)
+- [ ] 2026-12-03 [story-7-1-samtaler-og-meldinger](956-2026-12-03-22-26-40-story-7-1-samtaler-og-meldinger.md) — oppdragsgiveren har ingen lenke til samtalen i detaljene på avbrutt oppdrag eller til hjelper som har trukket seg (nås fra «Meldinger»); vurder etter test
 - [ ] 2026-12-03 [story-6-3-sensor](956-2026-12-03-21-33-24-story-6-3-sensor.md) — sluttverifiser main, produksjon og Supabase på endelig leveranse (story 6.3).
-
 - [ ] 2026-12-03 [story-6-3-sensor](956-2026-12-03-21-33-24-story-6-3-sensor.md) — avstem README, PRD, epics og NFR-9 med endelig omfang av Epic 7 og story 5.2.

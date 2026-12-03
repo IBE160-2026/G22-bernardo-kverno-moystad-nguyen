@@ -12,7 +12,7 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from sqlalchemy import Connection, bindparam, event, inspect, select, text
+from sqlalchemy import Connection, bindparam, event, func, inspect, select, text
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import NullPool
@@ -85,6 +85,93 @@ def test_tilbakemelding_migreres_opp_og_ned(tilkobling: Connection) -> None:
     ]
     assert {fk["referred_table"] for fk in skjema.get_foreign_keys("tilbakemelding")} == {"oppdrag", "bruker"}
     assert all(not fk["options"].get("ondelete") for fk in skjema.get_foreign_keys("tilbakemelding"))
+
+
+def test_samtale_og_melding_migreres_opp_og_ned_med_eksisterende_data(tilkobling: Connection) -> None:
+    """AD-19, FR-28, story 7.1: migrering 0010 lager tabellene, og eksisterende data får samtaler. Hver
+    interesse får én samtale, og en ikke-tom interessemelding blir første melding uten `skjema_id`.
+    Valgt hjelper uten interesse og en tidligere hjelper (én samtale selv med to rader i
+    `tidligere_hjelper`) får også en samtale, men ingen samtale lages med en slettet bruker (FR-4).
+    Nedgraderingen fjerner tabellene og beholder resten."""
+    from app.oppdrag.models import Interesse, Melding, Samtale, TidligereHjelper
+
+    config = alembic_config(tilkobling)
+    command.downgrade(config, "0009")
+    skjema = inspect(tilkobling)
+    assert not skjema.has_table("samtale") and not skjema.has_table("melding")
+    na = datetime(2026, 11, 24, 12, 0, tzinfo=timezone.utc)
+
+    def bruker(navn: str) -> int:
+        return tilkobling.execute(Bruker.__table__.insert().values(navn=navn, opprettet=na)).inserted_primary_key[0]
+
+    kari, ola, nora, jonas = (bruker(n) for n in ("Kari", "Ola", "Nora", "Jonas"))
+    # Gravsteiner (FR-4): ingen samtale med en slettet bruker, verken som hjelper eller oppdragsgiver.
+    slettet_hjelper, slettet_giver = (
+        tilkobling.execute(
+            Bruker.__table__.insert().values(navn=None, opprettet=na, slettet_tidspunkt=na)
+        ).inserted_primary_key[0]
+        for _ in range(2)
+    )
+
+    def oppdrag(**felt) -> int:
+        verdier = {
+            "oppdragsgiver_id": kari, "tittel": "Måke snø", "beskrivelse": "Trenger hjelp med snøen.",
+            "kategori": "snomaking", "postnummer": "0571", "tidspunkt": na + timedelta(days=1), "belop": 200,
+            "status": "apen", "versjon": 1, "skjema_id": f"skjema-{len(felt)}-{felt.get('tittel', 'x')}",
+            "opprettet": na - timedelta(days=1), **felt,
+        }
+        return tilkobling.execute(Oppdrag.__table__.insert().values(**verdier)).inserted_primary_key[0]
+
+    apent = oppdrag(tittel="Åpent")
+    valgt = oppdrag(tittel="Valgt", status="hjelper_valgt", valgt_hjelper_id=jonas)
+    valgt_med_interesse = oppdrag(tittel="Valgt med interesse", status="hjelper_valgt", valgt_hjelper_id=ola)
+    oppdrag(tittel="Utført med slettet hjelper", status="utfort", valgt_hjelper_id=slettet_hjelper)
+    slettet_giver_oppdrag = oppdrag(
+        tittel="Utført for slettet giver", status="utfort", valgt_hjelper_id=nora, oppdragsgiver_id=slettet_giver
+    )
+    tilkobling.execute(Interesse.__table__.insert(), [
+        {"oppdrag_id": apent, "bruker_id": ola, "melding": "Kan jeg ta det lørdag?", "opprettet": na},
+        {"oppdrag_id": apent, "bruker_id": nora, "melding": None, "opprettet": na},
+        {"oppdrag_id": valgt_med_interesse, "bruker_id": ola, "melding": "Jeg kan.", "opprettet": na},
+        {"oppdrag_id": slettet_giver_oppdrag, "bruker_id": nora, "melding": "Hei", "opprettet": na},
+    ])
+    # Jonas trakk seg og ble senere fjernet fra samme oppdrag: to rader, én samtale fra den første.
+    tidligere = oppdrag(tittel="Åpent igjen")
+    tilkobling.execute(TidligereHjelper.__table__.insert(), [
+        {"oppdrag_id": tidligere, "bruker_id": jonas, "arsak": "fjernet", "tidspunkt": na},
+        {"oppdrag_id": tidligere, "bruker_id": jonas, "arsak": "trakk_seg", "tidspunkt": na - timedelta(hours=2)},
+        {"oppdrag_id": tidligere, "bruker_id": slettet_hjelper, "arsak": "trakk_seg", "tidspunkt": na},
+    ])
+
+    command.upgrade(config, "0010")
+    samtaler = {
+        (rad.oppdrag_id, rad.hjelper_id): rad
+        for rad in tilkobling.execute(select(Samtale.__table__))
+    }
+    assert set(samtaler) == {
+        (apent, ola), (apent, nora), (valgt_med_interesse, ola), (valgt, jonas), (tidligere, jonas),
+    }
+    assert samtaler[(tidligere, jonas)].opprettet.replace(tzinfo=timezone.utc) == na - timedelta(hours=2)
+    assert samtaler[(apent, ola)].opprettet.replace(tzinfo=timezone.utc) == na
+    assert samtaler[(apent, ola)].giver_lest_til is None and samtaler[(apent, ola)].hjelper_lest_til is None
+    meldinger = tilkobling.execute(
+        select(Melding.samtale_id, Melding.avsender_id, Melding.tekst, Melding.skjema_id).order_by(Melding.id)
+    ).all()
+    assert [tuple(m) for m in meldinger] == [
+        (samtaler[(apent, ola)].id, ola, "Kan jeg ta det lørdag?", None),
+        (samtaler[(valgt_med_interesse, ola)].id, ola, "Jeg kan.", None),
+    ]
+    skjema = inspect(tilkobling)
+    assert [u["column_names"] for u in skjema.get_unique_constraints("samtale")] == [["oppdrag_id", "hjelper_id"]]
+    assert [u["column_names"] for u in skjema.get_unique_constraints("melding")] == [["skjema_id"]]
+    for tabell in ("samtale", "melding"):
+        assert all(not fk["options"].get("ondelete") for fk in skjema.get_foreign_keys(tabell)), tabell
+
+    command.downgrade(config, "0009")
+    skjema = inspect(tilkobling)
+    assert not skjema.has_table("samtale") and not skjema.has_table("melding")
+    assert tilkobling.scalar(select(func.count()).select_from(Interesse.__table__)) == 4
+    command.upgrade(config, "head")
 
 
 def test_postnummer_har_alle_gateadressene(db: Session) -> None:
