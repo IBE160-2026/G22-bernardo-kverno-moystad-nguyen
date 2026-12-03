@@ -36,7 +36,12 @@
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-5-redigere-og-avbryte.md`
   summary: Detaljsiden ruller vannrett ved 320 px når rotstørrelsen er 200 % (366 px > 320 px), også før dialogen åpnes.
-  evidence: Funnet av implementeringen i 2.5 under testen av dialogen ved 200 % tekst. Det er ikke forårsaket av 2.5, og T1 sjekker 320 px med vanlig tekststørrelse. Bør sjekkes i story 6.1 (T3, 200 % tekst) og rettes der.
+  evidence: Funnet i 2.5 under testen av dialogen ved 200 % tekst, reprodusert i story 6.1.
+  resolution: Løst for 200 % CSS-rotstørrelse 2026-12-03. Logo, kategorimerke og kvittering kan bryte lange ord. Detaljsiden med og uten bilde og tilbakemeldingsskjemaet målte 320 px også med økt tekstavstand. Full flyt med nettleserzoom, systemtekst og liggende fysisk telefon står åpne i [T4](../../docs/tester/T4-bredder-og-zoom.md).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-1-manuelle-tester-av-universell-utforming.md`
+  summary: Full tastaturgjennomgang, skjermleseropplesning og visuelle kontrast- og tilstandskontroller gjenstår.
+  evidence: Åpne kontrollpunkter i [T2](../../docs/tester/T2-tastatur.md), [T3](../../docs/tester/T3-skjermleser.md) og [T5](../../docs/tester/T5-kontrast-og-farge.md).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-6-utlopt-innlogging.md`
   summary: CSRF-cookien har ingen `Max-Age`, så etter at nettleseren har vært lukket, gir en innsending 403 før AD-7 slår inn, og det utfylte innholdet går tapt.

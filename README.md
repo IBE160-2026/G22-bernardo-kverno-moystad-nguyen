@@ -185,6 +185,15 @@ uv run pytest -m e2e
 - Lista over sider står i `SIDER` i [`tests/e2e/test_t1.py`](tests/e2e/test_t1.py). Hver story som lager en ny side eller tilstand, legger den inn der (Definition of Done).
 - På Linux trenger nettleseren systembiblioteker: `uv run playwright install --with-deps chromium`.
 
+#### T2–T5 – Universell utforming
+
+- [T2 – Tastatur](docs/tester/T2-tastatur.md)
+- [T3 – Skjermleser](docs/tester/T3-skjermleser.md)
+- [T4 – Bredder, zoom og stor tekst](docs/tester/T4-bredder-og-zoom.md)
+- [T5 – Kontrast og farge](docs/tester/T5-kontrast-og-farge.md)
+
+Protokollene viser utførte kontroller og åpne punkter. Opplesning med NVDA eller VoiceOver og kombinasjonen av bunnmeny og skjermtastatur på en liggende telefon er fortsatt uverifisert.
+
 ### Arbeidsflyt og CI
 
 - All kode går via pull request mot `main`, og en PR merges bare når CI er grønn. Logger (`.logs/`) og `sprint-status.yaml` kan pushes direkte til `main`.
