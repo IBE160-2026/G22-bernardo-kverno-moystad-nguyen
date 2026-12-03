@@ -275,6 +275,7 @@ main[tabindex="-1"]:focus-visible {
 
 .logo__navn {
   overflow-wrap: anywhere;
+  hyphens: auto;
   font-family: var(--font-heading);
   font-size: var(--text-brand);
   font-weight: var(--weight-brand);
@@ -1086,6 +1087,7 @@ input[type="file"]::file-selector-button {
 .kategorimerke {
   display: inline-flex;
   overflow-wrap: anywhere;
+  hyphens: auto;
   align-items: center;
   gap: 6px;
   padding: 3px 12px;

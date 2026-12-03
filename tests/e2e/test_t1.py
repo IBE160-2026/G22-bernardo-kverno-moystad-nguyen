@@ -1136,18 +1136,29 @@ def test_ingen_vannrett_rulling_ved_320(page: Page, hjelpere: dict, side: str) -
     )
 
 
-@pytest.mark.parametrize("side", ["oppdrag-detaljer", "oppdrag-detaljer-med-bilde", "tilbakemelding-skjema"])
-def test_detaljer_med_stor_tekst_og_tekstavstand(page: Page, hjelpere: dict, side: str) -> None:
-    """T4: logo, kvittering og kategorimerke skal brytes ved økt tekststørrelse og tekstavstand."""
+@pytest.mark.parametrize(
+    "side",
+    [
+        "oppdrag-detaljer",
+        "oppdrag-detaljer-med-bilde",
+        "tilbakemelding-skjema",
+        "tilbakemelding-feltfeil",
+        "nytt-oppdrag-steg-2",
+        "mine-oppdrag-med-hjelper",
+    ],
+)
+def test_stor_tekst_og_tekstavstand_ved_320(page: Page, hjelpere: dict, side: str) -> None:
+    """NFR-6, NFR-7 (story 6.1, T4): logo, kvittering, feiloppsummering, status- og kategorimerker brytes
+    ved 200 % tekst og tekstavstand etter WCAG 1.4.12, uten vannrett rulling ved 320 px."""
     page.set_viewport_size({"width": 320, "height": 640})
     SIDER[side](page, hjelpere)
     page.add_style_tag(content="html { font-size: 200%; }")
     scroll, klient = page.evaluate(RULLING)
-    assert scroll == klient
+    assert scroll <= klient, f"«{side}» med 200 % tekst: scrollWidth {scroll} > clientWidth {klient}"
 
     page.add_style_tag(content="""
         * { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; }
         p { margin-bottom: 2em !important; }
     """)
     scroll, klient = page.evaluate(RULLING)
-    assert scroll == klient
+    assert scroll <= klient, f"«{side}» med 200 % tekst og tekstavstand: scrollWidth {scroll} > clientWidth {klient}"
