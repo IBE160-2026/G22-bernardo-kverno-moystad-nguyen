@@ -10,7 +10,7 @@ updated: 2026-12-03
 | | |
 |---|---|
 | **Gruppe** | G22 – Bernardo, Kverno, Møystad, Nguyen |
-| **Versjon** | 1.4 (ferdig) |
+| **Versjon** | 1.5 (ferdig) |
 | **Bygger på** | [Product brief v2.2](../../product-brief-nabolagshelten.md) (= «proposal» i sensorveiledningen), [skisser av skjermbilder](../../skisser-skjermbilder.md) (erstattet av UX-spinene) |
 | **Avstemt mot (v1.2)** | UX-spinene [DESIGN.md](../../ux-designs/ux-G22-bernardo-kverno-moystad-nguyen-2026-11-07/DESIGN.md) og [EXPERIENCE.md](../../ux-designs/ux-G22-bernardo-kverno-moystad-nguyen-2026-11-07/EXPERIENCE.md), [arkitekturspinen](../../architecture/architecture-G22-bernardo-kverno-moystad-nguyen-2026-11-08/ARCHITECTURE-SPINE.md) |
 
@@ -511,7 +511,7 @@ Forslagene vises ved feltene, og brukeren velger «Bruk» eller «Forkast» for 
 - På smal skjerm vises hvert forslag under feltet det gjelder (NFR-6).
 - Et forslag fyller aldri inn et felt før brukeren trykker «Bruk».
 - Et eventuelt tips fra KI-tjenesten (for eksempel «Skriv gjerne hvor stor innkjørselen er») vises sammen med forslagene.
-- Forslaget til beskrivelse omformulerer bare det brukeren skrev, uten nye opplysninger; det som mangler, kommer som tips. Forslagene er på norsk bokmål. Testes manuelt med fem faste eksempeltekster mot språkmodellen, og resultatet dokumenteres.
+- Forslaget til beskrivelse omformulerer bare det brukeren skrev, uten nye opplysninger; det som mangler, kommer som tips. Forslagene er på norsk bokmål. Testes manuelt med fem faste eksempeltekster mot språkmodellen, og resultatet dokumenteres (`docs/tester/FR-24-openrouter-modellprove.md`).
 - Etter «Bruk» kan feltet fortsatt redigeres.
 - KI-tjenesten lagrer eller publiserer aldri noe; oppdraget lagres bare når brukeren trykker «Publiser» (FR-5).
 
@@ -709,6 +709,8 @@ Alle FR-er og NFR-er i dette dokumentet er med i v1, prioritert slik:
 | Må | FR-1–FR-21, NFR-1–NFR-12 | Kjerneflyten og kvalitetskravene. Bygges først; v1 er ikke ferdig uten dem. |
 | Bør | FR-22, FR-23–FR-26, FR-27, FR-28, FR-29 | Bygges når kjerneflyten er ferdig og stabil. FR-28 og FR-29 bygges før FR-23–FR-26 er ferdige (§9.2). |
 
+**Levert (2026-12-03):** Ingen krav er kuttet. Alle Må- og Bør-krav er levert, og kuttreglene under ble ikke brukt. FR-23–FR-26 er levert med mock-modus som standard (story 5.1) og OpenRouter med en fast gratismodell når API-nøkkel og modell er satt (story 5.2). Andre modeller gir mock, så nøkkelen kan ikke gi kostnader. FR-28 og FR-29 er levert i Epic 7 (story 7.1 og 7.2), før story 5.2 som planlagt.
+
 Blir tiden for knapp, kuttes Bør-krav før noe Må-krav, og hvert kutt føres i endringsloggen med begrunnelse. Et kutt endrer andre krav slik:
 
 - **Kuttes FR-22:** Ingen bruker får skrevet «om meg», og postnummer og telefonnummer kan ikke endres etter registrering. «Om meg» og redigering av profil tas da ut av FR-21, NFR-12 og SM-5.
@@ -865,3 +867,4 @@ Briefen v2.2 avgjør ikke alt. Tabellen viser hvor PRD-en presiserer, avviker el
 | 2026-11-24 | 1.2.1 | To rader i §9.2 fra story 1.1: postnumre bare for gateadresser (Brings kategori G og B), og regelen om PR med grønn CI i README i stedet for teknisk beskyttelse av `main`. |
 | 2026-11-27 | 1.3 | Ny FR-27 Bilde av oppdraget (Bør), fra Heidi under Epic 2. Linjer i FR-4, FR-9, FR-10, NFR-9, NFR-12, §6.1, SM-1, SM-5, §9.1 og §9.2. Se [sprint-change-proposal-2026-11-27.md](../../sprint-change-proposal-2026-11-27.md). |
 | 2026-12-03 | 1.4 | Nye FR-28 Samtale om et oppdrag og FR-29 Meldinger-fanen og uleste meldinger (Bør), fra Heidi etter test av appen. Ny §4.9 og tre begreper i §3. Linjer i FR-4, FR-9, FR-12, FR-13, FR-14, FR-17, FR-18, NFR-9, NFR-11, NFR-12, §6.1, §6.2, SM-1, SM-5, §9.1 og §9.2. Avvik fra SM-C2 begrunnet i §9.2. Se [sprint-change-proposal-2026-12-03.md](../../sprint-change-proposal-2026-12-03.md). |
+| 2026-12-03 | 1.5 | Avstemt mot leveransen i story 6.3: ingen krav er kuttet (§6.1), FR-23–FR-26 er levert med mock som standard og OpenRouter med fast gratismodell (story 5.2), og FR-28–FR-29 i Epic 7. FR-24 viser til protokollen for modellprøven. |
