@@ -835,3 +835,38 @@ def test_readme_forteller_om_samtalene() -> None:
     for tittel in ("Måke snø i innkjørselen", "Sette sammen bokhylle", "Lufte hunden mens jeg er bortreist"):
         assert tittel in readme
     assert "Amir har ingen samtaler" in readme
+
+
+# ---------- uleste i seed (story 7.2, FR-29, AD-19, NFR-2) ----------
+
+
+def test_uleste_i_seed(db, sett_na) -> None:
+    """FR-29, AD-19, NFR-2, DoD story 7.2: alt er lest unntatt meldingene merket `ulest`. Kari har 2 uleste
+    fra Nora på «Måke snø i innkjørselen», Ola har 1 («Takk, Ola!»), og ingen andre har uleste. Seed kan
+    kjøres to ganger med samme resultat."""
+    from app.oppdrag.meldinger import antall_uleste, samtaler_for
+
+    sett_na(T0)
+    for _ in range(2):
+        seed.last_eksempeldata(db)
+        db.commit()
+        ider = {b.epost: b.id for b in db.scalars(select(Bruker))}
+        tall = {epost: antall_uleste(db, bruker_id) for epost, bruker_id in ider.items()}
+        assert tall == {
+            "kari@eksempel.no": 2, "ola@eksempel.no": 1, "nora@eksempel.no": 0,
+            "jonas@eksempel.no": 0, "sofie@eksempel.no": 0, "amir@eksempel.no": 0,
+        }
+    kari = samtaler_for(db, ider["kari@eksempel.no"])
+    assert (kari[0].tittel, kari[0].motpart, kari[0].uleste) == ("Måke snø i innkjørselen", "Nora Berg", 2)
+    assert all(rad.uleste == 0 for rad in kari[1:])
+    ola = samtaler_for(db, ider["ola@eksempel.no"])
+    assert (ola[0].tittel, ola[0].uleste) == ("Raking av løv i hagen", 1)
+    assert [m for m in seed.EKSEMPELMELDINGER if m.ulest and not m.fra_hjelper] == [
+        m for m in seed.EKSEMPELMELDINGER if m.tekst.startswith("Takk, Ola!")]
+
+
+def test_readme_forteller_om_uleste() -> None:
+    """NFR-2, story 7.2: README sier hvem som har uleste meldinger, og hva tallet ved «Meldinger» betyr."""
+    readme = (ROT / "README.md").read_text(encoding="utf-8")
+    for tekst in ("Kari har 2 uleste", "Ola har 1 ulest", "Meldinger, 2 uleste", "Du har 2 uleste meldinger."):
+        assert tekst in readme, tekst

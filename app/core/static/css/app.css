@@ -1375,8 +1375,9 @@ input[type="file"]::file-selector-button {
   border-top: 1px solid var(--color-border);
 }
 
-/* Tallet ved «Mine oppdrag» i menyen (DESIGN.md § nav-badge). I topplinjen etter teksten,
- * i bunnmenyen øverst til høyre på ikonet (ikonet er 24 px og sentrert). */
+/* Tallene ved «Mine oppdrag» (trenger handling) og «Meldinger» (uleste, story 7.2) i menyen
+ * (DESIGN.md § nav-badge). I topplinjen etter teksten, i bunnmenyen øverst til høyre på ikonet
+ * (ikonet er 24 px og sentrert). */
 .menytall {
   display: inline-flex;
   align-items: center;

@@ -54,6 +54,10 @@ skrives i. Sofie kan ikke skrive på «Sette sammen bokhylle» (Nora valgte Jona
 gardiner» (fjernet). Amir har ingen samtaler, så «Meldinger» viser tomtilstanden. Meldingene og
 samtalene slettes før interessene, og samtalene før oppdragene (AD-2).
 
+Story 7.2 (FR-29, AD-19): lest-status settes etter meldingene (`_sett_lest_status`), så alt er lest
+unntatt meldingene med `ulest=True`. Kari har 2 uleste fra Nora på «Måke snø i innkjørselen», og Ola
+har 1 («Takk, Ola!» fra Kari). Alle andre har ingen uleste.
+
 Fire av eksempeloppdragene har bilde (FR-27, story 2.7). Bildene tegnes her med
 Pillow (`tegn_bilde`), uten personer og tekst, og går gjennom
 `oppdrag/bilde.py` som en vanlig opplasting. Ingen bildefiler i repoet.
@@ -73,7 +77,7 @@ from pathlib import Path
 from alembic import command
 from alembic.config import Config
 from PIL import Image, ImageDraw
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.core import klokke, tid
@@ -280,7 +284,8 @@ class Eksempelmelding:
     """En melding i en samtale i seed (story 7.1). `fra_hjelper` er usann når oppdragsgiveren skriver.
 
     Samtalen er den mellom oppdragsgiveren på `tittel` og `hjelper`. `timer_siden` gir `opprettet`, og
-    meldingene legges inn i rekkefølgen her, eldste først.
+    meldingene legges inn i rekkefølgen her, eldste først. `ulest=True` gir en melding mottakeren ikke
+    har sett (story 7.2).
     """
 
     tittel: str
@@ -288,18 +293,21 @@ class Eksempelmelding:
     fra_hjelper: bool
     tekst: str
     timer_siden: int
+    ulest: bool = False
 
 
-# Bare for lokal testing (NFR-2, story 7.1, FR-28). Oppdiktede meldinger.
+# Bare for lokal testing (NFR-2, story 7.1 og 7.2, FR-28, FR-29). Oppdiktede meldinger.
 EKSEMPELMELDINGER: tuple[Eksempelmelding, ...] = (
     Eksempelmelding("Lufte hunden mens jeg er bortreist", "ola@eksempel.no", True,
                     "Jeg er glad i hunder og kan lufte Bamse begge dagene.", 40),
     Eksempelmelding("Raking av løv i hagen", "ola@eksempel.no", False,
-                    "Takk, Ola! Lørdag formiddag passer bra.", 20),
+                    "Takk, Ola! Lørdag formiddag passer bra.", 20, ulest=True),
     Eksempelmelding("Måke snø i innkjørselen", "nora@eksempel.no", False,
                     "Så fint! Kan du komme før klokka åtte? Da rekker jeg å flytte bilen.", 18),
     Eksempelmelding("Måke snø i innkjørselen", "nora@eksempel.no", True,
-                    "Ja, det går fint. Jeg kommer halv åtte.", 17),
+                    "Ja, det går fint. Jeg kommer halv åtte.", 17, ulest=True),
+    Eksempelmelding("Måke snø i innkjørselen", "nora@eksempel.no", True,
+                    "Skal jeg ta med strøsand også?", 16, ulest=True),
     Eksempelmelding("Sette sammen bokhylle", "jonas@eksempel.no", False,
                     "Hei Jonas! Passer det at du kommer klokka to?", 10),
     Eksempelmelding("Sette sammen bokhylle", "jonas@eksempel.no", True,
@@ -426,7 +434,8 @@ def legg_inn_eksempeloppdrag(db: Session) -> int:
     `meld_interesse`, `velg_hjelper` og `fjern_hjelper` eller `trekk_seg` (story 3.4), og
     `EKSEMPELTILBAKEMELDINGER` går gjennom `gi_tilbakemelding` (FR-20, story 4.2).
     Samtalene (story 7.1) legges inn sammen med interessene og for valgt hjelper uten interesse, og
-    `EKSEMPELMELDINGER` til slutt.
+    `EKSEMPELMELDINGER` til slutt. Så settes lest-status, så bare meldingene med `ulest=True` er
+    uleste (story 7.2).
     """
     na = klokke.na()
     i_dag = na.astimezone(tid.OSLO).date()
@@ -531,21 +540,59 @@ def legg_inn_eksempeloppdrag(db: Session) -> int:
             vurdering=vurdering,
             kommentar=kommentar,
         )
+    uleste: set[int] = set()
     for melding in EKSEMPELMELDINGER:
         hjelper_id = ider[normaliser_epost(melding.hjelper)]
         samtale_id = samtale_id_for(db, oppdrag_ider[melding.tittel], hjelper_id)
         if samtale_id is None:
             raise ValueError(f"Mangler samtale for meldingen på {melding.tittel!r}")
-        db.add(
-            Melding(
-                samtale_id=samtale_id,
-                avsender_id=hjelper_id if melding.fra_hjelper else eiere[melding.tittel],
-                tekst=melding.tekst,
-                opprettet=na - timedelta(hours=melding.timer_siden),
+        ny = Melding(
+            samtale_id=samtale_id,
+            avsender_id=hjelper_id if melding.fra_hjelper else eiere[melding.tittel],
+            tekst=melding.tekst,
+            opprettet=na - timedelta(hours=melding.timer_siden),
+        )
+        db.add(ny)
+        db.flush()
+        if melding.ulest:
+            uleste.add(ny.id)
+    _sett_lest_status(db, list(oppdrag_ider.values()), uleste)
+    return len(EKSEMPELOPPDRAG)
+
+
+def _sett_lest_status(db: Session, oppdrag_ider: list[int], uleste: set[int]) -> None:
+    """Setter `giver_lest_til` og `hjelper_lest_til` i samtalene om oppdragene (story 7.2, AD-19).
+
+    For hver part er verdien høyeste melding-id under første uleste melding til parten (fra
+    motparten og i `uleste`), og ellers høyeste id i samtalen. Uten meldinger blir den NULL.
+    """
+    samtaler = db.execute(
+        select(Samtale.id, Samtale.hjelper_id).where(Samtale.oppdrag_id.in_(oppdrag_ider))
+    ).all()
+    for samtale in samtaler:
+        rader = db.execute(
+            select(Melding.id, Melding.avsender_id).where(Melding.samtale_id == samtale.id).order_by(Melding.id)
+        ).all()
+        meldinger = [(rad.id, rad.avsender_id == samtale.hjelper_id) for rad in rader]
+        db.execute(
+            update(Samtale)
+            .where(Samtale.id == samtale.id)
+            .values(
+                giver_lest_til=_lest_til(meldinger, uleste, er_hjelper=False),
+                hjelper_lest_til=_lest_til(meldinger, uleste, er_hjelper=True),
             )
         )
-        db.flush()
-    return len(EKSEMPELOPPDRAG)
+    db.flush()
+
+
+def _lest_til(meldinger: list[tuple[int, bool]], uleste: set[int], *, er_hjelper: bool) -> int | None:
+    """Høyeste id før første uleste melding fra motparten. `meldinger` er `(id, fra_hjelper)` etter id."""
+    siste = None
+    for melding_id, fra_hjelper in meldinger:
+        if fra_hjelper != er_hjelper and melding_id in uleste:
+            break
+        siste = melding_id
+    return siste
 
 
 def bytt_ut_eksempeloppdrag(db: Session) -> int:
