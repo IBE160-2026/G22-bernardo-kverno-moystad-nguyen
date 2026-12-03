@@ -157,7 +157,7 @@ def test_riktig_meny_ved_bredden(
 ) -> None:
     """NFR-11, UX-DR3: bare bunnmenyen under 768 px, bare topplinjemenyen fra 768 px.
 
-    Skjermlesere finner én «Hovedmeny», med de tre valgene.
+    Skjermlesere finner én «Hovedmeny», med de fire valgene (Meldinger fra story 7.1, FR-29).
     """
     page.set_viewport_size({"width": bredde, "height": 800})
     logg_inn_som_kari(page)
@@ -166,8 +166,8 @@ def test_riktig_meny_ved_bredden(
     hovedmeny = page.get_by_role("navigation", name="Hovedmeny")
     expect(hovedmeny).to_have_count(1)
     # Fra story 2.4 har «Mine oppdrag» tallet og den skjulte teksten («, 1 trenger handling»).
-    expect(hovedmeny.get_by_role("link")).to_contain_text(["Oppdrag", "Mine oppdrag", "Profil"])
-    expect(hovedmeny.get_by_role("link")).to_have_count(3)
+    expect(hovedmeny.get_by_role("link")).to_contain_text(["Oppdrag", "Mine oppdrag", "Meldinger", "Profil"])
+    expect(hovedmeny.get_by_role("link")).to_have_count(4)
 
 
 def test_telleren_teller_tegn_og_varsler_ved_grensen(

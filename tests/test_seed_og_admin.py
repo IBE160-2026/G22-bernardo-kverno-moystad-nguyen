@@ -18,10 +18,16 @@ from app.core.postnummer import finnes
 from app.identity.models import Bruker, Innloggingsforsok, Sesjon
 from app.ki.models import KiBruk
 from app.identity.service import logg_inn, sjekk_passord
-from app.oppdrag.models import Interesse, Oppdrag, Oppdragsbilde, TidligereHjelper, Tilbakemelding
+from app.oppdrag.models import Interesse, Melding, Oppdrag, Oppdragsbilde, Samtale, TidligereHjelper, Tilbakemelding
 from app.oppdrag.service import KONFLIKT, erfaring
 
 from .conftest import ROT, STANDARD_PASSORD
+
+# Én samtale per interesse i seed og forløp, og én for valgt hjelper på oppdragene der seed setter
+# hjelperen direkte (`utfort_av` eller `valgt_etter_tidspunktet`, uten interesse) (story 7.1, AD-19).
+ANTALL_SAMTALER_I_SEED = len(seed.EKSEMPELINTERESSER) + len(seed.EKSEMPELFORLOP) + sum(
+    1 for eksempel in seed.EKSEMPELOPPDRAG if eksempel.utfort_av or eksempel.valgt_etter_tidspunktet
+)
 
 # Tirsdag 24. november 2026 kl. 13 i Oslo.
 T0 = datetime(2026, 11, 24, 12, 0, tzinfo=timezone.utc)
@@ -245,6 +251,7 @@ def _tell(url: str) -> dict[str, int]:
                 "bilder": tilkobling.scalar(select(func.count()).select_from(Oppdragsbilde)),
                 "interesser": tilkobling.scalar(select(func.count()).select_from(Interesse)),
                 "tidligere": tilkobling.scalar(select(func.count()).select_from(TidligereHjelper)),
+                "samtaler": tilkobling.scalar(select(func.count()).select_from(Samtale)),
             }
     finally:
         motor.dispose()
@@ -259,6 +266,7 @@ def test_seed_main_to_ganger_pa_ren_database(monkeypatch: pytest.MonkeyPatch, tm
     assert seed.main() == 0
     assert _tell(url) == {
         "brukere": 6, "oppdrag": len(seed.EKSEMPELOPPDRAG), "bilder": 4, "interesser": 8, "tidligere": 2,
+        "samtaler": ANTALL_SAMTALER_I_SEED,
     }
 
     # En annen bruker med eget oppdrag skal stå urørt etter neste seed.
@@ -288,6 +296,13 @@ def test_seed_main_to_ganger_pa_ren_database(monkeypatch: pytest.MonkeyPatch, tm
             tilkobling.execute(
                 Interesse.__table__.insert().values(oppdrag_id=karis, bruker_id=annen, opprettet=na)
             )
+            # Samtalen med meldingen må også slettes før Karis oppdrag (story 7.1, AD-2).
+            annens_samtale = tilkobling.execute(
+                Samtale.__table__.insert().values(oppdrag_id=karis, hjelper_id=annen, opprettet=na)
+            ).inserted_primary_key[0]
+            tilkobling.execute(
+                Melding.__table__.insert().values(samtale_id=annens_samtale, avsender_id=annen, tekst="Hei", opprettet=na)
+            )
             gamle_ider = set(tilkobling.scalars(select(Oppdrag.id)).all())
     finally:
         motor.dispose()
@@ -297,6 +312,7 @@ def test_seed_main_to_ganger_pa_ren_database(monkeypatch: pytest.MonkeyPatch, tm
     assert seed.main() == 0
     assert _tell(url) == {
         "brukere": 7, "oppdrag": len(seed.EKSEMPELOPPDRAG) + 1, "bilder": 4, "interesser": 9, "tidligere": 2,
+        "samtaler": ANTALL_SAMTALER_I_SEED,
     }
     motor = lag_motor(url)
     try:
@@ -480,12 +496,12 @@ def test_admin_slett_konto_konflikt(db, sesjonsfabrikk, lag_bruker, capsys, monk
 # må legges til her, med en fremmed rad i testen (T-3).
 TABELLER_MED_FREMMEDE_RADER = {
     "bruker", "sesjon", "innloggingsforsok", "oppdrag", "oppdragsbilde", "interesse", "tidligere_hjelper",
-    "tilbakemelding", "ki_bruk",
+    "tilbakemelding", "ki_bruk", "samtale", "melding",
 }
 
 
 def test_last_eksempeldata_gir_bare_testbrukerne_og_eksempeloppdragene(
-    db, lag_bruker, lag_oppdrag, lag_bilde, lag_interesse, lag_tilbakemelding
+    db, lag_bruker, lag_oppdrag, lag_bilde, lag_interesse, lag_tilbakemelding, lag_samtale, lag_melding
 ) -> None:
     """AR-29, T-3: fremmede rader i hver tabell forsvinner, og bare seed-dataene står igjen."""
     annen = lag_bruker(epost="annen@eksempel.no")
@@ -497,6 +513,7 @@ def test_last_eksempeldata_gir_bare_testbrukerne_og_eksempeloppdragene(
     db.add(TidligereHjelper(oppdrag_id=fremmed.id, bruker_id=fremmed_hjelper.id, arsak="trakk_seg",
                             tidspunkt=T0))
     db.commit()
+    lag_melding(lag_samtale(fremmed, hjelper=fremmed_hjelper), fremmed_hjelper, "Fremmed melding")
     logg_inn(db, "annen@eksempel.no", STANDARD_PASSORD)
     logg_inn(db, "annen@eksempel.no", "feil")
     db.add(KiBruk(bruker_id=annen.id, tidspunkt=T0))
@@ -525,6 +542,8 @@ def test_last_eksempeldata_gir_bare_testbrukerne_og_eksempeloppdragene(
     # Bare radene fra forløpene i seed (story 3.4).
     assert db.scalar(select(func.count()).select_from(TidligereHjelper)) == len(seed.EKSEMPELFORLOP)
     assert db.scalar(select(func.count()).select_from(Tilbakemelding)) == len(seed.EKSEMPELTILBAKEMELDINGER)
+    assert "Fremmed melding" not in set(db.scalars(select(Melding.tekst)).all())
+    assert db.scalar(select(func.count()).select_from(Samtale)) == ANTALL_SAMTALER_I_SEED
 
 
 # ---------- bilder i seed (story 2.7, FR-27, NFR-2) ----------
@@ -755,3 +774,64 @@ def test_readme_forteller_om_forlopene() -> None:
                   "Fjern hjelper", "Trekk meg fra oppdraget", "Jonas Dahl er fjernet. Oppdraget er åpent igjen.",
                   "Du har trukket deg fra oppdraget.", "Velg Sofie Lie", "Venter på svar"):
         assert tekst in readme, tekst
+
+
+# ---------- samtaler i seed (story 7.1, FR-28, FR-29, AD-19, NFR-2) ----------
+
+
+def test_samtalene_i_seed(db, sett_na) -> None:
+    """FR-28, FR-29, AD-19, DoD: seed har en samtale før valget med melding ved interessen (Kari og Nora på
+    «Måke snø i innkjørselen», med bilde), en med valgt hjelper (Nora og Jonas på «Sette sammen
+    bokhylle»), samtaler der det ikke kan skrives, og ingen for Amir. Hver interesse har en samtale."""
+    from app.oppdrag.meldinger import kan_skrive, samtale_for, samtale_id_for, samtaler_for
+
+    sett_na(T0)
+    seed.last_eksempeldata(db)
+    db.commit()
+    ider = {b.epost: b.id for b in db.scalars(select(Bruker))}
+    oppdrag = {o.tittel: o for o in db.scalars(select(Oppdrag))}
+
+    def samtale(tittel: str, hjelper: str, seer: str):
+        samtale_id = samtale_id_for(db, oppdrag[tittel].id, ider[hjelper])
+        assert samtale_id is not None, (tittel, hjelper)
+        return samtale_for(db, samtale_id, ider[seer])
+
+    def tekster(info) -> list[tuple[int, str]]:
+        return [(m.avsender_id, m.tekst) for m in db.scalars(
+            select(Melding).where(Melding.samtale_id == info.id).order_by(Melding.opprettet, Melding.id))]
+
+    for interesse in db.scalars(select(Interesse)):
+        assert samtale_id_for(db, interesse.oppdrag_id, interesse.bruker_id) is not None
+
+    make = samtale("Måke snø i innkjørselen", "nora@eksempel.no", "kari@eksempel.no")
+    assert kan_skrive(db, make) == (True, None)
+    assert tekster(make)[0] == (ider["nora@eksempel.no"], "Jeg bor i nabogata og kan komme før jobb.")
+    assert {avsender for avsender, _ in tekster(make)} == {ider["nora@eksempel.no"], ider["kari@eksempel.no"]}
+    rad = next(r for r in samtaler_for(db, ider["kari@eksempel.no"]) if r.id == make.id)
+    assert rad.bildeversjon is not None  # oppdraget har bilde, og Kari har innsyn
+
+    bokhylle = samtale("Sette sammen bokhylle", "jonas@eksempel.no", "nora@eksempel.no")
+    assert (bokhylle.status, bokhylle.valgt_hjelper_id) == ("hjelper_valgt", ider["jonas@eksempel.no"])
+    assert kan_skrive(db, bokhylle) == (True, None)
+    assert len(tekster(bokhylle)) == 3
+
+    assert kan_skrive(db, samtale("Sette sammen bokhylle", "sofie@eksempel.no", "sofie@eksempel.no")) == (
+        False, "annen_hjelper")
+    assert kan_skrive(db, samtale("Henge opp gardiner", "sofie@eksempel.no", "sofie@eksempel.no")) == (
+        False, "ikke_lenger_hjelper")
+    hunden = samtale("Lufte hunden mens jeg er bortreist", "ola@eksempel.no", "ola@eksempel.no")
+    assert kan_skrive(db, hunden) == (False, "avbrutt")
+    assert tekster(hunden)  # kan leses
+    assert kan_skrive(db, samtale("Bære ut gammelt kjøleskap", "jonas@eksempel.no", "sofie@eksempel.no")) == (
+        True, None)
+
+    assert samtaler_for(db, ider["amir@eksempel.no"]) == []
+
+
+def test_readme_forteller_om_samtalene() -> None:
+    """DoD story 7.1: README sier hvilke testbrukere som har samtaler, og at Amir ikke har noen."""
+    readme = (ROT / "README.md").read_text(encoding="utf-8")
+    assert "### Samtaler (bare for lokal testing)" in readme
+    for tittel in ("Måke snø i innkjørselen", "Sette sammen bokhylle", "Lufte hunden mens jeg er bortreist"):
+        assert tittel in readme
+    assert "Amir har ingen samtaler" in readme

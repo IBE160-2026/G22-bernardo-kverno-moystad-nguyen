@@ -139,6 +139,20 @@ Et oppdrag med «Hjelper valgt» avsluttes med «Marker som utført» (FR-19). O
 
 Kjør seed på nytt for å få «Bære ut gammelt kjøleskap» tilbake med «Hjelper valgt».
 
+### Samtaler (bare for lokal testing)
+
+Oppdragsgiveren og hver som har meldt interesse, kan skrive til hverandre i en samtale om oppdraget (FR-28). Samtalen starter ved første «Meld interesse», og meldingen derfra blir første melding. Alle samtalene står under «Meldinger» i menyen, med oppdragets tittel, miniatyren av bildet når du kan se oppdraget, motparten og starten av siste melding (FR-29). Nye meldinger kommer bare når siden lastes på nytt («Se etter nye meldinger»). I detaljene står «Skriv til …» ved hver interessert og ved telefonboksen, eller «Se samtalen med …» når det ikke lenger kan skrives.
+
+Seed har en samtale for hver interesse, og for valgt hjelper på «Sette opp skriver», «Bytte lyspære i taket» og «Bære ut gammelt kjøleskap»:
+
+- **Kari** har sju samtaler. På «Måke snø i innkjørselen» (med bilde) har Nora og Kari skrevet sammen før Kari har valgt hjelper, og Jonas har ingen meldinger ennå. På «Raking av løv i hagen» har Kari svart Ola. «Lufte hunden mens jeg er bortreist» er avbrutt, så Olas melding kan leses, men ingen kan skrive («Oppdraget er avbrutt.»).
+- **Nora** og **Jonas** har skrevet sammen på «Sette sammen bokhylle», der Jonas er valgt hjelper. Meldingen fra Jonas står over to linjer.
+- **Sofie** kan lese, men ikke skrive i samtalene om «Sette sammen bokhylle» («Nora Berg valgte en annen hjelper.») og «Henge opp gardiner» («Du er ikke lenger hjelper på dette oppdraget.»).
+- **Ola** har tre samtaler med Kari, og **Jonas** har i tillegg samtaler med Kari og Sofie.
+- **Amir har ingen samtaler**, så «Meldinger» viser «Du har ingen samtaler ennå. …» med lenken «Se ledige oppdrag». Melder Amir interesse for et oppdrag, får han en samtale med oppdragsgiveren.
+
+Logg inn som Kari, åpne «Meldinger» og samtalen med Nora. Skriv en melding og trykk «Send»: meldingen står nederst med «Du» og får fokus. En tom melding gir «Skriv en melding.» ved feltet. Kjør seed på nytt for å få samtalene tilbake slik de var.
+
 ### Nytt passord eller sletting av konto for en bruker
 
 Appen har ikke «glemt passord» i v1 (PRD §6.2). Gruppen setter et nytt passord for hånd:

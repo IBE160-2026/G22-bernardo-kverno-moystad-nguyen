@@ -149,7 +149,7 @@ def test_skjemaet_er_utfylt_med_de_lagrede_verdiene(som, make) -> None:
     assert form["action"] == f"/oppdrag/{make.id}/rediger" and "novalidate" in form
     for variant in ("topp", "bunn"):
         assert [(h, c) for h, c, _ in menyvalg(html, variant)] == [
-            ("/", None), ("/mine-oppdrag", "true"), ("/profil", None),
+            ("/", None), ("/mine-oppdrag", "true"), ("/meldinger", None), ("/profil", None),
         ]
     assert 'aria-current="page"' not in html
     side = les_side(html)

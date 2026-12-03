@@ -288,7 +288,7 @@ def test_tallet_i_begge_menyene_pa_alle_sider(som, db: Session, side: str) -> No
     html = svar.text
     for variant in ("topp", "bunn"):
         assert menytall(html, variant) == ("3", ", 3 trenger handling"), variant
-        assert [t for _, _, t in menyvalg(html, variant)] == ["Oppdrag", "Mine oppdrag", "Profil"]
+        assert [t for _, _, t in menyvalg(html, variant)] == ["Oppdrag", "Mine oppdrag", "Meldinger", "Profil"]
     assert html.count('class="menytall"') == 2
     assert "aria-live" not in re.search(r'<nav class="meny meny--bunn".*?</nav>', html, re.S).group(0)
 
@@ -362,7 +362,7 @@ def test_eget_utgatt_oppdrag_fra_raden(som, db: Session) -> None:
     html = klient.get(rad["href"], headers={"referer": "http://testserver/mine-oppdrag"}).text
     assert "<h1>Bære ved opp til tredje etasje</h1>" in html
     assert [(h, c) for h, c, _ in menyvalg(html, "topp")] == [
-        ("/", None), ("/mine-oppdrag", "true"), ("/profil", None),
+        ("/", None), ("/mine-oppdrag", "true"), ("/meldinger", None), ("/profil", None),
     ]
     assert 'class="oppdragsgiver"' not in html
     assert '<a class="tekstknapp" href="/mine-oppdrag">Tilbake</a>' in html
@@ -377,7 +377,7 @@ def test_menyen_og_siderammen_med_tallet(som, sti: str, aktiv: str) -> None:
     html = som("kari").get(sti).text
     for variant in ("topp", "bunn"):
         valg = menyvalg(html, variant)
-        assert [(h, t) for h, _, t in valg] == [("/", "Oppdrag"), ("/mine-oppdrag", "Mine oppdrag"), ("/profil", "Profil")]
+        assert [(h, t) for h, _, t in valg] == [("/", "Oppdrag"), ("/mine-oppdrag", "Mine oppdrag"), ("/meldinger", "Meldinger"), ("/profil", "Profil")]
         assert [(h, c) for h, c, _ in valg if c] == [(aktiv, "true" if sti == "/mine-oppdrag" else "page")]
     assert html.count('aria-current="page"') == (1 if sti == "/mine-oppdrag" else 2)
     side = les_side(html)
