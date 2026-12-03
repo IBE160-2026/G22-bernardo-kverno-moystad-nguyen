@@ -21,7 +21,7 @@ Prosjektet er i implementasjonsfasen: Epic 1–4 er ferdige, og i Epic 5 er KI-f
 | UX-design | Ferdig: designsystem, atferd, mockups og tilgjengelighetsgjennomgang |
 | Arkitektur | Ferdig: FastAPI + Jinja, SQLite lokalt og Supabase Postgres på Vercel (AD-1–AD-17) |
 | Epics og stories | Ferdig: [epics.md](_bmad-output/planning-artifacts/epics.md) og [sprint-status.yaml](_bmad-output/implementation-artifacts/sprint-status.yaml) |
-| Implementasjon og testing | Pågår: Epic 1 ferdig (story 1.1–1.5: skjelett, innlogging, publisering i produksjon, registrering og automatisk test av universell utforming), med retrospektiv og herding. Epic 2 ferdig (story 2.1–2.7: legge ut, to steg på mobil, oversikt og detaljer, «Mine oppdrag», redigere og avbryte, utløpt innlogging og bilde). Epic 3 ferdig (story 3.1–3.5: melde og trekke interesse, se de interesserte, velge hjelper og dele telefonnummer, fjerne hjelper eller trekke seg, og «Trenger handling» med grupper og tall i menyen). Epic 4 ferdig (story 4.1–4.5: markere oppdraget som utført, gi tilbakemelding, vise profil med dokumentert erfaring, redigere egen profil og slette egen konto). Epic 5: story 5.1 (KI-forslag i mock-modus) ferdig, 5.2 (OpenRouter, Bør) ikke startet. Epic 6: story 6.1 (manuelle tester T2–T5) ferdig, 6.2 (brukertest T6) gjennomført, 6.3 (README og repo for sensor) gjenstår |
+| Implementasjon og testing | Pågår: Epic 1 ferdig (story 1.1–1.5: skjelett, innlogging, publisering i produksjon, registrering og automatisk test av universell utforming), med retrospektiv og herding. Epic 2 ferdig (story 2.1–2.7: legge ut, to steg på mobil, oversikt og detaljer, «Mine oppdrag», redigere og avbryte, utløpt innlogging og bilde). Epic 3 ferdig (story 3.1–3.5: melde og trekke interesse, se de interesserte, velge hjelper og dele telefonnummer, fjerne hjelper eller trekke seg, og «Trenger handling» med grupper og tall i menyen). Epic 4 ferdig (story 4.1–4.5: markere oppdraget som utført, gi tilbakemelding, vise profil med dokumentert erfaring, redigere egen profil og slette egen konto). Epic 5: story 5.1 (KI-forslag i mock-modus) ferdig, 5.2 (OpenRouter, Bør) under verifisering. Epic 6: story 6.1 (manuelle tester T2–T5) ferdig, 6.2 (brukertest T6) gjennomført, 6.3 (README og repo for sensor) gjenstår |
 
 ## Kom i gang
 
@@ -54,6 +54,14 @@ uv run uvicorn main:app --reload
 «Få forslag» bruker lokal mock-modus som standard i alle miljøer (FR-23–FR-26).
 Den trenger ingen API-nøkkel. Skriv minst 10 tegn i beskrivelsen og velg selv
 hvilke forslag du vil bruke før du publiserer. Funksjonen krever JavaScript.
+
+I produksjon kan `OPENROUTER_API_KEY` og
+`OPENROUTER_MODEL=google/gemma-4-26b-a4b-it:free` aktivere OpenRouter. Skjemaet
+opplyser da ved knappen at beskrivelsen sendes til en ekstern KI-tjeneste.
+Appen bruker mock med andre modell-ID-er, manglende konfigurasjon eller
+nøkkelplassholdere. Lokale appkjøringer og tester bruker mock som standard.
+[Modellprøven for FR-24 og FR-25](docs/tester/FR-24-openrouter-modellprove.md)
+viser hvordan du kan prøve gratismodellen lokalt med fem faste testtekster.
 
 ### Testbrukere (bare for lokal testing)
 
