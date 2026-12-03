@@ -843,6 +843,27 @@ def test_tallet_i_menyen_syns_og_leses_opp(page: Page, bredde: int, meny: str) -
         assert tallboks["x"] >= tekst["x"] + tekst["width"]  # etter teksten
 
 
+@pytest.mark.parametrize(
+    ("bredde", "meny"), [(360, ".meny--bunn"), (1280, ".meny--topp")], ids=["360px-bunnmeny", "1280px-topplinje"]
+)
+def test_fokusringen_i_menyen_har_kontrast_mot_menyflaten(page: Page, bredde: int, meny: str) -> None:
+    """NFR-7, UX-DR4 (story 6.1, T5): fokusringen på menyvalgene er blush (#EBC7BC, 5,09:1 mot den grønne flaten).
+
+    Bunnmenyen ligger utenfor .topplinje. Uten regelen .meny :focus-visible ville den arvet antrasitt
+    (#2F302D), som bare har 1,67:1 mot #47553F.
+    """
+    page.set_viewport_size({"width": bredde, "height": 800})
+    _logg_inn(page, KARI)
+    lenke = page.locator(f"{meny} .meny__valg[href='/mine-oppdrag']")
+    lenke.focus()
+    page.keyboard.press("Shift+Tab")
+    page.keyboard.press("Tab")
+    stil = lenke.evaluate(
+        "e => [e.matches(':focus-visible'), getComputedStyle(e).outlineColor, getComputedStyle(e).outlineStyle]"
+    )
+    assert stil == [True, "rgb(235, 199, 188)", "solid"], f"Fokusring i {meny}: {stil}"
+
+
 # ---------- redigere og avbryte (story 2.5: FR-6, FR-7, FR-8, NFR-7, NFR-8, UX-DR18, §4.0) ----------
 
 MAKE = "Måke snø i innkjørselen"
