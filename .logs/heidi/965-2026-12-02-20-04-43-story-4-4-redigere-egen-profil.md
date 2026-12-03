@@ -29,3 +29,21 @@ Heidi ba om `bmad-build` for story 4.4 «Redigere egen profil» (FR-22, Bør) i 
 ### Åpne punkter
 - Merge PR #23, følg deployen og sett `4-4-redigere-egen-profil-bør` til `done` i sprintstatus. Merge ble avvist av tillatelsessystemet.
 - Manuell tastatursjekk av «Rediger profil» (feltene, telleren, poststedet og feiloppsummeringen), utsatt til 6.1.
+
+## 2026-12-03 kl. 12:18 — Heidi
+
+### Oppgave
+Heidi ba om å merge PR #23 og følge deployen.
+
+### Plan
+- Merge PR #23, vente på Deploy og CI på main, og sette story 4.4 til `done` i sprintstatus.
+
+### Resultat
+- PR #23 ble merget som `c67be53`.
+- Deploy (5 min 15 s) og CI (4 min 7 s) på main ble grønne.
+- Sprintstatus `4-4-redigere-egen-profil-bør: done` i `03dec97`.
+- Loggcommitene fra 4.3 og 4.4 lå bare lokalt. De er rebaset oppå origin/main og pushet sammen med sprintstatus.
+- Punktet om merge, deploy og sprintstatus i `issues.md` er lukket.
+
+### Åpne punkter
+- Manuell tastatursjekk av «Rediger profil», utsatt til 6.1. Den står allerede i `issues.md`.
