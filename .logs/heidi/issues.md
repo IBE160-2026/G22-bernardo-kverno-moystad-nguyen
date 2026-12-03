@@ -129,4 +129,4 @@
 
 - [x] 2026-12-03 [Story 5.2 – OpenRouter](956-2026-12-03-20-35-12-story-5-2-openrouter.md) — Modellprøven med fem faste tekster trenger en OpenRouter-testnøkkel. (løst 2026-12-03, fem svar vurdert)
 
-- [ ] 2026-12-03 [Story 5.2 – OpenRouter](956-2026-12-03-20-35-12-story-5-2-openrouter.md) — Avklar håndteringen av fem reviewfunn, inkludert responsstørrelse og HTTP-feildekning.
+- [x] 2026-12-03 [Story 5.2 – OpenRouter](956-2026-12-03-20-35-12-story-5-2-openrouter.md) — Avklar håndteringen av fem reviewfunn, inkludert responsstørrelse og HTTP-feildekning. (løst 2026-12-03)
