@@ -167,11 +167,17 @@ def test_ukjent_id_gir_404(klient: TestClient, kari, logg_inn_som) -> None:
     assert "<h1>Fant ikke siden</h1>" in svar.text
 
 
-def test_slettet_bruker_gir_404(klient: TestClient, kari, lag_bruker, logg_inn_som) -> None:
+def test_slettet_bruker_gir_410(klient: TestClient, kari, lag_bruker, logg_inn_som) -> None:
+    """FR-4, story 4.5: en forståelig melding med lenke til oversikten, og ingen opplysninger."""
     slettet = lag_bruker(navn="Borte", slettet_tidspunkt=datetime(2026, 11, 1, tzinfo=timezone.utc))
     logg_inn_som(klient, kari)
     svar = klient.get(f"/profil/{slettet.id}")
-    assert svar.status_code == 404
+    assert svar.status_code == 410
+    assert "<title>Slettet bruker – Nabolagshelten</title>" in svar.text
+    assert "<h1>Slettet bruker</h1>" in svar.text
+    assert "<p>Denne brukeren har slettet kontoen sin.</p>" in svar.text
+    assert '<a class="tekstknapp" href="/">Til oversikten</a>' in svar.text
+    assert "aria-current" not in svar.text
     assert "Borte" not in svar.text
 
 
@@ -233,7 +239,8 @@ def test_ar24_ingen_get_rute_viser_telefon_epost_eller_fodselsdato(
     side viser et telefonnummer:
     detaljene for oppdragene med valgt hjelper rendres ikke her (FR-16, se testen under).
     «Rediger profil» (story 4.4, FR-22) er den eneste siden som viser egne opplysninger: den har
-    Karis e-post, telefon og fødselsdato, men ingenting av Amirs."""
+    Karis e-post, telefon og fødselsdato, men ingenting av Amirs. «Slett konto» (`profil.slett`,
+    story 4.5, FR-4) rendres også, og viser ingen av dem."""
     amirs_oppdrag = lag_oppdrag(oppdragsgiver=amir)
     lag_bilde(amirs_oppdrag)
     lag_interesse(amirs_oppdrag, bruker=kari, melding="Jeg kan hjelpe.")
@@ -289,6 +296,7 @@ def test_ar24_ingen_get_rute_viser_telefon_epost_eller_fodselsdato(
         for verdi in personopplysninger(kari, amir):
             assert verdi not in svar.text, (sti, verdi)
     assert "Du har meldt interesse" in svar.text
+    assert "profil.slett" in {rute.name for rute in alle_ruter(app.routes)}
     assert sider >= 8
 
 

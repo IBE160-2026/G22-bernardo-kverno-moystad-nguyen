@@ -18,9 +18,13 @@
   (AD-2, AD-3). Etter den lagres, byttes eller slettes bildet, eller
   bildeteksten oppdateres. Bildet setter aldri `vesentlig_endret` (FR-27).
   `hent_eget_oppdrag` og `skjemaverdier_for` gir skjemaet.
-- `slett_bilde` sletter bildet til et oppdrag (fjerning nå, sletting av oppdrag
-  og konto i 4.5). `hent_bilde` gir én av JPEG-ene etter tilgangsregelen i FR-9.
+- `slett_bilde` sletter bildet til et oppdrag (fjerning ved redigering, og oppdrag
+  som beholdes når en konto slettes, story 4.5). `hent_bilde` gir én av JPEG-ene etter tilgangsregelen i FR-9.
 - `avbryt_oppdrag` (FR-7): `endre_status` fra `apen` eller `hjelper_valgt`.
+- `behandle_slettet_konto` (FR-4, AD-8, story 4.5): tabellen i FR-4 for en konto som slettes.
+  Egne Åpne og Avbrutte slettes med barna, egne med Hjelper valgt avbrytes, bildet slettes på
+  egne som beholdes, `hjelperen_gar(slettet)` der brukeren er valgt hjelper, og meldte interesser
+  og mottatte tilbakemeldinger slettes. `profil/service.slett_konto` kaller den.
 - `endre_status`: eneste sted `oppdrag.status` endres (AD-2). Én betinget
   `UPDATE` som også øker `versjon`, og som setter `valgt_hjelper_id` når den er gitt.
   Med `valgt_hjelper` står hjelperen i `WHERE`, og med `nullstill_valgt_hjelper` settes
@@ -33,7 +37,7 @@
   betingede `UPDATE`-en i `endre_status` nullstiller `valgt_hjelper_id`, og etter den skrives
   raden i `tidligere_hjelper`, og den valgte hjelperens interesse slettes, mens de andre står.
   `fjern_hjelper` (oppdragsgiveren, `fjernet`) og `trekk_seg` (valgt hjelper, `trakk_seg`)
-  kaller den, og FR-4 kaller den med `slettet` i Epic 4. `kan_fjerne` og `kan_trekke_seg` gir
+  kaller den, og `behandle_slettet_konto` (FR-4, story 4.5) kaller den med `slettet`. `kan_fjerne` og `kan_trekke_seg` gir
   bekreftelsessidene med de samme 404-reglene. `er_fjernet` er eneste regel for «fjernet»
   (FR-12, AD-3), brukt av `meld_interesse` og av `interessevalg` gjennom ruta.
 - `marker_utfort` (FR-19, AD-2, story 4.1): `endre_status(hjelper_valgt → utfort)` med hvem og
@@ -1668,6 +1672,112 @@ def avbryt_oppdrag(db: Session, oppdrag_id: int, *, oppdragsgiver_id: int) -> No
         )
 
 
+# ---------- slettet konto (FR-4, AD-2, AD-8, AD-18) ----------
+
+SLETTES_MED_KONTO = ("apen", "avbrutt")  # FR-4: egne Åpne og Avbrutte slettes
+
+
+def behandle_slettet_konto(db: Session, bruker_id: int) -> None:
+    """Behandler oppdragsdataene til en konto som slettes, etter tabellen i FR-4 (AD-8).
+
+    `profil/service.slett_konto` kaller den etter at gravsteinen er satt. Rekkefølgen er viktig:
+    1. Egne Åpne og Avbrutte samles først, så de nylig avbrutte i steg 2 ikke slettes. Første
+       skriving er `UPDATE oppdrag SET versjon = versjon + 1` med id, eier og status i `WHERE`
+       (AD-2). Endres ikke alle, har en annen forespørsel endret ett av dem, og det gir
+       `Konflikt`. Så slettes barna eksplisitt (bildet, interessene og `tidligere_hjelper`) og
+       til slutt oppdragene. Ingen `ON DELETE CASCADE`.
+    2. Egne med Hjelper valgt blir Avbrutt med `endre_status`, og hjelperen beholdes, så
+       hjelperen ser at oppdraget ikke blir noe av (FR-7).
+    3. Bildet slettes på egne oppdrag som er igjen (Utført, og Avbrutt fra steg 2, FR-27).
+    4. Der brukeren er valgt hjelper ved Hjelper valgt, går oppdraget tilbake til Åpen med
+       `hjelperen_gar(..., arsak="slettet")`, så oppdragsgiveren ser «Hjelperen trakk seg» (FR-17, FR-18).
+    5. Interessene brukeren har meldt og tilbakemeldingene brukeren har fått, slettes.
+    6. Eier brukeren fortsatt et oppdrag som er Åpent eller har Hjelper valgt, eller er brukeren
+       valgt hjelper ved Hjelper valgt, har en samtidig forespørsel endret oppdragene etter
+       lesingene, og det gir `Konflikt`.
+
+    Tilbakemeldinger brukeren har gitt, røres ikke, og vises som «Slettet bruker». Utførte
+    oppdrag beholdes og teller fortsatt i den andre partens profil. `FinnesIkke` fra en
+    statusendring blir `Konflikt`, fordi brukeren er part i alle oppdragene her, så det betyr
+    at noen har endret dem samtidig. Committer aldri: ruta eier transaksjonen (AD-17).
+    """
+    with laas_gir_konflikt(KONFLIKT, "/"):
+        try:
+            _slett_egne_apne_og_avbrutte(db, bruker_id)
+            egne_valgt = db.scalars(
+                select(Oppdrag.id)
+                .where(Oppdrag.oppdragsgiver_id == bruker_id, Oppdrag.status == "hjelper_valgt")
+                .order_by(Oppdrag.id)
+            ).all()
+            for oppdrag_id in egne_valgt:
+                endre_status(
+                    db, oppdrag_id, fra="hjelper_valgt", til="avbrutt", oppdragsgiver_id=bruker_id
+                )
+            egne_igjen = db.scalars(
+                select(Oppdrag.id).where(Oppdrag.oppdragsgiver_id == bruker_id).order_by(Oppdrag.id)
+            ).all()
+            for oppdrag_id in egne_igjen:
+                slett_bilde(db, oppdrag_id)
+            som_hjelper = db.scalars(
+                select(Oppdrag.id)
+                .where(Oppdrag.valgt_hjelper_id == bruker_id, Oppdrag.status == "hjelper_valgt")
+                .order_by(Oppdrag.id)
+            ).all()
+            for oppdrag_id in som_hjelper:
+                hjelperen_gar(db, oppdrag_id, hjelper_id=bruker_id, arsak="slettet")
+        except FinnesIkke:
+            raise Konflikt(KONFLIKT, "/") from None
+        db.execute(delete(Interesse).where(Interesse.bruker_id == bruker_id))
+        db.execute(delete(Tilbakemelding).where(Tilbakemelding.mottaker_id == bruker_id))
+        # En samtidig endring etter lesingene over (hjelperen trakk seg mellom steg 1 og 2, eller en
+        # oppdragsgiver valgte brukeren etter steg 4) kan ha etterlatt et oppdrag gravsteinen eier som
+        # Åpent eller med Hjelper valgt, eller der den er valgt hjelper. Da rulles alt tilbake.
+        igjen = db.scalar(
+            select(
+                select(Oppdrag.id)
+                .where(
+                    or_(
+                        and_(
+                            Oppdrag.oppdragsgiver_id == bruker_id,
+                            Oppdrag.status.in_(("apen", "hjelper_valgt")),
+                        ),
+                        and_(Oppdrag.valgt_hjelper_id == bruker_id, Oppdrag.status == "hjelper_valgt"),
+                    )
+                )
+                .exists()
+            )
+        )
+        if igjen:
+            raise Konflikt(KONFLIKT, "/")
+        db.flush()
+
+
+def _slett_egne_apne_og_avbrutte(db: Session, bruker_id: int) -> None:
+    """Steg 1 i `behandle_slettet_konto`: egne Åpne og Avbrutte med barna (FR-4, AD-2)."""
+    ider = db.scalars(
+        select(Oppdrag.id).where(
+            Oppdrag.oppdragsgiver_id == bruker_id, Oppdrag.status.in_(SLETTES_MED_KONTO)
+        )
+    ).all()
+    if not ider:
+        return
+    resultat = db.execute(
+        update(Oppdrag)
+        .where(
+            Oppdrag.id.in_(ider),
+            Oppdrag.oppdragsgiver_id == bruker_id,
+            Oppdrag.status.in_(SLETTES_MED_KONTO),
+        )
+        .values(versjon=Oppdrag.versjon + 1)
+    )
+    if resultat.rowcount != len(ider):
+        raise Konflikt(KONFLIKT, "/")
+    db.execute(delete(Oppdragsbilde).where(Oppdragsbilde.oppdrag_id.in_(ider)))
+    db.execute(delete(Interesse).where(Interesse.oppdrag_id.in_(ider)))
+    db.execute(delete(TidligereHjelper).where(TidligereHjelper.oppdrag_id.in_(ider)))
+    db.execute(delete(Oppdrag).where(Oppdrag.id.in_(ider)))
+
+
 # ---------- «Mine oppdrag» (FR-8, FR-18, NFR-11, AD-3) ----------
 
 # Handlingsmerkene hos oppdragsgiveren, ordrett fra FR-18 (EXPERIENCE.md § Merker, story 3.5).
@@ -1809,12 +1919,14 @@ def _nyeste_arsak(bruker_id: int | None = None) -> Any:
     """Korrelert subquery: årsaken i den nyeste raden i `tidligere_hjelper` for `Oppdrag.id`.
 
     Nyeste er høyeste `tidspunkt`, så høyeste `id`, med `LIMIT 1`. Med `bruker_id` bare den
-    brukerens rader («Oppdrag jeg hjelper med»), og ellers alle radene for oppdraget
-    («Hjelperen trakk seg» hos oppdragsgiveren).
+    brukerens rader («Oppdrag jeg hjelper med»), uten `slettet`, som bare en slettet konto har
+    og som ikke har noen situasjon (story 4.5). Ellers alle radene for oppdraget
+    («Hjelperen trakk seg» hos oppdragsgiveren, også `slettet`).
     """
     vilkar = [TidligereHjelper.oppdrag_id == Oppdrag.id]
     if bruker_id is not None:
         vilkar.append(TidligereHjelper.bruker_id == bruker_id)
+        vilkar.append(TidligereHjelper.arsak != "slettet")
     return (
         select(TidligereHjelper.arsak)
         .where(*vilkar)
