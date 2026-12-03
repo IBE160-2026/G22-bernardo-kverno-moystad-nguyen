@@ -18,11 +18,11 @@ Frist for innlevering er 15. desember 2026. Tabellen viser status 4. desember 20
 
 | Område | Status |
 |---|---|
-| Planlegging | Ferdig: product brief v2.2, PRD v1.5, UX-design, arkitektur (AD-1–AD-19) og epics. PRD og epics er avstemt mot det som er levert. |
+| Planlegging | Ferdig: product brief v2.2, PRD v1.5.1, UX-design, arkitektur (AD-1–AD-19) og epics. PRD og epics er avstemt mot det som er levert. |
 | Kjerneflyt og profiler (Epic 1–4) | Ferdig, inkludert bilder, tilbakemeldinger og kontosletting |
-| KI-forslag (Epic 5) | Ferdig. Mock-modus (5.1) er standard lokalt og i tester. OpenRouter (5.2) brukes når nøkkel og den faste gratismodellen er satt, se [Forslag i «Nytt oppdrag»](#forslag-i-nytt-oppdrag). |
+| KI-forslag (Epic 5) | Ferdig. Mock-modus (5.1) er standard lokalt og i testene. Produksjon bruker OpenRouter (5.2) med den faste gratismodellen, se [Forslag i «Nytt oppdrag»](#forslag-i-nytt-oppdrag). |
 | Meldinger (Epic 7) | Ferdig: samtaler og fanen «Meldinger» (7.1), og uleste meldinger med tall i menyen (7.2), med tilleggsrunder i T2 og T3 |
-| Kvalitetssikring (Epic 6) | T2–T5 er ferdige. T6 er godtatt 4. desember 2026 med målebegrensningen i protokollen. Klargjøring for sensor (6.3) pågår: README-testen med en person utenfor gruppen og sluttkontrollen gjenstår. |
+| Kvalitetssikring (Epic 6) | T2–T5 er ferdige. T6 er godtatt 4. desember 2026 med målebegrensningen i protokollen. Klargjøring for sensor (6.3) pågår: README-testen med en person utenfor gruppen og sluttkontrollen før innlevering gjenstår, se [leveransekontrollen](docs/tester/leveransekontroll.md). |
 
 Se [sprintstatus](_bmad-output/implementation-artifacts/sprint-status.yaml) og [epics og stories](_bmad-output/planning-artifacts/epics.md).
 
@@ -36,7 +36,7 @@ Produksjonsversjonen ligger på <https://nabolagshelten.vercel.app/>. Der finnes
 
 - [uv](https://docs.astral.sh/uv/getting-started/installation/), testet med 0.12.13. Sjekk med `uv --version`, og oppdater med `uv self update` hvis den er eldre.
 - Python 3.12. Har du ikke Python 3.12, laster `uv sync` det ned automatisk (versjonen står i `.python-version`).
-- Git. Lokal oppstart bruker SQLite og krever ingen separat databaseserver, Node eller Docker.
+- [Git](https://git-scm.com/downloads), testet med 2.55. Sjekk med `git --version`. Lokal oppstart bruker SQLite og krever ingen separat databaseserver, Node eller Docker.
 
 ### Start appen
 
@@ -61,16 +61,17 @@ uv run uvicorn main:app --reload
 
 ### Forslag i «Nytt oppdrag»
 
-«Få forslag» bruker lokal mock-modus som standard i alle miljøer (FR-23–FR-26).
-Den trenger ingen API-nøkkel. Skriv minst 10 tegn i beskrivelsen og velg selv
-hvilke forslag du vil bruke før du publiserer. Funksjonen krever JavaScript.
+«Få forslag» bruker mock-modus lokalt og i testene (FR-23–FR-26). Mock trenger
+ingen API-nøkkel og lager forslagene i appen etter faste regler. Skriv minst 10 tegn
+i beskrivelsen, og velg «Bruk» eller «Ikke bruk» for hvert forslag før du publiserer.
+Funksjonen krever JavaScript.
 
-I produksjon kan `OPENROUTER_API_KEY` og
-`OPENROUTER_MODEL=baidu/ernie-5.5-flash-preview:free` aktivere OpenRouter. Skjemaet
-opplyser da ved knappen at beskrivelsen sendes til en ekstern KI-tjeneste.
-Appen bruker mock med andre modell-ID-er, manglende konfigurasjon eller
-nøkkelplassholdere. Lokale appkjøringer og tester bruker mock som standard.
-[Modellprøven for FR-24 og FR-25](docs/tester/FR-24-openrouter-modellprove.md)
+**I produksjon er OpenRouter på** med den faste gratismodellen
+`baidu/ernie-5.5-flash-preview:free` (`OPENROUTER_API_KEY` og `OPENROUTER_MODEL` i
+Vercel). Ved knappen står det da at teksten i beskrivelsen sendes til en ekstern
+KI-tjeneste. Bare beskrivelsen sendes, og verken teksten eller svaret lagres. Appen
+bruker mock med andre modell-ID-er, uten nøkkel eller med nøkkelplassholderen fra
+`.env.example`. [Modellprøven for FR-24 og FR-25](docs/tester/FR-24-openrouter-modellprove.md)
 viser hvordan du kan prøve gratismodellen lokalt med fem faste testtekster.
 
 ### Testbrukere (bare for lokal testing)
@@ -229,7 +230,7 @@ uv run pytest -m e2e
 - [T4 – Bredder, zoom og stor tekst](docs/tester/T4-bredder-og-zoom.md)
 - [T5 – Kontrast og farge](docs/tester/T5-kontrast-og-farge.md)
 
-T2–T5 er bestått (3. desember 2026). Testene ble kjørt med tastatur, NVDA i Chrome på Windows, 200 % nettleserzoom og skjermskalering, liggende Android-telefon med skjermtastatur og Windows' kontrasttema. De ble supplert med målinger i Chromium. Det ene funnet, vannrett rulling ved 320 px med forstørret tekst, er rettet og testet på nytt. Ingen alvorlige funn står åpne, og det er ingen kjente begrensninger for universell utforming. Testene har to begrensninger i metoden: NVDAs eksakte ordlyd ble ikke skrevet ned, og versjonene av nettleser, NVDA og telefon ble ikke notert. Se protokollene.
+T2–T5 er bestått (3. desember 2026). Testene ble kjørt med tastatur, NVDA i Chrome på Windows, 200 % nettleserzoom og skjermskalering, liggende Android-telefon med skjermtastatur og Windows' kontrasttema. De ble supplert med målinger i Chromium. Det ene funnet, vannrett rulling ved 320 px med forstørret tekst, er rettet og testet på nytt. Ingen alvorlige funn står åpne. Forstørring av bare tekst i operativsystemet er ikke prøvd, se [Kjente begrensninger](#kjente-begrensninger). Testene har to begrensninger i metoden: NVDAs eksakte ordlyd ble ikke skrevet ned, og versjonene av nettleser, NVDA og telefon ble ikke notert. Se protokollene.
 
 #### T6 – Brukertest
 
@@ -271,6 +272,15 @@ Hemmelighetene ligger bare hos Vercel og GitHub, aldri i repoet, i logger eller 
 
 Verdiene legges inn i Vercels nettside og med `gh secret set <NAVN>` (verdien limes inn skjult). `gh secret list` viser navnene uten verdier.
 
+### Kjente begrensninger
+
+Disse punktene er kjent og ikke rettet før innlevering. Begrunnelse og mulig retting står i [utsatt arbeid](_bmad-output/implementation-artifacts/deferred-work.md).
+
+- **Store bilder uten JavaScript:** `bilde.js` skalerer bildet ned i nettleseren. Uten JavaScript sendes fila som den er. I produksjon stopper Vercel forespørsler over cirka 4,5 MB før appen ser dem, og da vises Vercels feilside i stedet for appens feilmelding (FR-27).
+- **CSRF-cookie uten `Max-Age`:** cookien forsvinner når nettleseren lukkes, mens innloggingen varer i 7 dager (FR-2). Sendes et skjema fra en side som ble gjenopprettet etter at nettleseren var lukket, gir det 403, og det som var fylt inn, går tapt.
+- **Seed etter sletting av en testkonto:** slettes en testkonto som eier utførte oppdrag (Kari eller Sofie), og seed kjøres på nytt, blir de gamle utførte oppdragene stående ved siden av de nye. Hjelperen får da dobbelt opp i profilen og under «Mine oppdrag». Slett `nabolagshelten.db` og kjør seed for å starte helt på nytt.
+- **Tekststørrelse i operativsystemet:** forstørring av bare tekst (største skriftstørrelse på Android eller «Tekststørrelse» i Windows) er ikke prøvd manuelt. T4 brukte nettleserzoom, skjermskalering og 200 % tekststørrelse i nettleseren.
+
 ### Data og lisens
 
 Postnummerdata fra Posten Bring, lisensiert under NLOD 2.0.
@@ -291,6 +301,14 @@ Postnummerdata fra Posten Bring, lisensiert under NLOD 2.0.
 | [Mockups](_bmad-output/planning-artifacts/ux-designs/ux-G22-bernardo-kverno-moystad-nguyen-2026-11-07/mockups/) | Klikkbare HTML-mockups av nøkkelskjermbildene og fargetemaer |
 | [Tilgjengelighetsgjennomgang](_bmad-output/planning-artifacts/ux-designs/ux-G22-bernardo-kverno-moystad-nguyen-2026-11-07/review-accessibility.md) | Gjennomgang av UX-designet mot WCAG 2.1 AA, med funn og testdekning |
 | [Arkitekturspine](_bmad-output/planning-artifacts/architecture/architecture-G22-bernardo-kverno-moystad-nguyen-2026-11-08/ARCHITECTURE-SPINE.md) | Arkitekturbeslutningene (AD-1–AD-19) som alle stories skal følge, med stack, miljøer, datamodell og kobling til FR/NFR. Beslutningsloggen (`.memlog.md`) og reviewene ligger i samme mappe. |
+| [Epics og stories](_bmad-output/planning-artifacts/epics.md) | Epic 1–7 med stories, akseptansekriterier, kuttrekkefølge og leveransen |
+| [Sprintstatus](_bmad-output/implementation-artifacts/sprint-status.yaml) | Status for hver epic og story |
+| [Endringsforslag 27. november](_bmad-output/planning-artifacts/sprint-change-proposal-2026-11-27.md) og [3. desember](_bmad-output/planning-artifacts/sprint-change-proposal-2026-12-03.md) | Begrunnelse for bilde av oppdraget (FR-27) og Meldinger (FR-28, FR-29) |
+| [Specer og kontekst for stories](_bmad-output/implementation-artifacts/) | Én `spec-*.md` per story med plan, review-funn og verifikasjon, og `epic-*-context.md` per epic |
+| Retrospektiver | [Epic 1](_bmad-output/implementation-artifacts/epic-1-retro-2026-11-26.md) og [Epic 2–4](_bmad-output/implementation-artifacts/epic-2-3-4-retro-2026-12-03.md) |
+| [Utsatt arbeid](_bmad-output/implementation-artifacts/deferred-work.md) | Funn fra reviewene som er utsatt, med begrunnelse og hva som er løst senere |
+| [T2](docs/tester/T2-tastatur.md), [T3](docs/tester/T3-skjermleser.md), [T4](docs/tester/T4-bredder-og-zoom.md), [T5](docs/tester/T5-kontrast-og-farge.md) og [T6](docs/tester/T6-brukertest.md) | Protokollene for de manuelle testene av universell utforming og brukertesten |
+| [Modellprøve for FR-24](docs/tester/FR-24-openrouter-modellprove.md) | Gratismodellen i OpenRouter prøvd med fem faste testtekster |
 | [Leveransekontroll for story 6.3](docs/tester/leveransekontroll.md) | README-prøve, testsporbarhet, skjema, Git-historikk og produksjonskontroll |
 | [KI-sesjonslogger](.logs/) | Oppgaver, valg, resultater og åpne punkter per gruppemedlem |
 | [Sensorveiledning del 1](docs/sensorveiledning-del1.md) | Kriteriene prosjektet vurderes etter |
@@ -307,8 +325,9 @@ Postnummerdata fra Posten Bring, lisensiert under NLOD 2.0.
 ```text
 main.py             Inngangspunkt for uvicorn og Vercel: app = lag_app()
 app/                Appen: core/ (felles kjerne) og slicene identity/, oppdrag/, profil/, ki/
+app/oppdrag/meldinger.py  Samtaler og «Meldinger» (FR-28, FR-29) ligger i oppdrag-slicen
 app/seed.py         Gjør databasen klar lokalt (uv run python -m app.seed)
-app/admin.py        Manuell hjelp: nytt passord (uv run python -m app.admin nytt-passord <e-post>)
+app/admin.py        Manuell hjelp: nytt-passord og slett-konto (uv run python -m app.admin <kommando> <e-post>)
 data/postnumre.tsv  Brings postnummerregister i UTF-8
 migrations/         Alembic-migreringer (skjema og postnumre)
 tests/              pytest-tester per slice; tests/core/ har arkitektur, mellomvare, tilgang, feil og migrering
@@ -319,8 +338,10 @@ vercel.json         Vercel-oppsett: region, maks kjøretid, Git-publisering av; 
 pyproject.toml      Avhengigheter; uv.lock låser versjonene
 .claude/skills/     BMAD-skills og sesjonslogg-skillen for Claude Code
 _bmad/              BMAD-rammeverket: konfigurasjon og skript
-_bmad-output/       Dokumenter laget med BMAD (brief, PRD, UX, arkitektur, epics, stories)
+_bmad-output/       Dokumenter laget med BMAD: planning-artifacts/ (brief, PRD, UX, arkitektur, epics)
+_bmad-output/implementation-artifacts/  Specer per story, retroer, utsatt arbeid og sprint-status.yaml
 docs/               Sensorveiledning og faglærers tilbakemelding på product brief
+docs/tester/        Manuelle testprotokoller (T2–T6), modellprøve og leveransekontroll
 .logs/              KI-sesjonslogger per gruppemedlem
 CLAUDE.md           Instruksjoner til Claude Code
 ```
@@ -342,9 +363,17 @@ Eieren sjekker i Supabase at prosjektet er aktivt (ikke satt på pause) og at si
 
 | Tjeneste | Eier | Reserve |
 |---|---|---|
-| Vercel | Heidi Kverno | ingen ennå |
-| Supabase | Heidi Kverno | ingen ennå |
-| OpenRouter (valgfri, KI) | Heidi Kverno | ingen ennå |
+| Vercel | Heidi Kverno | ingen |
+| Supabase | Heidi Kverno | ingen |
+| OpenRouter (KI i produksjon) | Heidi Kverno | ingen |
+
+Det finnes ingen reserve for driftskontoene (avvik fra AR-10, ført i PRD §9.2). Heidi jobber i praksis alene på prosjektet, så ingen andre i gruppen kan overta kontoene. Risikoen begrenses slik:
+
+- Keepalive hindrer at Supabase settes på pause.
+- Feiler en publisering, ruller Heidi tilbake med Instant Rollback i Vercel.
+- Heidi sjekker produksjonen og Supabase før hver demo og før innlevering.
+- Oppsettet, hemmelighetene (bare navnene) og publiseringen er dokumentert i [Publisering i produksjon](#publisering-i-produksjon), slik at noen andre kan sette det opp på nytt med egne kontoer.
+- Går OpenRouter ned eller gratismodellen forsvinner, får brukeren KI-feilen og fyller inn selv. Fjernes nøkkelen i Vercel, bruker appen mock.
 
 ## Medlemmer
 

@@ -44,15 +44,15 @@ context: ['docs/sensorveiledning-del1.md']
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `README.md` — kontroller beskrivelse, skjermbilde, versjoner, eksakte kommandoer, testbrukere, bildeoppdrag, KI-modus, driftskontoer, produksjonslenke, datakilde, mappestruktur og dokumentlenker. Oppdater status med faktisk omfang og begrunnelser.
+- [x] `README.md` — kontroller beskrivelse, skjermbilde, versjoner, eksakte kommandoer, testbrukere, bildeoppdrag, KI-modus, driftskontoer, produksjonslenke, datakilde, mappestruktur og dokumentlenker. Oppdater status med faktisk omfang og begrunnelser.
 - [ ] `docs/tester/` — prøv oppsettet i et isolert miljø, rett README ved behov og dokumenter resultatet fra den uavhengige README-testen.
-- [ ] `docs/tester/` — dokumenter gitleaks over hele historikken, NFR-9 mot modellen og migreringene, og kontroller at repoet bare inneholder tiltenkte filer.
+- [x] `docs/tester/` — dokumenter gitleaks over hele historikken, NFR-9 mot modellen og migreringene, og kontroller at repoet bare inneholder tiltenkte filer.
 - [x] `docs/tester/`, `tests/core/test_migrering.py` — spor R1–R13 til beståtte tester og følg opp utsatt downgrade-dekning. R12 kan utelates hvis KI kuttes.
 - [x] `README.md`, `epics.md` og PRD — avstem faktisk leveranse, inkludert OpenRouter og Meldinger. Oppgi brukere med samtaler og uleste meldinger der funksjonene leveres. Før eventuelle kutt i PRD §9.2 og endringsloggen.
-- [ ] `tests/oppdrag/test_forslag.py` — ny HTTP-test (R12, FR-23): en POST til forslagsruta lar antall rader i `oppdrag` og alle feltene i et eksisterende oppdrag være uendret.
-- [ ] `README.md` — tett hullene i README fra Code Map og beslutningene. Legg til en seksjon «Kjente begrensninger» og lenk til `deferred-work.md`.
-- [ ] PRD og `epics.md` — de nye radene i §9.2, «Ikke bruk» i FR-24, endringslogg v1.5.1, og rettingene i `epics.md` fra Code Map.
-- [ ] `docs/tester/leveransekontroll.md` — HTTP-tester som hoveddekning for R1–R13, også den nye testen for R12. Legg til merknadene om NFR-9 og OpenRouter i produksjon, og oppdater gitleaks med CI-kjøringen for denne PR-en.
+- [x] `tests/oppdrag/test_forslag.py` — ny HTTP-test (R12, FR-23): en POST til forslagsruta lar antall rader i `oppdrag` og alle feltene i et eksisterende oppdrag være uendret.
+- [x] `README.md` — tett hullene i README fra Code Map og beslutningene. Legg til en seksjon «Kjente begrensninger» og lenk til `deferred-work.md`.
+- [x] PRD og `epics.md` — de nye radene i §9.2, «Ikke bruk» i FR-24, endringslogg v1.5.1, og rettingene i `epics.md` fra Code Map.
+- [x] `docs/tester/leveransekontroll.md` — HTTP-tester som hoveddekning for R1–R13, også den nye testen for R12. Legg til merknadene om NFR-9 og OpenRouter i produksjon, og oppdater gitleaks med CI-kjøringen for denne PR-en.
 - [ ] `docs/tester/`, `sprint-status.yaml` — registrer testresultat for endelig main og kontroll av produksjon og Supabase rett før innlevering. Oppdater story-status etter verifisering.
 
 **Acceptance Criteria:**
@@ -66,7 +66,8 @@ context: ['docs/sensorveiledning-del1.md']
 - Oppsettet er prøvd i en ny Windows-arbeidskopi. Gitleaks-resultat, R1–R13, gjennomgang av skjema 0001–0009 og foreløpig produksjonssjekk er dokumentert i leveransekontrollen.
 - Ny test kjører hele migreringskjeden ned til base og tilbake til head. Lokal fullkjøring ga 1941 bestått, én Postgres-test hoppet over og 366 nettlesertester valgt bort. Baseline-CI var grønn i alle jobber.
 - Etter innfletting av Epic 7 (PR #32, #33) og story 5.2 (PR #34): README-statusen, PRD v1.5 (§6.1, FR-24 og endringsloggen), epics og leveransekontrollen (NFR-9 med 0010, sporing av OpenRouter og FR-28–FR-29) dekker leveransen uten kutt. README nevner brukerne med samtaler og uleste. Lokal fullkjøring ga 2078 bestått og én Postgres-test hoppet over.
-- Uavhengig README-test og kontroll av innleveringsversjonen gjenstår.
+- 4.12.: Hullene fra Code Map er tettet. README har Git-versjon, OpenRouter på i produksjon, utvidet dokumentasjonstabell og mappestruktur, «ingen» reserve med begrunnelse og tiltak, og seksjonen «Kjente begrensninger» med lenke til `deferred-work.md`. PRD v1.5.1 har tre nye rader i §9.2 (KI-tjenesten, SM-4-målingen, ingen reserve), «Ikke bruk» i FR-24 og linja i endringsloggen. `epics.md` er rettet for 6.2-testpersonene, merknaden om hele runden i 6.2 og fast modell med mock i 5.2. Ny HTTP-test `test_forslag_endrer_ikke_oppdrag` dekker R12. Leveransekontrollen har HTTP-tester som hoveddekning for R1–R13 (alle 47 test-ID-ene kjørt og bestått), NFR-9-merknadene, OpenRouter i produksjon, downgrade-testen og gitleaks fra PR #35 (CI-kjøring 47222835119, 420 commits, ingen funn). Det utsatte downgrade-punktet i `deferred-work.md` er lukket. Lokal fullkjøring ga 2079 bestått og én Postgres-test hoppet over.
+- Uavhengig README-test (mot `main` etter merge, egen PR), gitleaks og testresultat for endelig `main`, og kontroll av produksjon og Supabase rett før innlevering gjenstår.
 
 ## Spec Change Log
 
