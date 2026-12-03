@@ -4,7 +4,7 @@
 
 ## Goal
 
-Dokumenter at en oppdragsgiver og en hjelper kan gjennomføre kjerneflyten med ulike enheter og hjelpemidler, og at sensor får appen i gang og finner grunnlaget for vurderingen. Appen er laget for blant andre Kari, som bruker mobil og nettbrett og trenger en oversiktlig flyt.
+Epicen gjør appen og repoet klare for sensor. De manuelle testene av universell utforming (T2–T5) og brukertesten (T6) er gjennomført og dokumentert. En person utenfor gruppen får appen i gang fra README på en ren maskin. Planleggingsdokumentene stemmer med det som faktisk er levert. Epicen legger ikke til nye funksjonelle krav. Den beviser at v1 når suksessmålene: kravene er dekket og testet, hver regel har en automatisk test, appen kan kjøres uten hjelp, og målgruppen klarer å legge ut et oppdrag. Story 6.3 ligger fast og skal være ferdig 12. desember, to dager før fristen 15. desember 2026.
 
 ## Stories
 
@@ -14,28 +14,76 @@ Dokumenter at en oppdragsgiver og en hjelper kan gjennomføre kjerneflyten med u
 
 ## Requirements & Constraints
 
-- NFR-6 og NFR-7 krever en komplett kjerneflyt uten vannrett rulling ved 360, 768 og 1280 px, omflyt ved 320 CSS px og brukbarhet ved forstørrelse. WCAG 2.1 AA gjelder. Prosjektet krever minst 18 px brødtekst, trykkflater på minst 48 px og tekstkontrast på minst 4,5:1. Kontroller også ikke-tekstlig kontrast i kontroller, tilstander og fokusmarkering.
-- NFR-7 og NFR-11 krever tastaturbetjening med synlig fokus, forståelige etiketter og feilmeldinger, skjermleserkunngjøringer for status, og fast, gjenkjennelig navigasjon. Sider og meldinger bruker norsk bokmål. NFR-8 krever ord fra prosjektets ordliste i overskrifter og knapper og tydelig kvittering etter handling.
-- FR-27 og UX-DR33 inkluderer den valgfrie bildeopplastingen i kontrollene. Bildet i oppdragsdetaljene har beskrivende alternativ tekst, mens miniatyren på et kort er dekorativ.
-- Dokumenter hver manuell test i en egen protokoll under `docs/tester/` med miljø, kontrollpunkter, funn og rettinger. Alvorlige tilgjengelighetsfunn skal rettes eller begrunnes som kjente begrensninger i README. SM-5 bruker T1 med axe og kontroll av omflyt som automatisert grunnlag.
-- SM-4 måler om to personer utenfor gruppen kan publisere et oppdrag på under to minutter på mobil eller nettbrett. Minst én er over 60 år eller lite vant med apper. Mål fra «Legg ut oppdrag» til publisering.
-- NFR-1, NFR-2 og SM-3 krever at en utenfor gruppen kan starte appen med eksempeldata fra README på en ren maskin eller i en container på 15 minutter, uten eksterne kontoer eller gruppens nøkler. Dokumenter miljø, tid og hindringer. NFR-3 krever kontroll av hele Git-historikken med gitleaks. NFR-9 krever dokumentert kontroll av hvilke opplysninger skjemaet lagrer.
-- Spor hvilke produktregler som dekkes av beståtte automatiske tester (SM-1, SM-2), og før kutt og avvik i PRD og endringsloggen. README samler oppsett, eksempeldata, testkommandoer, prosjektdokumentasjon, testprotokoller og driftsinformasjon.
+- **Ren maskin (SM-3, NFR-1):** En person utenfor gruppen følger README fra start, uten hjelp, på en ren maskin eller i en container. Hen skal ha appen i gang med eksempeldata innen 15 minutter. Operativsystem, tidsbruk og problemer dokumenteres i `docs/tester/`, og problemene rettes i README. Mock er standard for KI, så ingen nøkler trengs.
+- **Innhold i README (NFR-1, NFR-2, AR-10):** README skal ha
+  - kort beskrivelse og skjermbilde
+  - forutsetninger med versjoner
+  - eksakte kommandoer for oppstart, eksempeldata og tester
+  - testbrukere med hva de brukes til, merket «bare for lokal testing»
+  - hvilke eksempeloppdrag som har bilde
+  - at mock er standard for KI
+  - mappestrukturen
+  - lenker til brief, PRD, UX, arkitektur, epics, testprotokoller og `.logs/`
+  - kildelinja «Postnummerdata fra Posten Bring, lisensiert under NLOD 2.0.»
+  - kontoeiere og reserve for Vercel, Supabase og OpenRouter
+  - lenke til produksjonsversjonen
+  - en statustabell over hva som er ferdig og hva som er kuttet, med begrunnelse.
+
+  Meldinger er bygget, så README skal også nevne hvilke testbrukere som har samtaler og uleste meldinger.
+- **Hemmeligheter (NFR-3):** Kjør gitleaks på hele git-historikken. Resultatet skal være uten funn og dokumentert.
+- **Personvern (NFR-9):** Gå gjennom databaseskjemaet og dokumenter gjennomgangen. Det skal bare lagre:
+  - navn, e-post, passord-hash, telefon, postnummer og fødselsdato
+  - innhold brukeren selv legger inn, også meldinger og bilder
+  - lest-status for meldinger
+  - data appen trenger for å virke.
+
+  Adresse lagres aldri, og eksempeldataene er oppdiktet.
+- **Sporbarhet (SM-1, SM-2):**
+  - Alle kutt og avvik er ført i PRD-ens liste over avvik og i endringsloggen.
+  - `epics.md` stemmer med det som er bygget.
+  - Hver regel R1–R13 har minst én automatisk test som passerer. R12 er unntatt bare hvis KI er kuttet.
+  - `uv run pytest` passerer på `main`.
+  - Produksjonsversjonen og Supabase sjekkes rett før innlevering.
+- **Ryddig rot:** Repoet skal ikke ha løse filer, sikkerhetskopier, `.env`, `.venv`, `node_modules` eller byggmapper.
+- **Universell utforming (NFR-6, NFR-7, NFR-8, NFR-11):** Kravet er WCAG 2.1 AA, 18 px brødtekst, trykkflater på 48 px og ingen vannrett rulling fra 320 px. Status skal vises med ord, og knapper og overskrifter skal bruke ordene i ordlisten. Alvorlige funn skal rettes eller føres i README som kjent begrensning med begrunnelse. Alvorlig betyr at en flyt ikke kan gjennomføres, eller at WCAG 2.1 AA brytes.
+- **Brukertest (SM-4):** Minst to testpersoner utenfor gruppen, og minst én er over 60 år eller lite vant med apper. Hver legger ut et oppdrag (UJ-1 steg 1–3) på mobil eller nettbrett. Tiden måles fra personen trykker «Legg ut oppdrag» til oppdraget er publisert, og målet er under to minutter. Enkle funn (ord, tekster, rekkefølge) rettes. Andre funn føres som forslag til neste versjon.
 
 ## Technical Decisions
 
-- Behold serverrendret HTML og progressiv forbedring. Bruk felles rendring, navigasjon og makroer for fokus, feltfeil, kvitteringer og dialoger ved eventuelle rettelser.
-- Bruk lokal oppstart og seed med oppdiktede testdata. KI kjører i mock-modus uten API-nøkkel dersom funksjonen er med. Utviklings- og produksjonsoppsett skal holde hemmeligheter utenfor repoet.
-- Følg prosjektets PR-regel med grønn CI før kodeendringer går inn på `main`.
+- Protokollene for T2–T6 ligger i `docs/tester/`, én fil per test. Hver fil har dato, nettleser, operativsystem, kontrollpunkter, funn og retting. T6 ligger i `docs/tester/T6-brukertest.md`. T1 er den automatiske axe-testen. Den skal fortsatt være grønn etter rettinger.
+- Rettinger følger arkitekturen:
+  - Serverrendret HTML med progressiv forbedring.
+  - Felles `core.render` og makroene for feltfeil, kvittering og dialoger.
+  - Autoescape alltid på.
+  - Én Alembic-migrering hvis skjemaet endres.
+- All kode går via PR med grønn CI før merge. Logger og `sprint-status.yaml` kan pushes direkte til `main`. Commits og tester oppgir krav-ID-ene (NFR-x, SM-x, UX-DR-x).
+- Konfig: Appen leser `APP_ENV`, `DATABASE_URL`, `SECRET_KEY`, `OPENROUTER_API_KEY` og `OPENROUTER_MODEL`. Disse står i `.env.example` uten verdier. `MIGRATION_DATABASE_URL` og `VERCEL_*` ligger bare i GitHub Secrets. Produksjon har ingen seed, demokontoer eller testbrytere.
 
 ## UX & Interaction Patterns
 
-- UJ-1 følger oppdragsgiveren fra publisering via valg av hjelper til utført oppdrag og tilbakemelding. UJ-2 følger hjelperen fra oversikt og filtrering til interesse og oppfølging. Gå også gjennom støtteflyter for registrering, innlogging og profil.
-- «Oppdrag», «Mine oppdrag» og «Profil» ligger i bunnmenyen på mobil og i topplinjen fra 768 px. Skjermleseren leser antallet som trenger handling sammen med «Mine oppdrag». Menyen skal gi plass til innhold og fokus også på liggende mobil.
-- Bruk hoppelenke, synlige etiketter, fast dato- og klokkeslettformat og de dokumenterte felttypene og `autocomplete`-verdiene. Feiloppsummeringen får fokus med lenker til feltene. Dialoger holder fokus inne og flytter det tilbake ved lukking, eller til kvitteringen når utløseren forsvinner.
-- Status og kontrolltilstander uttrykkes med ord eller andre tydelige visuelle signaler. Bevar lesbarhet og betjening ved økt tekstavstand, tekststørrelse og zoom, og i tvungne farger.
+- **T2 tastatur:** Gå gjennom UJ-1, UJ-2 og støtteflytene (registrering, innlogging, rediger profil, slett konto) uten mus. Kontroller
+  - «Hopp til innholdet» og synlig fokus
+  - feltene for dato og klokkeslett
+  - kategorifilter og kategoriknapper
+  - stjernene
+  - alle dialogene, og at fokus går tilbake etter dialog
+  - felttyper og `autocomplete` mot tabellen i EXPERIENCE.md.
+
+  Mål tekststørrelse og trykkflater i DevTools.
+- **T3 skjermleser (NVDA eller VoiceOver):** Gå gjennom UJ-1 og UJ-2 steg 3–6, også antallet etter filtervalg. Ta med ett skjema med feil, der feiloppsummeringen leses og lenkene fører til feltene, og en kvittering etter sidelasting.
+- **T4 bredder og zoom:** Ta skjermbilder ved 360, 768 og 1280 px. Sjekk også 320 px, 200 % zoom, tekstavstand etter WCAG 1.4.12 og 200 % tekststørrelse i operativsystemet. Sjekk liggende telefon med bunnmenyen og et felt med fokus.
+- **T5 kontrast:** Ta stikkprøver av kontrasttabellen i DESIGN.md, også kanter, fokusring og tilstander (1.4.11). Gå gjennom appen én gang i gråtoner eller med `forced-colors: active`.
+- **Bilde (FR-27, UX-DR33):** Ta med i T2–T5 filfeltet «Bilde (valgfritt)» med «Hva viser bildet?» og bildet med alt-tekst i detaljene. Miniatyren på kortet er dekorativ (`alt=""`).
+- **Menyen** har fire valg: Oppdrag · Mine oppdrag · Meldinger · Profil. Antallet står ved «Mine oppdrag» og «Meldinger», og skjermleseren leser «Mine oppdrag, 2 trenger handling» og «Meldinger, 2 uleste».
+- **Nettbrett:** Nytt oppdrag vises på én skjerm fra 768 px. Hvis en testperson brukte nettbrett, noter om hen ville foretrukket to steg. Det er et åpent punkt i UX-spesifikasjonen.
 
 ## Cross-Story Dependencies
 
-- Kontrollene bruker kjerneflyten fra epic 1–4, inkludert T1 fra story 1.5 og bildeopplastingen fra story 2.7. Epic 5 er valgfri og blokkerer ikke epic 6.
-- Story 6.1 og 6.2 kan gjennomføres uavhengig av hverandre. Story 6.3 gjør oppsett, testprotokoller og prosjektets sporbarhet tilgjengelig for sensor.
+- Status: 6.1 og 6.2 er ferdige. 6.3 gjenstår.
+- Epic 5 (KI, også OpenRouter) og Epic 7 (Meldinger) er bygget, så vilkårene i 6.3 gjelder fullt ut:
+  - R12 må ha en test som passerer.
+  - README nevner KI-mock og meldinger.
+  - Gjennomgangen etter NFR-9 tar med samtaler, meldinger og lest-status.
+- Meldingssidene fikk sine runder med T2 og T3 i story 7.1 og 7.2, så 6.1 åpnes ikke igjen.
+- 6.3 bygger på protokollene fra 6.1 og 6.2 og lenker til dem. README-testen på ren maskin trenger en testperson utenfor gruppen. Den ble avtalt til rundt 8.–10. desember.
+- Den kritiske veien er lagt opp slik at én person kan fullføre den. Bare testpersonene utenfor gruppen er en ekstern avhengighet.

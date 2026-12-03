@@ -23,6 +23,8 @@ context: ['docs/sensorveiledning-del1.md']
 
 **Never:** Bruk ekte personopplysninger eller hemmeligheter i eksempler og protokoller. Produksjonskontroll skal ikke endre produksjonskonfigurasjon eller produksjonsdata.
 
+**Beslutninger (Heidi, 4.12.2026):** Det finnes ingen reserve for driftskontoene (AR-10). Avviket føres i PRD §9.2 og i README § Kontoer for drift, med begrunnelsen (Heidi jobber i praksis alene) og tiltakene: keepalive, Instant Rollback, at Heidi sjekker før demo og at oppsettet er dokumentert i README. OpenRouter er på i produksjon med den faste gratismodellen, og README skal si det. Mock er standard lokalt og i testene. Den uavhengige README-testen kjøres mot `main` etter at denne PR-en er merget. Protokollen og rettingene i README kommer i en egen PR.
+
 </frozen-after-approval>
 
 ## Code Map
@@ -31,6 +33,12 @@ context: ['docs/sensorveiledning-del1.md']
 - `docs/tester/` inneholder T1–T6-grunnlaget. Legg leveransekontrollene der og lenk fra README.
 - `_bmad-output/planning-artifacts/epics.md` har akseptansekriteriene for 6.3. PRD §9.2 og endringsloggen dokumenterer endelig omfang.
 - `.github/workflows/ci.yml` kjører gitleaks over historikken og automatiske tester. `scripts/roykttest.py` sjekker produksjonsendepunktene og databasesvar via innlogging.
+- Resterende hull (undersøkt 4.12. mot branchen):
+  - **README:** Git står uten versjon (l. 39). KI-modusen i produksjon står ikke oppgitt (l. 68). Dokumentasjon-tabellen mangler `epics.md`, `sprint-status.yaml`, T2–T6, FR-24, sprint-change-proposals, retroer, specer og `deferred-work.md`. Mappestrukturen nevner ikke at Meldinger ligger i `app/oppdrag/meldinger.py`, eller `admin.py slett-konto`, `docs/tester/` og `implementation-artifacts/` (l. 307–325). Reserve står som «ingen ennå» (l. 345–347). En seksjon «Kjente begrensninger» mangler. Den skal ta de åpne punktene i `deferred-work.md` (CSRF-cookie uten Max-Age, duplikater fra seed etter sletting av en testkonto, tekststørrelse i operativsystemet ikke testet) og Vercel-grensen for bilder.
+  - **PRD:** §9.2 mangler rader for KI-tjenesten (fast modell `baidu/ernie-5.5-flash-preview:free`, andre ID-er gir mock, Gemma droppet etter HTTP 429, `app/ki/openrouter.py:11`), SM-4-målingen (hele runden, TP1 er 57 år og lite vant med apper, godtatt 4.12.) og ingen reserve (AR-10). FR-24 sier «Forkast» (l. 511), men appen sier «Ikke bruk» (UX-DR19, `forslag_fragment.html:8`). Endringsloggen trenger linja v1.5.1.
+  - **epics.md:** l. 268 skal si «over 60 år eller lite vant med apper». Story 6.2 (l. ~1404) trenger en merknad om at tiden gjelder hele runden. Akseptansekriteriet for 5.2 (l. ~1329) skal si fast modell og mock ved andre modell-ID-er.
+  - **Leveransekontroll, R1–R13:** Mange rader viser til `*_regler.py`, som kaller service-laget. NFR-5 krever forespørsler direkte til serveren. Bruk HTTP-testene som hoveddekning: R2 `tests/oppdrag/test_interesse.py::test_eget_oppdrag_gir_konflikt`, R3 `test_interesse.py::test_to_ganger_gir_en_rad_og_konflikt`/`test_utgatt_gir_tidspunktet_er_passert`, R4 `test_redigere.py::test_andres_oppdrag_gir_samme_404`/`test_avbryte.py::test_andres_oppdrag_gir_samme_404`, R5 `test_velge.py::test_ikke_eier_gir_404`/`test_dobbeltklikk_eller_to_faner`, R7 `test_utfort.py::test_ikke_part_gir_404`/`test_for_tidlig_gir_konflikt`, R9 `test_interesserte.py::test_andre_ser_ingen_liste`/`tests/profil/test_profil.py::test_ar24_ingen_get_rute_viser_telefon_epost_eller_fodselsdato`, R10 `test_profil.py::test_fr16_telefonnummeret_bare_for_partene`, R11 `tests/identity/test_registrering.py::test_grenseverdier_som_godtas`. Regel-testene kan stå som tillegg. R12 mangler en test av at forslaget ikke endrer oppdrag.
+  - **Leveransekontroll, NFR-9:** Tre ting skal noteres. `innloggingsforsok` kan inneholde e-posten til personer som ikke er brukere (slettes etter 15 min). Fritekst og bilder kan inneholde stedsinformasjon. Plattformloggene hos Vercel kan ha IP-adresser som appen ikke styrer.
 - `migrations/versions/` og modellene under `app/` er grunnlaget for NFR-9. `tests/core/test_migrering.py` er inngangspunkt for dokumentert utsatt downgrade-dekning.
 
 ## Tasks & Acceptance
@@ -41,6 +49,10 @@ context: ['docs/sensorveiledning-del1.md']
 - [ ] `docs/tester/` — dokumenter gitleaks over hele historikken, NFR-9 mot modellen og migreringene, og kontroller at repoet bare inneholder tiltenkte filer.
 - [x] `docs/tester/`, `tests/core/test_migrering.py` — spor R1–R13 til beståtte tester og følg opp utsatt downgrade-dekning. R12 kan utelates hvis KI kuttes.
 - [x] `README.md`, `epics.md` og PRD — avstem faktisk leveranse, inkludert OpenRouter og Meldinger. Oppgi brukere med samtaler og uleste meldinger der funksjonene leveres. Før eventuelle kutt i PRD §9.2 og endringsloggen.
+- [ ] `tests/oppdrag/test_forslag.py` — ny HTTP-test (R12, FR-23): en POST til forslagsruta lar antall rader i `oppdrag` og alle feltene i et eksisterende oppdrag være uendret.
+- [ ] `README.md` — tett hullene i README fra Code Map og beslutningene. Legg til en seksjon «Kjente begrensninger» og lenk til `deferred-work.md`.
+- [ ] PRD og `epics.md` — de nye radene i §9.2, «Ikke bruk» i FR-24, endringslogg v1.5.1, og rettingene i `epics.md` fra Code Map.
+- [ ] `docs/tester/leveransekontroll.md` — HTTP-tester som hoveddekning for R1–R13, også den nye testen for R12. Legg til merknadene om NFR-9 og OpenRouter i produksjon, og oppdater gitleaks med CI-kjøringen for denne PR-en.
 - [ ] `docs/tester/`, `sprint-status.yaml` — registrer testresultat for endelig main og kontroll av produksjon og Supabase rett før innlevering. Oppdater story-status etter verifisering.
 
 **Acceptance Criteria:**
