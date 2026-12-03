@@ -1,0 +1,45 @@
+{% extends "core/base.html" %}
+{% import "core/makroer.html" as m with context %}
+{# «Slett konto» (FR-4, UX-DR12, UX-DR13, UX-DR21, UX-DR22, UX-DR29, `key-slett-konto.html`).
+   Egen side, ikke dialog: siden er bekreftelsen, og passordet bekrefter. Forklaringen står ordrett
+   som i mockupen. Feil passord, tomt felt og for mange forsøk står i feiloppsummeringen og ved
+   feltet, og feltet er tomt. Passordet vises aldri igjen. #}
+{% block innhold %}
+<div class="skjemabredde">
+  <h1>Slett konto</h1>
+  {{ m.meldinger() }}
+  <div class="forklaring">
+    <p>Når kontoen er slettet, kan du ikke angre.</p>
+    <h2>Dette slettes</h2>
+    <ul>
+      <li>Navnet, e-posten, passordet, telefonnummeret, postnummeret, fødselsdatoen og «om meg».</li>
+      <li>Tilbakemeldingene du har fått.</li>
+      <li>Oppdragene dine som er åpne eller avbrutt, og interessene du har meldt.</li>
+      <li>Har du valgt en hjelper på et oppdrag, blir oppdraget avbrutt. Er du valgt hjelper, blir oppdraget åpent igjen.</li>
+    </ul>
+    <h2>Dette blir stående</h2>
+    <ul>
+      <li>Tilbakemeldinger du har gitt, blir stående hos den som fikk dem, med navnet «Slettet bruker». Det du skrev i en kommentar, kan likevel vise hvem du er.</li>
+      <li>Utførte oppdrag blir stående hos den andre, med «Slettet bruker» i stedet for navnet ditt.</li>
+    </ul>
+  </div>
+  <form class="skjema" method="post" action="{{ url_for('profil.send_slett') }}" novalidate>
+    {{ m.csrf_felt() }}
+    <div class="felt">
+      <label for="passord">Passord</label>
+      <p class="hjelpetekst" id="passord-hjelp">Skriv passordet ditt for å bekrefte.</p>
+      <div class="passordfelt">
+        <input id="passord" name="passord" type="password" autocomplete="current-password" required
+          {%- if feltfeil.get("passord") %} aria-invalid="true" aria-describedby="passord-hjelp passord-feil"
+          {%- else %} aria-describedby="passord-hjelp"{% endif %}>
+        <button class="knapp knapp--sekundar passordfelt__vis" type="button" aria-pressed="false" aria-controls="passord" data-vis-passord hidden>Vis passord</button>
+      </div>
+      {{ m.feltfeil("passord-feil", feltfeil.get("passord")) }}
+    </div>
+    <div class="skjema__knapper">
+      <button class="knapp knapp--primar" type="submit">Slett kontoen min</button>
+      <a class="tekstknapp" href="{{ url_for('profil.min') }}">Tilbake til profilen</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

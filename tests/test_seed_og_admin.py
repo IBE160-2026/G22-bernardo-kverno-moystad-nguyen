@@ -1,4 +1,5 @@
-"""Testbrukere og eksempeloppdrag i seed, og `app.admin nytt-passord` (NFR-2, NFR-4, AR-9, AR-29, NFR-5, T-3)."""
+"""Testbrukere og eksempeloppdrag i seed, og `app.admin nytt-passord` og `slett-konto`
+(NFR-2, NFR-4, AR-9, AR-10, AR-29, NFR-5, FR-4, T-3)."""
 
 from __future__ import annotations
 
@@ -12,11 +13,12 @@ from app.core import tid
 from app.core.config import Settings
 from app.core.db import Base, lag_motor, url_uten_passord
 from app.core.domene import KATEGORIKODER
+from app.core.feil import FinnesIkke, Konflikt
 from app.core.postnummer import finnes
 from app.identity.models import Bruker, Innloggingsforsok, Sesjon
 from app.identity.service import logg_inn, sjekk_passord
 from app.oppdrag.models import Interesse, Oppdrag, Oppdragsbilde, TidligereHjelper, Tilbakemelding
-from app.oppdrag.service import erfaring
+from app.oppdrag.service import KONFLIKT, erfaring
 
 from .conftest import ROT, STANDARD_PASSORD
 
@@ -57,6 +59,7 @@ def test_testbrukerne_star_i_readme() -> None:
         assert testbruker.epost in readme
         assert testbruker.passord in readme
     assert "uv run python -m app.admin nytt-passord" in readme
+    assert "uv run python -m app.admin slett-konto" in readme
 
 
 def test_eksempeloppdragene_star_i_readme() -> None:
@@ -167,7 +170,7 @@ def test_eksempeloppdragene_har_to_utforte() -> None:
 def test_utfort_oppdrag_i_databasen(db, sett_na) -> None:
     """FR-9, AD-2: utført gjennom `endre_status` (apen → hjelper_valgt → utfort), med Nora som
     valgt hjelper, så `erfaring` gir Nora ett fullført oppdrag."""
-    from app.oppdrag.service import erfaring
+    from app.oppdrag.service import KONFLIKT, erfaring
 
     sett_na(T0)
     seed.last_eksempeldata(db)
@@ -382,6 +385,80 @@ def test_admin_ukjent_eller_slettet_bruker(db, sesjonsfabrikk, lag_bruker, capsy
         )
         assert kode == 1
     assert "Fant ingen aktiv bruker" in capsys.readouterr().err
+
+
+def test_admin_slett_konto(db, sesjonsfabrikk, lag_bruker, lag_oppdrag, capsys) -> None:
+    """FR-4, AR-9: samme sletting som siden, uten passord. Hele FR-4-tabellen testes i
+    `tests/profil/test_slette_konto.py`. E-post og navn skrives aldri ut."""
+    kari = lag_bruker(navn="Kari Nordmann", epost="kari@eksempel.no", telefon="41234567")
+    ola = lag_bruker(epost="ola@eksempel.no")
+    apen = lag_oppdrag(oppdragsgiver=kari).id
+    logg_inn(db, "kari@eksempel.no", STANDARD_PASSORD)
+    logg_inn(db, "kari@eksempel.no", "feil")
+    db.commit()
+
+    kode = admin.main(["slett-konto", " Kari@Eksempel.no "], sesjonsfabrikk=sesjonsfabrikk, spor=svar("ja"))
+    assert kode == 0
+    db.expire_all()
+    gravstein = db.get(Bruker, kari.id)
+    assert gravstein.slettet_tidspunkt is not None
+    assert (gravstein.navn, gravstein.epost, gravstein.telefon, gravstein.passord_hash) == (None,) * 4
+    assert db.scalar(select(func.count()).select_from(Sesjon).where(Sesjon.bruker_id == kari.id)) == 0
+    assert db.scalar(select(func.count()).select_from(Innloggingsforsok)) == 0
+    assert db.get(Oppdrag, apen) is None
+    assert db.get(Bruker, ola.id).slettet_tidspunkt is None
+    assert not logg_inn(db, "kari@eksempel.no", STANDARD_PASSORD).vellykket
+    utskrift = capsys.readouterr()
+    assert "Database: sqlite" in utskrift.out or "Database: postgresql" in utskrift.out
+    assert "Kontoen er slettet." in utskrift.out
+    for verdi in ("kari@eksempel.no", "Kari", "41234567"):
+        assert verdi not in utskrift.out + utskrift.err
+
+
+def test_admin_slett_konto_uten_ja(db, sesjonsfabrikk, lag_bruker, capsys) -> None:
+    kari = lag_bruker(epost="kari@eksempel.no")
+    kode = admin.main(["slett-konto", "kari@eksempel.no"], sesjonsfabrikk=sesjonsfabrikk, spor=svar("nei"))
+    assert kode == 1
+    assert "Avbrutt. Ingenting er endret." in capsys.readouterr().out
+    db.expire_all()
+    assert db.get(Bruker, kari.id).epost == "kari@eksempel.no"
+
+
+def test_admin_slett_konto_ukjent_eller_slettet(db, sesjonsfabrikk, lag_bruker, capsys) -> None:
+    lag_bruker(epost="borte@eksempel.no", slettet_tidspunkt=datetime(2026, 11, 1, tzinfo=timezone.utc))
+    andre = lag_bruker(epost="andre@eksempel.no")
+    for epost in ("ukjent@eksempel.no", "borte@eksempel.no", ""):
+        kode = admin.main(["slett-konto", epost], sesjonsfabrikk=sesjonsfabrikk, spor=svar("ja"))
+        assert kode == 1
+        utskrift = capsys.readouterr()
+        assert "Fant ingen aktiv bruker med den e-postadressen. Ingenting er endret." in utskrift.err
+        assert not epost or epost not in utskrift.out + utskrift.err
+    db.expire_all()
+    assert db.get(Bruker, andre.id).slettet_tidspunkt is None
+
+
+@pytest.mark.parametrize(
+    ("feil", "melding"),
+    [
+        (Konflikt(KONFLIKT, "/"), "Noe ble endret mens kontoen ble slettet. Ingenting er endret. Prøv igjen."),
+        (FinnesIkke(), "Fant ingen aktiv bruker med den e-postadressen. Ingenting er endret."),
+    ],
+    ids=["konflikt", "finnes-ikke"],
+)
+def test_admin_slett_konto_konflikt(db, sesjonsfabrikk, lag_bruker, capsys, monkeypatch, feil, melding) -> None:
+    kari = lag_bruker(epost="kari@eksempel.no")
+
+    def kaster(*_a, **_k):
+        raise feil
+
+    monkeypatch.setattr(admin, "slett_konto", kaster)
+    kode = admin.main(["slett-konto", "kari@eksempel.no"], sesjonsfabrikk=sesjonsfabrikk, spor=svar("ja"))
+    assert kode == 1
+    utskrift = capsys.readouterr()
+    assert melding in utskrift.err
+    assert "kari@eksempel.no" not in utskrift.out + utskrift.err
+    db.expire_all()
+    assert db.get(Bruker, kari.id).slettet_tidspunkt is None
 
 
 # Tabellene testen under lager fremmede rader i. En ny tabell i `Base.metadata`

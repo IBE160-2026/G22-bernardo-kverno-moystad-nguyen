@@ -782,6 +782,32 @@ button.tekstknapp {
   margin-bottom: var(--spacing-5);
 }
 
+/* «Slett konto» (FR-4, key-slett-konto.html): forklaringen i to korte lister med overskrifter
+   som `heading-3`, 24 px over hver overskrift og 32 px ned til skjemaet. */
+.forklaring {
+  margin: 0 0 var(--spacing-6);
+}
+
+.forklaring h2 {
+  margin: var(--spacing-5) 0 var(--spacing-2);
+  font-size: var(--text-heading-3);
+  line-height: var(--leading-heading-3);
+}
+
+.forklaring ul {
+  margin: 0;
+  padding-left: var(--spacing-5);
+}
+
+.forklaring li + li {
+  margin-top: var(--spacing-1);
+}
+
+/* Lenken «Slett konto» nederst på egen profil (FR-4, EXPERIENCE.md § Information Architecture). */
+.slett-konto {
+  margin-top: var(--spacing-4);
+}
+
 /* ---------- Skjult tekst for skjermleser ---------- */
 .skjult-tekst {
   position: absolute;
