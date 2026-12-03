@@ -12,7 +12,7 @@ Appen har én kjerneflyt: legge ut et oppdrag → melde interesse → velge hjel
 
 ## Status
 
-Prosjektet er i implementasjonsfasen: Epic 1–4 er ferdige, og i Epic 5 er KI-forslag i mock-modus ferdig. I Epic 6 er de manuelle testene av universell utforming (T2–T5) gjennomført. Frist for innlevering er 15. desember 2026.
+Prosjektet er i implementasjonsfasen: Epic 1–4 er ferdige, og i Epic 5 er KI-forslag i mock-modus ferdig. I Epic 6 er de manuelle testene av universell utforming (T2–T5) og brukertesten (T6) gjennomført. Frist for innlevering er 15. desember 2026.
 
 | Steg | Status |
 |---|---|
@@ -21,7 +21,7 @@ Prosjektet er i implementasjonsfasen: Epic 1–4 er ferdige, og i Epic 5 er KI-f
 | UX-design | Ferdig: designsystem, atferd, mockups og tilgjengelighetsgjennomgang |
 | Arkitektur | Ferdig: FastAPI + Jinja, SQLite lokalt og Supabase Postgres på Vercel (AD-1–AD-17) |
 | Epics og stories | Ferdig: [epics.md](_bmad-output/planning-artifacts/epics.md) og [sprint-status.yaml](_bmad-output/implementation-artifacts/sprint-status.yaml) |
-| Implementasjon og testing | Pågår: Epic 1 ferdig (story 1.1–1.5: skjelett, innlogging, publisering i produksjon, registrering og automatisk test av universell utforming), med retrospektiv og herding. Epic 2 ferdig (story 2.1–2.7: legge ut, to steg på mobil, oversikt og detaljer, «Mine oppdrag», redigere og avbryte, utløpt innlogging og bilde). Epic 3 ferdig (story 3.1–3.5: melde og trekke interesse, se de interesserte, velge hjelper og dele telefonnummer, fjerne hjelper eller trekke seg, og «Trenger handling» med grupper og tall i menyen). Epic 4 ferdig (story 4.1–4.5: markere oppdraget som utført, gi tilbakemelding, vise profil med dokumentert erfaring, redigere egen profil og slette egen konto). Epic 5: story 5.1 (KI-forslag i mock-modus) ferdig, 5.2 (OpenRouter, Bør) ikke startet. Epic 6: story 6.1 (manuelle tester T2–T5) ferdig, 6.2 (brukertest) og 6.3 (README og repo for sensor) gjenstår |
+| Implementasjon og testing | Pågår: Epic 1 ferdig (story 1.1–1.5: skjelett, innlogging, publisering i produksjon, registrering og automatisk test av universell utforming), med retrospektiv og herding. Epic 2 ferdig (story 2.1–2.7: legge ut, to steg på mobil, oversikt og detaljer, «Mine oppdrag», redigere og avbryte, utløpt innlogging og bilde). Epic 3 ferdig (story 3.1–3.5: melde og trekke interesse, se de interesserte, velge hjelper og dele telefonnummer, fjerne hjelper eller trekke seg, og «Trenger handling» med grupper og tall i menyen). Epic 4 ferdig (story 4.1–4.5: markere oppdraget som utført, gi tilbakemelding, vise profil med dokumentert erfaring, redigere egen profil og slette egen konto). Epic 5: story 5.1 (KI-forslag i mock-modus) ferdig, 5.2 (OpenRouter, Bør) ikke startet. Epic 6: story 6.1 (manuelle tester T2–T5) ferdig, 6.2 (brukertest T6) gjennomført, 6.3 (README og repo for sensor) gjenstår |
 
 ## Kom i gang
 
@@ -193,6 +193,12 @@ uv run pytest -m e2e
 - [T5 – Kontrast og farge](docs/tester/T5-kontrast-og-farge.md)
 
 T2–T5 er bestått (3. desember 2026). Testene ble kjørt med tastatur, NVDA i Chrome på Windows, 200 % nettleserzoom og skjermskalering, liggende Android-telefon med skjermtastatur og Windows' kontrasttema. De ble supplert med målinger i Chromium. Det ene funnet, vannrett rulling ved 320 px med forstørret tekst, er rettet og testet på nytt. Ingen alvorlige funn står åpne, og det er ingen kjente begrensninger for universell utforming. Testene har to begrensninger i metoden: NVDAs eksakte ordlyd ble ikke skrevet ned, og versjonene av nettleser, NVDA og telefon ble ikke notert. Se protokollene.
+
+#### T6 – Brukertest
+
+- [T6 – Brukertest med personer utenfor gruppen](docs/tester/T6-brukertest.md)
+
+Tre personer utenfor gruppen testet appen på mobil 2. og 3. desember 2026: én på 57 år som er lite vant med apper (iPhone, Safari) og to i 30-årene (Android, Chrome). Alle registrerte en fiktiv bruker, la ut et oppdrag og tok et oppdrag uten hjelp, og ingen stusset over ord eller steg. Tiden ble målt for hele runden, ikke for utleggingen alene (SM-4): 2 minutter for de to i 30-årene og 2,5 minutter for den på 57. SM-4 er dermed påvist for to av tre. For testpersonen som er lite vant med apper, er målet sannsynlig, men ikke påvist.
 
 ### Arbeidsflyt og CI
 
