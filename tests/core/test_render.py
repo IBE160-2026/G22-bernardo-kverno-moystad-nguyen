@@ -266,6 +266,42 @@ def test_underside_gir_aria_current_true(app) -> None:
     assert 'href="/profil" aria-current="page"' in html
 
 
+def test_meldinger_er_fjerde_menyvalg_uten_tall(app) -> None:
+    """FR-29, NFR-11, UX-DR3 (story 7.1): Oppdrag · Mine oppdrag · Meldinger · Profil i begge menyene, med
+    snakkeboble i bunnmenyen. «Meldinger» har `aria-current="page"` på lista og `"true"` på en samtale
+    (underside), og ingen tall eller skjult tekst (tallet for uleste kommer i story 7.2)."""
+    from app.core.render import MENYVALG
+
+    assert MENYVALG == (None, "oppdrag", "mine_oppdrag", "meldinger", "profil")
+    request = Request({"type": "http", "method": "GET", "path": "/x", "headers": [], "app": app,
+                       "query_string": b"", "state": {"innlogget": INNLOGGET, "csrf": "n"}})
+    html = render(request, "core/feil.html", tittel="T", aktiv_meny="meldinger", med_menytall=False,
+                  overskrift="O").body.decode()
+    for variant in ("topp", "bunn"):
+        nav = re.search(rf'<nav class="meny meny--{variant}" aria-label="Hovedmeny">(.*?)</nav>', html, re.S)
+        assert re.findall(r'href="([^"]+)"', nav.group(1)) == ["/", "/mine-oppdrag", "/meldinger", "/profil"]
+        meldinger = re.search(r'<a class="meny__valg" href="/meldinger"[^>]*>(.*?)</a>', nav.group(1), re.S)
+        assert "<span>Meldinger</span>" in meldinger.group(1)
+        assert "menytall" not in meldinger.group(1) and "skjult-tekst" not in meldinger.group(1)
+        assert ("meny__ikon" in meldinger.group(1)) is (variant == "bunn")
+    assert html.count('href="/meldinger" aria-current="page"') == 2
+    html = render(request, "core/feil.html", tittel="T", aktiv_meny="meldinger", underside=True,
+                  med_menytall=False, overskrift="O").body.decode()
+    assert html.count('href="/meldinger" aria-current="true"') == 2
+
+
+def test_stilarket_har_fire_valg_i_bunnmenyen_og_meldingene() -> None:
+    """DESIGN.md § bottom-nav, § samtale-rad og § melding (story 7.1): fire like brede kolonner,
+    miniatyren 72 × 72 px med `object-fit: cover`, egne meldinger med stripe til venstre, og linjeskift
+    beholdt med `pre-line`."""
+    css = (Path(__file__).resolve().parents[2] / "app/core/static/css/app.css").read_text(encoding="utf-8")
+    assert "grid-template-columns: repeat(4, minmax(0, 1fr));" in css
+    assert "repeat(3, minmax(0, 1fr))" not in css.split(".meny--bunn .meny__liste", 1)[1].split("}", 1)[0]
+    for regel in ("width: 4.5rem;", "height: 4.5rem;", "object-fit: cover;",
+                  "border-left: 4px solid var(--color-primary);", "white-space: pre-line;"):
+        assert regel in css, regel
+
+
 # ---------- menykroken (NFR-11, AD-3, spinen § Rendring) ----------
 
 

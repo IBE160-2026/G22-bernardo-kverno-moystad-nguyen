@@ -351,11 +351,14 @@ def test_jonas_trekker_seg_og_melder_interesse_pa_nytt(som, db: Session) -> None
 
 def test_fjernet_ser_detaljene(som, db: Session) -> None:
     """FR-12: Sofie på «Henge opp gardiner» ser «Du er ikke lenger valgt til dette oppdraget» etter «Lagt ut av
-    Nora Berg», uten skjema og knapper."""
+    Nora Berg», uten skjema og knapper. Under teksten står «Se samtalen med Nora Berg» (story 7.1, FR-28)."""
     gardiner = oppdrag_med_tittel(db, GARDINER)
     html = som("sofie").get(f"/oppdrag/{gardiner.id}").text
-    tekst = f'<div class="interesse">\n    <p class="interesse__tekst">{IKKE_LENGER}</p>\n  </div>'
+    tekst = f'<div class="interesse">\n    <p class="interesse__tekst">{IKKE_LENGER}</p>\n    <p class="samtalelenke">'
     assert tekst in html
+    assert re.search(
+        r'<p class="samtalelenke"><a class="tekstknapp" href="/meldinger/\d+">Se samtalen med Nora Berg</a>', html
+    )
     assert html.index("Lagt ut av Nora Berg") < html.index(IKKE_LENGER)
     assert "Meld interesse" not in html and "Trekk interessen" not in html and "<textarea" not in html
     assert skjemaer(html) == []

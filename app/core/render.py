@@ -55,7 +55,7 @@ from app.core.kvittering import (
 
 APP_MAPPE = Path(__file__).resolve().parents[1]
 APPNAVN = "Nabolagshelten"
-MENYVALG = (None, "oppdrag", "mine_oppdrag", "profil")
+MENYVALG = (None, "oppdrag", "mine_oppdrag", "meldinger", "profil")
 
 
 def _lag_miljo() -> Environment:
@@ -226,7 +226,7 @@ def render(
 ) -> HTMLResponse:
     """Rendrer en hel side med `base.html`.
 
-    `aktiv_meny` er `"oppdrag"`, `"mine_oppdrag"`, `"profil"` eller `None`.
+    `aktiv_meny` er `"oppdrag"`, `"mine_oppdrag"`, `"meldinger"` (story 7.1), `"profil"` eller `None`.
     `underside=True` gir menyvalget `aria-current="true"` i stedet for `"page"`.
     `feil` (i `ctx`) er en liste med `(felt, melding)` til feiloppsummeringen.
     `feil_i_tittel=True` gir «Feil: » i `<title>` uten feiloppsummering, for en

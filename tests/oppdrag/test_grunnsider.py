@@ -46,10 +46,11 @@ def menyvalg(html: str, variant: str) -> list[tuple[str, str | None, str]]:
 
 @pytest.mark.parametrize(
     ("sti", "aktiv"),
-    [("/", "/"), ("/mine-oppdrag", "/mine-oppdrag"), ("/profil", "/profil")],
+    [("/", "/"), ("/mine-oppdrag", "/mine-oppdrag"), ("/meldinger", "/meldinger"), ("/profil", "/profil")],
 )
 def test_meny_med_aktivt_valg(kari_klient: TestClient, sti: str, aktiv: str) -> None:
-    """NFR-11: Oppdrag · Mine oppdrag · Profil i fast rekkefølge, aktivt valg med aria-current.
+    """NFR-11, FR-29: Oppdrag · Mine oppdrag · Meldinger · Profil i fast rekkefølge (fire valg fra story
+    7.1), aktivt valg med aria-current.
 
     På «Mine oppdrag» har den aktive fanen `"page"` og menyvalget `"true"` (story 3.1, UX-DR23).
     """
@@ -60,6 +61,7 @@ def test_meny_med_aktivt_valg(kari_klient: TestClient, sti: str, aktiv: str) -> 
         assert [(h, t) for h, _, t in valg] == [
             ("/", "Oppdrag"),
             ("/mine-oppdrag", "Mine oppdrag"),
+            ("/meldinger", "Meldinger"),
             ("/profil", "Profil"),
         ]
         assert [h for h, c, _ in valg if c is not None] == [aktiv]
@@ -142,7 +144,7 @@ def test_ingen_lenker_til_funksjoner_som_ikke_finnes(
         assert (tekst in html) is har_filter, tekst
     assert ("Legg ut oppdrag" in html) is legg_ut
     hrefs = set(re.findall(r'href="([^"#]+)"', html))
-    tillatt = {"/", "/mine-oppdrag", "/profil", "/static/css/app.css", "/static/favicon.svg"}
+    tillatt = {"/", "/mine-oppdrag", "/meldinger", "/profil", "/static/css/app.css", "/static/favicon.svg"}
     if sti == "/mine-oppdrag":  # fanene (story 3.1)
         tillatt |= {"/mine-oppdrag?fane=lagt-ut", "/mine-oppdrag?fane=hjelper"}
     if sti == "/profil":  # «Rediger profil» (story 4.4, FR-22) og «Slett konto» (story 4.5, FR-4)
@@ -181,5 +183,5 @@ def test_sideramme_for_redigering_og_avbrudd(
     assert side.forste_fokuserbare[2] == "Hopp til innholdet"
     assert html.count("autofocus") <= 1
     assert [(h, c) for h, c, _ in menyvalg(html, "topp")] == [
-        ("/", None), ("/mine-oppdrag", "true"), ("/profil", None),
+        ("/", None), ("/mine-oppdrag", "true"), ("/meldinger", None), ("/profil", None),
     ]

@@ -51,7 +51,7 @@ from app.core.db import lag_motor  # noqa: E402
 from app.core.sesjon import SESJON_COOKIE  # noqa: E402
 from app.identity.models import Bruker, Sesjon  # noqa: E402
 from app.oppdrag.bilde import behandle  # noqa: E402
-from app.oppdrag.models import Interesse, Oppdrag, Oppdragsbilde, Tilbakemelding  # noqa: E402
+from app.oppdrag.models import Interesse, Melding, Oppdrag, Oppdragsbilde, Samtale, Tilbakemelding  # noqa: E402
 from app.identity.service import (  # noqa: E402
     SESJON_VARIGHET,
     hash_passord,
@@ -283,5 +283,45 @@ def lag_interesse(db: Session, lag_bruker: Callable[..., Bruker]) -> Callable[..
         db.add(interesse)
         db.commit()
         return interesse
+
+    return _lag
+
+
+@pytest.fixture
+def lag_samtale(db: Session) -> Callable[..., Samtale]:
+    """Lager en samtale om et oppdrag direkte i tabellen (FR-28, AD-19, story 7.1).
+
+    `hjelper=<Bruker>` er en snarvei for `hjelper_id`. Standard `opprettet` er `klokke.na()`.
+    Ingen interesse lages: testen bestemmer selv om hjelperen kan skrive. Committer bare sin egen
+    SAVEPOINT.
+    """
+
+    def _lag(oppdrag: Oppdrag, hjelper: Bruker | None = None, **felt) -> Samtale:
+        if "hjelper_id" not in felt:
+            if hjelper is None:
+                raise ValueError("lag_samtale trenger hjelper eller hjelper_id")
+            felt["hjelper_id"] = hjelper.id
+        samtale = Samtale(oppdrag_id=oppdrag.id, **{"opprettet": klokke.na(), **felt})
+        db.add(samtale)
+        db.commit()
+        return samtale
+
+    return _lag
+
+
+@pytest.fixture
+def lag_melding(db: Session) -> Callable[..., Melding]:
+    """Legger en melding i en samtale direkte i tabellen (FR-28, story 7.1).
+
+    Standard: teksten «Hei!», `opprettet` lik `klokke.na()` og ingen `skjema_id`. Committer bare sin
+    egen SAVEPOINT.
+    """
+
+    def _lag(samtale: Samtale, avsender: Bruker, tekst: str = "Hei!", **felt) -> Melding:
+        verdier = {"opprettet": klokke.na(), "skjema_id": None, **felt}
+        melding = Melding(samtale_id=samtale.id, avsender_id=avsender.id, tekst=tekst, **verdier)
+        db.add(melding)
+        db.commit()
+        return melding
 
     return _lag

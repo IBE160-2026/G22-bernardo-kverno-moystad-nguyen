@@ -55,6 +55,12 @@ Story 4.5 la til «Slett konto» (fra lenken nederst på profilen), samme side e
 innloggingssiden med kvitteringen «Kontoen din er slettet.» og profilen til en slettet bruker (410)
 (FR-4).
 
+Story 7.1 la til «Meldinger» med samtaler og miniatyr (Kari) og tom (Amir), samtalen der det kan
+skrives (Kari og Nora på «Måke snø i innkjørselen»), samtalen etter «Send» med fokus på den nye meldingen,
+samtalen med feil ved tom melding, samtalen der det ikke kan skrives (Sofie på «Sette sammen bokhylle»),
+og detaljene med «Skriv til …» ved hver interessert (FR-28, FR-29, UX-DR34, UX-DR35). Menyen har nå fire
+valg på alle sider.
+
 Ingen regler slås av, og ingen side utelates. Senere stories legger sine nye
 sider og tilstander inn i `SIDER` (Definition of Done).
 """
@@ -904,6 +910,69 @@ def slett_konto_feil(page: Page, h: dict) -> None:
     expect(page.locator("#passord")).to_have_value("")
 
 
+# ---------- meldinger (story 7.1, FR-28, FR-29, UX-DR34, UX-DR35) ----------
+
+
+def meldinger_med_samtaler(page: Page, h: dict) -> None:
+    """FR-29: Kari åpner «Meldinger» fra menyen: samtalene med miniatyr på «Måke snø i innkjørselen»."""
+    h["logg_inn_som_kari"](page)
+    page.goto("/")
+    page.get_by_role("link", name="Meldinger").first.click()
+    expect(page.get_by_role("heading", level=1)).to_have_text("Meldinger")
+    expect(page.locator(".samtale-rad__bilde").first).to_be_visible()
+
+
+def meldinger_tom(page: Page, h: dict) -> None:
+    """FR-29: Amir har ingen samtaler: tomtilstanden med «Se ledige oppdrag»."""
+    h["logg_inn_som"](page, AMIR)
+    page.goto("/meldinger")
+    expect(page.get_by_text("Du har ingen samtaler ennå.", exact=False)).to_be_visible()
+
+
+def _samtale_kari_nora(page: Page, h: dict) -> None:
+    meldinger_med_samtaler(page, h)
+    page.locator(".samtale-rad", has_text="Nora Berg").filter(has_text=MAKE).get_by_role("link").click()
+    expect(page.get_by_text("Samtale med Nora Berg", exact=True)).to_be_visible()
+
+
+def samtale_kan_skrive(page: Page, h: dict) -> None:
+    """FR-28, UX-DR35: Kari og Nora på «Måke snø i innkjørselen», med meldingene og skrivefeltet."""
+    _samtale_kari_nora(page, h)
+    expect(page.get_by_label("Ny melding til Nora Berg")).to_be_visible()
+
+
+def samtale_sendt(page: Page, h: dict) -> None:
+    """FR-28: etter «Send» står den nye meldingen nederst med «Du» og har fokus."""
+    _samtale_kari_nora(page, h)
+    page.get_by_label("Ny melding til Nora Berg").fill("Kan du komme kl. 7?\nDet er glatt i bakken.")
+    page.get_by_role("button", name="Send").click()
+    expect(page.locator(".samtale-melding").last).to_be_focused()
+    expect(page.locator(".samtale-melding").last).to_contain_text("Det er glatt i bakken.")
+
+
+def samtale_feil(page: Page, h: dict) -> None:
+    """FR-28, UX-DR23: «Send» med tomt felt gir «Skriv en melding.» ved feltet."""
+    _samtale_kari_nora(page, h)
+    page.get_by_role("button", name="Send").click()
+    expect(page.locator("#tekst-feil")).to_contain_text("Skriv en melding.")
+
+
+def samtale_kan_ikke_skrive(page: Page, h: dict) -> None:
+    """FR-28, AD-19: Sofie leser samtalen om «Sette sammen bokhylle», der Nora valgte Jonas: grunnen står i
+    stedet for skrivefeltet."""
+    h["logg_inn_som"](page, SOFIE)
+    page.goto("/meldinger")
+    page.locator(".samtale-rad").filter(has_text=BOKHYLLE).get_by_role("link").click()
+    expect(page.get_by_text("Nora Berg valgte en annen hjelper.", exact=True)).to_be_visible()
+
+
+def detaljer_skriv_til(page: Page, h: dict) -> None:
+    """FR-28: Kari på «Måke snø»: «Skriv til Nora Berg» og «Skriv til Jonas Dahl» ved hver interessert."""
+    _kari_detaljer(page, h, MAKE)
+    expect(page.get_by_role("link", name="Skriv til Nora Berg")).to_be_visible()
+    expect(page.get_by_role("link", name="Skriv til Jonas Dahl")).to_be_visible()
+
+
 def konto_slettet(page: Page, h: dict) -> None:
     """FR-4: riktig passord gir innloggingssiden med kvitteringen."""
     slett_konto(page, h)
@@ -1025,6 +1094,14 @@ SIDER: dict[str, Callable[[Page, dict], None]] = {
     "slett-konto-feil": slett_konto_feil,
     "konto-slettet": konto_slettet,
     "slettet-bruker": slettet_bruker,
+    # Story 7.1
+    "meldinger": meldinger_med_samtaler,
+    "meldinger-tom": meldinger_tom,
+    "samtale": samtale_kan_skrive,
+    "samtale-sendt": samtale_sendt,
+    "samtale-feil": samtale_feil,
+    "samtale-kan-ikke-skrive": samtale_kan_ikke_skrive,
+    "oppdrag-detaljer-skriv-til": detaljer_skriv_til,
 }
 
 # «Nytt oppdrag» på én skjerm ved 768 px (nettbrett): de samme tilstandene som i to steg.

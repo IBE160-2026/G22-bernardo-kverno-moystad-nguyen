@@ -22,6 +22,7 @@
   som beholdes når en konto slettes, story 4.5). `hent_bilde` gir én av JPEG-ene etter tilgangsregelen i FR-9.
 - `avbryt_oppdrag` (FR-7): `endre_status` fra `apen` eller `hjelper_valgt`.
 - `behandle_slettet_konto` (FR-4, AD-8, story 4.5): tabellen i FR-4 for en konto som slettes.
+  Samtalene der brukeren er part slettes først, med alle meldingene (story 7.1, AD-19).
   Egne Åpne og Avbrutte slettes med barna, egne med Hjelper valgt avbrytes, bildet slettes på
   egne som beholdes, `hjelperen_gar(slettet)` der brukeren er valgt hjelper, og meldte interesser
   og mottatte tilbakemeldinger slettes. `profil/service.slett_konto` kaller den.
@@ -55,7 +56,9 @@
   og Utført. `telefon_visning` gir «410 00 003».
 - `meld_interesse` og `trekk_interesse` (FR-12, FR-13, AD-2): en betinget `UPDATE`
   av `versjon` først, så sjekkes «fjernet» og interessen settes inn (SAVEPOINT), eller
-  den slettes. `har_interesse` og `interessevalg` gir det detaljene viser nederst.
+  den slettes. `meld_interesse` finner eller lager samtalen og legger inn en ikke-tom melding som
+  første melding i samme transaksjon (story 7.1, FR-28, AD-19). `trekk_interesse` sletter ikke
+  samtalen. `har_interesse` og `interessevalg` gir det detaljene viser nederst.
 - `meldt_for_endring` (FR-6, AD-3): eneste regel for «Meldt før endring» og for
   merket «Oppdraget er endret etter at du meldte interesse». `interesserte` (FR-14)
   gir lista til oppdragsgiveren, eldste først, med `Interessert` og et fast antall
@@ -118,6 +121,7 @@ from app.identity.service import (
     hent_telefon,
 )
 from app.oppdrag import bilde as bildebehandling
+from app.oppdrag import meldinger
 from app.oppdrag.bilde import (
     BILDETEKST_FOR_KORT,
     BILDETEKST_FOR_LANG,
@@ -366,6 +370,10 @@ def meld_interesse(
     settes interessen inn i `begin_nested()`. En interesse som finnes fra før (dobbeltklikk,
     to faner, samtidige forespørsler), bryter unik-constrainten og gir `Konflikt`, og
     ruta ruller tilbake `versjon`. «database is locked» i SQLite gir også `Konflikt`.
+
+    Etter interessen finnes eller lages samtalen med oppdragsgiveren (story 7.1, FR-28, AD-19), og en
+    ikke-tom melding blir første melding fra hjelperen. Melder hjelperen interesse på nytt etter å ha
+    trukket den, brukes samme samtale.
     """
     url = detaljer_url(oppdrag_id)
     na = klokke.na()
@@ -402,6 +410,9 @@ def meld_interesse(
                 db.flush()
         except IntegrityError:
             raise Konflikt(KONFLIKT, url) from None
+        samtale_id = meldinger.finn_eller_lag_samtale(db, oppdrag_id, bruker_id)
+        if tekst:
+            meldinger.legg_inn_forste_melding(db, samtale_id, bruker_id, tekst, na)
 
 
 def trekk_interesse(db: Session, oppdrag_id: int, *, bruker_id: int) -> None:
@@ -641,8 +652,8 @@ def hjelperen_gar(
     og `versjon + 1` i `SET`. Endres 0 rader, gir `_avvis` `FinnesIkke` (finnes ikke, annen
     eier, ikke part) eller `Konflikt` (status eller hjelper er endret: dobbeltklikk, to faner,
     den andre parten var først). Etter `UPDATE`-en skrives raden i `tidligere_hjelper` med
-    `klokke.na()`, og den valgte hjelperens interesse slettes. De andre interessene står, så
-    oppdragsgiveren kan velge blant dem (AD-2). Alt kjører i én `begin_nested()`, så en feil
+    `klokke.na()`, og den valgte hjelperens interesse slettes. Samtalen slettes ikke (story 7.1).
+    De andre interessene står, så oppdragsgiveren kan velge blant dem (AD-2). Alt kjører i én `begin_nested()`, så en feil
     etter `UPDATE`-en ruller den tilbake. `arsak` som ikke står i `ARSAKER`, gir `ValueError`.
     «database is locked» i SQLite gir `Konflikt`. Telefonnumrene er borte etterpå, fordi
     `telefon_for_motpart` gir `None` ved Åpen (FR-16).
@@ -1678,6 +1689,8 @@ def behandle_slettet_konto(db: Session, bruker_id: int) -> None:
     """Behandler oppdragsdataene til en konto som slettes, etter tabellen i FR-4 (AD-8).
 
     `profil/service.slett_konto` kaller den etter at gravsteinen er satt. Rekkefølgen er viktig:
+    0. Alle samtaler der brukeren er part, slettes med alle meldingene, også motpartens
+       (`meldinger.slett_samtaler_for`, story 7.1, AD-19).
     1. Egne Åpne og Avbrutte samles først, så de nylig avbrutte i steg 2 ikke slettes. Første
        skriving er `UPDATE oppdrag SET versjon = versjon + 1` med id, eier og status i `WHERE`
        (AD-2). Endres ikke alle, har en annen forespørsel endret ett av dem, og det gir
@@ -1699,6 +1712,7 @@ def behandle_slettet_konto(db: Session, bruker_id: int) -> None:
     at noen har endret dem samtidig. Committer aldri: ruta eier transaksjonen (AD-17).
     """
     with laas_gir_konflikt(KONFLIKT, "/"):
+        meldinger.slett_samtaler_for(db, bruker_id)
         try:
             _slett_egne_apne_og_avbrutte(db, bruker_id)
             egne_valgt = db.scalars(

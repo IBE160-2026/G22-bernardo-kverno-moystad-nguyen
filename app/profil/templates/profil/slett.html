@@ -2,7 +2,7 @@
 {% import "core/makroer.html" as m with context %}
 {# «Slett konto» (FR-4, UX-DR12, UX-DR13, UX-DR21, UX-DR22, UX-DR29, `key-slett-konto.html`).
    Egen side, ikke dialog: siden er bekreftelsen, og passordet bekrefter. Forklaringen står ordrett
-   som i mockupen. Feil passord, tomt felt og for mange forsøk står i feiloppsummeringen og ved
+   som i mockupen, med tillegget om samtalene fra story 7.1 (FR-4, FR-28). Feil passord, tomt felt og for mange forsøk står i feiloppsummeringen og ved
    feltet, og feltet er tomt. Passordet vises aldri igjen. #}
 {% block innhold %}
 <div class="skjemabredde">
@@ -16,6 +16,7 @@
       <li>Tilbakemeldingene du har fått.</li>
       <li>Oppdragene dine som er åpne eller avbrutt, og interessene du har meldt.</li>
       <li>Har du valgt en hjelper på et oppdrag, blir oppdraget avbrutt. Er du valgt hjelper, blir oppdraget åpent igjen.</li>
+      <li>Samtalene dine slettes, også meldingene fra den andre.</li>
     </ul>
     <h2>Dette blir stående</h2>
     <ul>

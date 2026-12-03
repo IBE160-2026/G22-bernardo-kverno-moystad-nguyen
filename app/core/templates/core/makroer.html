@@ -63,12 +63,15 @@
    Ved «Mine oppdrag» står `meny_antall` fra menykroken når det er over 0 (NFR-11,
    UX-DR3): tallet er aria-hidden, og den skjulte teksten «, 1 trenger handling» gjør
    navnet til «Mine oppdrag, 1 trenger handling». I bunnmenyen plasserer CSS tallet
-   øverst til høyre på ikonet, i topplinjen står det etter teksten. Ingen aria-live. #}
+   øverst til høyre på ikonet, i topplinjen står det etter teksten. Ingen aria-live.
+   «Meldinger» (story 7.1, FR-29) er fjerde valg, med snakkeboble i bunnmenyen og uten tall
+   (tallet for uleste kommer i story 7.2). #}
 {% macro meny(variant) %}
 <nav class="meny meny--{{ variant }}" aria-label="Hovedmeny">
   <ul class="meny__liste">
     <li>{{ _menyvalg(variant, "oppdrag", url_for("oppdrag.oversikt"), "Oppdrag") }}</li>
     <li>{{ _menyvalg(variant, "mine_oppdrag", url_for("oppdrag.mine"), "Mine oppdrag") }}</li>
+    <li>{{ _menyvalg(variant, "meldinger", url_for("oppdrag.meldinger"), "Meldinger") }}</li>
     <li>{{ _menyvalg(variant, "profil", url_for("profil.min"), "Profil") }}</li>
   </ul>
 </nav>
@@ -80,6 +83,7 @@
   <svg class="meny__ikon" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     {% if nokkel == "oppdrag" %}<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="3"/>
     {% elif nokkel == "mine_oppdrag" %}<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M9 10h6M9 14h6"/>
+    {% elif nokkel == "meldinger" %}<path d="M4 5.5h16v10H9.5L5 19.5v-4H4z"/>
     {% else %}<circle cx="12" cy="8" r="4"/><path d="M4.5 21c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/>
     {% endif %}
   </svg>
