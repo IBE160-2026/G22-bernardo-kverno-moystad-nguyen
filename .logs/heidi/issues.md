@@ -126,3 +126,5 @@
 - [ ] 2026-12-03 [meldinger-endring](957-2026-12-03-19-04-43-meldinger-endring.md) — story 7.1 (samtale og fanen Meldinger) merget innen søn 6.12, ellers kuttes 5.2
 - [ ] 2026-12-03 [meldinger-endring](957-2026-12-03-19-04-43-meldinger-endring.md) — story 7.2 (uleste og tall i menyen) merget innen tirs 8.12, ellers kuttes 7.2
 - [ ] 2026-12-03 [meldinger-endring](957-2026-12-03-19-04-43-meldinger-endring.md) — Epic 7: tilleggsrunder med T2 og T3 for Meldinger og Samtale i `docs/tester/`
+
+- [ ] 2026-12-03 [story-6-3-sensor](956-2026-12-03-21-33-24-story-6-3-sensor.md) — sluttverifiser main, produksjon og Supabase på endelig leveranse (story 6.3).
