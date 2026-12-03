@@ -228,7 +228,7 @@ Postnummerdata fra Posten Bring, lisensiert under NLOD 2.0.
 | Dokument | Innhold |
 |---|---|
 | [Product brief](_bmad-output/planning-artifacts/product-brief-nabolagshelten.md) | Problem, målgruppe, regler (R1–R13) og suksesskriterier (SK1–SK10). Brukes som «proposal» i sensorveiledningen. |
-| [Tilbakemelding fra faglærer](tilbakemelding-product-brief.md) | Faglærers vurdering av product brief |
+| [Tilbakemelding fra faglærer](docs/tilbakemelding-product-brief.md) | Faglærers vurdering av product brief |
 | [PRD](_bmad-output/planning-artifacts/prds/prd-G22-bernardo-kverno-moystad-nguyen-2026-11-05/prd.md) | Krav med faste ID-er (FR-1–FR-26, NFR-1–NFR-12), sporing fra briefen (§9.1) og avvik fra briefen (§9.2) |
 | [Reviewer av PRD-en](_bmad-output/planning-artifacts/prds/prd-G22-bernardo-kverno-moystad-nguyen-2026-11-05/) | Review-rapporter, hva som ble gjort med hvert funn, og beslutningsloggen (`.memlog.md`) |
 | [Skisser av skjermbilder](_bmad-output/planning-artifacts/skisser-skjermbilder.md) | Første utkast til de viktigste skjermbildene; videreført i UX-designet under |
@@ -264,7 +264,7 @@ pyproject.toml      Avhengigheter; uv.lock låser versjonene
 .claude/skills/     BMAD-skills og sesjonslogg-skillen for Claude Code
 _bmad/              BMAD-rammeverket: konfigurasjon og skript
 _bmad-output/       Dokumenter laget med BMAD (brief, PRD, UX, arkitektur, epics, stories)
-docs/               Sensorveiledning
+docs/               Sensorveiledning og faglærers tilbakemelding på product brief
 .logs/              KI-sesjonslogger per gruppemedlem
 CLAUDE.md           Instruksjoner til Claude Code
 ```

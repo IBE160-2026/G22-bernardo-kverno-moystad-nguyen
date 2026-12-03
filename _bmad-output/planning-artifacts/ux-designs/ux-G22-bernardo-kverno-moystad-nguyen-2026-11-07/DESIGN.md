@@ -9,7 +9,7 @@ sources:
   - ../../prds/prd-G22-bernardo-kverno-moystad-nguyen-2026-11-05/prd.md
   - ../../product-brief-nabolagshelten.md
   - ../../skisser-skjermbilder.md
-  - ../../../../tilbakemelding-product-brief.md
+  - ../../../../docs/tilbakemelding-product-brief.md
   - ../../../../docs/sensorveiledning-del1.md
 colors:
   # Flater og tekst
