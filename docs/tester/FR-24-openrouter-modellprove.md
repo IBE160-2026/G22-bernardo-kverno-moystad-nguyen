@@ -46,7 +46,21 @@ leverandør og FR-25-validering:
 | Dyrepass | dyrepass | Ja | Nei | Nei | Bestått |
 | Teknologi | teknologihjelp | Ja | Nei | Nei | Bestått |
 
-Bærehjelp fikk et gyldig svar ved nytt forsøk. En kontrollrunde ga også
-sporadisk manglende gyldig respons. Tabellen beskriver kvaliteten på de
-faktisk mottatte gyldige svarene. Ved leverandørfeil eller bruk av mer enn
-ti sekunder viser appen KI-feilmeldingen, og brukeren kan fylle ut selv.
+### Forsøk per tekst
+
+Tabellen teller separate kall gjennom appens leverandør med den endelige
+prompten. Kall brukt til å diagnostisere HTTP-status holdes utenfor.
+Den siste runden kjørt etter innføring av svargrensen hadde ett forsøk
+og ett gyldig svar per tekst. Alle fem svar i den runden bestod også den
+manuelle vurderingen av kategori, bokmål og kildeopplysninger ovenfor.
+
+| Eksempel | Første runde | Kontrollrunde | Ekstra forsøk | Siste runde | Sum gyldige / forsøk |
+| --- | --- | --- | --- | --- | --- |
+| UJ-1 | Gyldig | Gyldig | — | Gyldig | 3 / 3 |
+| Hage | Gyldig | Ingen gyldig respons | — | Gyldig | 2 / 3 |
+| Bærehjelp | Ingen gyldig respons | Ingen gyldig respons | Gyldig | Gyldig | 2 / 4 |
+| Dyrepass | Gyldig | Ingen gyldig respons | — | Gyldig | 2 / 3 |
+| Teknologi | Gyldig | Ingen gyldig respons | — | Gyldig | 2 / 3 |
+
+Ved leverandørfeil eller bruk av mer enn ti sekunder viser appen
+KI-feilmeldingen, og brukeren kan fylle ut selv.

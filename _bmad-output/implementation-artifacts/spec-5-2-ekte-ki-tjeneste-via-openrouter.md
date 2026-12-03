@@ -42,6 +42,26 @@ Mock gir regelbaserte forslag. Legg til OpenRouter bak det eksisterende KI-grens
 - [x] `docs/tester/`, `README.md` og `.env.example` — prøv fem faste eksempeltekster (inkludert Kari fra UJ-1) og dokumenter den valgte modellen uten nøkkel.
 - Gitt de fem testtekstene, når den valgte modellen kjøres, så dokumenteres kategori, bokmål, eventuelle nye opplysninger og resultatet av FR-25-valideringen.
 
+### Review Findings
+
+Uavhengig gjennomgang 3. desember 2026 mot main. 53 målrettede tester bestod, og én PostgreSQL-test ble hoppet over. En lokal testdobbel bekreftet at dagens klient avviser HTTP 502 med ellers gyldig JSON, og at utfallet endres hvis statussjekken fjernes.
+
+- [x] [Review][Patch] **Middels** — Avgrens responsstørrelsen før JSON-parsing. Klienten leser hele responskroppen, mens max_tokens bare gjelder generert innhold. En stor respons kan bruke unødig minne og synkron parsing kan holde hendelsesløkken opptatt etter fristen. [openrouter.py](../../app/ki/openrouter.py#L30)
+- [x] [Review][Patch] **Lav** — Dekk HTTP-feil med ellers gyldig svarinnhold, og sjekk verdiene for temperature, reasoning og max_tokens som ble brukt i modellprøven. [test_openrouter.py](../../tests/ki/test_openrouter.py#L95)
+- [x] [Review][Patch] **Lav** — Dokumenter antall forsøk og utfall per tekst i modellprotokollen. Tabellen samler gyldige svar på tvers av forsøk, og «sporadisk» beskriver ikke hvor mange svar som manglet i kontrollrunden. [Modellprotokoll](../../docs/tester/FR-24-openrouter-modellprove.md#L39)
+- [x] [Review][Patch] **Lav** — Legg de valgfrie OpenRouter-variablene i README-tabellen for produksjonsoppsett. De står allerede i KI-avsnittet. [README](../../README.md#L230)
+- [x] [Review][Patch] **Lav** — Oppdater sprintkommentaren om rekkefølge for å gjenspeile at 5.2 ble utviklet parallelt med 7.1. [Sprintstatus](sprint-status.yaml#L75)
+
+Rettet i 0a5614d og dokumentasjonsendringen. Responsgrensen er 64 KiB før JSON-parsing. En ny modellrunde bestod med ett forsøk per tekst. Etter retting bestod 1 966 tester og fem KI-tester i Chromium. Én PostgreSQL-test ble hoppet over.
+
+#### Avviste og verifiserte observasjoner
+
+- **Lav** — En formatriktig, men tilbakekalt nøkkel oppdages først ved kall. Den dokumenterte plassholderen velger mock. En oppslagssjekk ved oppstart vil gjøre oppstart avhengig av OpenRouter, og den gyldige gratismodellen gir ingen kostnadsrisiko.
+- **Lav** — Prompten leses under import også i mock. Fila leveres sammen med koden i repoet, og det foreligger ingen indikasjon på at den fjernes i publiseringsløpet.
+- **Lav** — En samlet feilmelding i prøveskriptet er tilstrekkelig for å registrere at et kall ikke gir et gyldig svar. Utvidelse med intern feilklassifisering er ikke nødvendig for FR-24.
+- **Lav** — Interaktiv prøve avsluttes ved EOF og en skrivefeil gir ikke bestått. Brukeren kan kjøre prøven på nytt. Mer inputhåndtering er ikke nødvendig for den manuelle protokollen.
+- **Ikke påvist etter promptendring** — Det tidlige nynorsksvaret var reelt, men skjedde med den tidligere prompten. Akseptansen krever instruks i prompten og vurdering av fem svar. Automatisk semantisk kontroll er ikke spesifisert, og de fem vurderte svarene etter endringen oppfylte kravene.
+- **Avvist** — Spesifikasjonens status done og sprintstatus review følger BMAD Build, som bruker de to feltene for ulike steg.
 ## Implementation Notes
 
 - Utgavevalget bruker den faste gratismodellen baidu/ernie-5.5-flash-preview:free. Førstevalget Gemma svarte med HTTP 429, og ERNIE passerte språkprøven etter at prompten presiserte bokmål ved nynorsk kilde. Andre modeller velger mock. Automatisk modellvalg er testet uten nettverk.
