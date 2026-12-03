@@ -69,3 +69,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-1-manuelle-tester-av-universell-utforming.md`
   summary: Forstørring av bare tekst gjennom operativsystemet (største skriftstørrelse på Android, eller «Tekststørrelse» i Windows) er ikke prøvd manuelt. T4 brukte skjermskalering i Windows, og forstørring av bare tekst er emulert med 200 % CSS-rotstørrelse.
   evidence: Funnet i reviewen av 6.1 (Edge Case Hunter), medium og ikke verifisert. Det avgjøres med fem minutter på Android-telefonen med største skriftstørrelse gjennom UJ-1 og UJ-2, gjerne i økten for T6 (story 6.2). Resultatet føres i T4. I samme økt kan NVDAs ordlyd for treffantallet, feiloppsummeringen og en kvittering skrives ned ordrett i T3.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-7-1-samtale-om-et-oppdrag-og-fanen-meldinger.md`
+  summary: Korte tilleggsrunder med T2 (tastatur) og T3 (skjermleser) for «Meldinger» og samtalen er ikke lagt inn i protokollene i `docs/tester/`. Gjelder fokus etter «Send», at «Skriv en melding» hopper til feltet, og `aria-describedby` på radene.
+  evidence: Funnet i reviewen av 7.1 (Blind Hunter), medium. Står i Definition of Done for Epic 7 og som åpent punkt i `.logs/heidi/issues.md`. Kjøres manuelt én gang for begge storyene, etter 7.2 (eller etter 7.1 hvis 7.2 kuttes).
