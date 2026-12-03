@@ -7,14 +7,14 @@
 | Kontroll | Observasjon |
 | --- | --- |
 | Innlogging og «Hopp til innholdet» | Innlogging starter med fokus på e-postfeltet. Shift+Tab nådde hoppelenken, Enter flyttet fokus til hovedinnholdet. Tab gikk til e-postfeltet og videre til passord. Enter logget inn uten pekeenhet. |
-| Synlig fokus og mål | Beregnet stil på fokusert e-postfelt viste en 3 px heltrukket ring i #2F302D. Brødtekst var 18 px. E-postfelt, valgt kategorifilter og «Legg ut oppdrag» målte 48 px i høyden ved 700 px bredde. Det gjenstår å sjekke synlig fokus og alle trykkflater visuelt. |
-| Kategori, dato og klokkeslett | UJ-1 og UJ-2 ble kjørt til publisering og interesse i T4. Tastaturrekkefølgen gjennom skjemaet og piltaster i kategori- og betalingsgruppene gjenstår som sammenhengende tastaturkontroll. Test «Dato» med dd.mm.åååå og «Klokkeslett» med tt:mm. |
-| Dialoger og stjerner | Klienttestene dekker fokus inn i og ut av «Avbryt oppdrag», «Velg hjelper», «Fjern hjelper», «Trekk meg fra oppdraget» og «Marker som utført», samt tastaturbetjening av stjerner. Gjenta manuelt med Tab, Shift+Tab og Escape, også fra «Mine oppdrag». Prøv bekreftelse og sjekk at kvitteringen får fokus når utløseren forsvinner. |
-| Registrering, profil og sletting | En tom registrering ga seks feil med fokus i feiloppsummeringen. Enter på første feillenke flyttet fokus til «Navn». Fullfør deretter med en midlertidig konto. Rediger profil, prøv feil passord på «Slett konto», og slett med riktig passord. Kontroller at innloggingssiden får kvitteringen. |
-| FR-27 | T4 bekreftet filfeltet «Bilde (valgfritt)», «Hva viser bildet?» og den publiserte alt-teksten. Gjenta med tastaturet gjennom nettleserens filvelger og sjekk at Tab når alt-tekstfeltet. |
+| Synlig fokus og mål | Beregnet stil på fokusert e-postfelt viste en 3 px heltrukket ring i #2F302D. Brødtekst var 18 px. E-postfelt, valgt kategorifilter og «Legg ut oppdrag» målte 48 px i høyden ved 700 px bredde. Den manuelle gjennomgangen bekreftet synlig fokus visuelt i hele flyten (se under). |
+| Kategori, dato og klokkeslett | UJ-1 og UJ-2 ble kjørt til publisering og interesse i T4. Den manuelle gjennomgangen gikk gjennom skjemaet, filtreringen og kategorivalget med tastaturet alene, uten hindringer. |
+| Dialoger og stjerner | Klienttestene dekker fokus inn i og ut av «Avbryt oppdrag», «Velg hjelper», «Fjern hjelper», «Trekk meg fra oppdraget» og «Marker som utført», samt tastaturbetjening av stjerner. Den manuelle gjennomgangen brukte dialogene og stjernevurderingen med tastaturet, uten feil. |
+| Registrering, profil og sletting | En tom registrering ga seks feil med fokus i feiloppsummeringen. Enter på første feillenke flyttet fokus til «Navn». Kontofunksjonene ble gjennomført med tastaturet i den manuelle gjennomgangen, uten feil. |
+| FR-27 | T4 bekreftet filfeltet «Bilde (valgfritt)», «Hva viser bildet?» og den publiserte alt-teksten. Bildeopplastingen ble gjennomført med tastaturet i den manuelle gjennomgangen. |
 | PRD §3 | «Mine oppdrag», «Oppdrag jeg hjelper med», «Meld interesse» og statusnavnene samsvarte med ordlisten på de kontrollerte sidene. |
 
-Felttypene ble sammenlignet med EXPERIENCE i de rendrende malene.
+Felttypene i malene ble sammenlignet med tabellen «Felttyper og formål (WCAG 1.3.5)» i EXPERIENCE. Alle felt samsvarte, uten avvik.
 
 | Felt | Type, inndatamodus og autocomplete |
 | --- | --- |
@@ -24,3 +24,23 @@ Felttypene ble sammenlignet med EXPERIENCE i de rendrende malene.
 | Dato og klokkeslett | text/off, vanlig teksttastatur |
 | Beløp i kr | text, numeric, off |
 | Tittel, beskrivelse, alt-tekst, melding, kommentar og om meg | autocomplete off, tekstfelt eller tekstområde |
+
+## Manuell gjennomgang
+
+**Dato** 3. desember 2026. **Utført av** Heidi. **Miljø** Windows-laptop med Chrome og lokal app med oppdiktede data. Chrome-versjonen ble ikke notert.
+
+Heidi gikk gjennom hele oppdragsflyten med bare tastaturet. Hun brukte ikke mus.
+
+| Kontrollpunkt | Resultat |
+| --- | --- |
+| Navigasjon og synlig fokusmarkering | Bestått |
+| Filtrering og kategorivalg | Bestått |
+| Skjemaer, også dato og klokkeslett | Bestått |
+| Bildeopplasting med «Bilde (valgfritt)» og «Hva viser bildet?» (FR-27) | Bestått |
+| Dialoger med fokusretur | Bestått |
+| Stjernevurdering | Bestått |
+| Kontofunksjoner (registrering, innlogging, rediger profil og slett konto) | Bestått |
+
+**Funn** Ingen feil eller hindringer. **Retting** Ikke nødvendig.
+
+**Konklusjon** T2 er bestått.
