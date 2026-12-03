@@ -32,15 +32,16 @@ def test_grense_for_kommentar_og_eieform(db, parter):
     ]
 
 
-def test_feltfeil_samles_for_oppslag(db):
+def test_feltfeil_samles_for_en_part(db, parter):
+    oppdrag, eier, _ = parter
     with pytest.raises(RegelBrudd) as brudd:
-        gi_tilbakemelding(db, 9, giver_id=9, vurdering="x", kommentar="a" * 501)
+        gi_tilbakemelding(db, oppdrag.id, giver_id=eier.id, vurdering="x", kommentar="a" * 501)
     assert brudd.value.feil == [
         ("vurdering", "Velg antall stjerner."),
         ("kommentar", "Teksten kan ha høyst 500 tegn. Nå har den 501."),
     ]
     with pytest.raises(FinnesIkke):
-        gi_tilbakemelding(db, 9, giver_id=9, vurdering=3, kommentar=None)
+        gi_tilbakemelding(db, 999_999, giver_id=eier.id, vurdering="x", kommentar=None)
     assert db.scalar(select(func.count()).select_from(Tilbakemelding)) == 0
 
 

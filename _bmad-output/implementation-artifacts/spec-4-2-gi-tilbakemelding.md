@@ -159,6 +159,8 @@ context:
 
 ## Design Notes
 
+T8 erstattet valideringsrekkefølgen nedenfor. Tilgang, status, tidligere innsending og aktiv mottaker sjekkes før feltvalidering. Mottakeren låses mot sletting mens tilbakemeldingen lagres. Se [T8](spec-t8-herding.md).
+
 - **Rekkefølgen i `gi_tilbakemelding`:**
   1. Feltfeilene samles først i én `RegelBrudd` (vurdering, så kommentar).
   2. Så leses oppdraget. Den som ikke er part, får `FinnesIkke` ved en annen status enn Åpen, og ellers `Konflikt`.

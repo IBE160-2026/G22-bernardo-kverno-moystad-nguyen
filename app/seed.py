@@ -462,7 +462,11 @@ def legg_inn_eksempeloppdrag(db: Session) -> int:
             trekk_seg(db, oppdrag_id, hjelper_id=hjelper_id)
     for tittel, giver, vurdering, kommentar in EKSEMPELTILBAKEMELDINGER:
         gi_tilbakemelding(
-            db, oppdrag_ider[tittel], giver_id=ider[giver], vurdering=vurdering, kommentar=kommentar
+            db,
+            oppdrag_ider[tittel],
+            giver_id=ider[normaliser_epost(giver)],
+            vurdering=vurdering,
+            kommentar=kommentar,
         )
     return len(EKSEMPELOPPDRAG)
 

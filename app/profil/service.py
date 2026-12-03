@@ -6,12 +6,12 @@ dataene etter tabellen i FR-4. Både `/profil/slett` og `app.admin slett-konto` 
 """
 
 from dataclasses import dataclass, replace
-from math import floor
+from decimal import ROUND_HALF_UP
 from statistics import mean
 
 from sqlalchemy.orm import Session
 
-from app.core.domene import Erfaring
+from app.core.domene import Erfaring, avrundet_vurderingssnitt
 from app.identity.service import Profilopplysninger, hent_profilopplysninger, slett_personopplysninger
 from app.oppdrag.service import (
     MottattTilbakemelding,
@@ -30,8 +30,8 @@ class Profil:
 
     @property
     def fylte_stjerner(self) -> int:
-        snitt = self.erfaring.snitt
-        return floor(snitt + 0.5) if snitt is not None else 0
+        snitt = avrundet_vurderingssnitt(self.erfaring)
+        return int(snitt.to_integral_value(rounding=ROUND_HALF_UP)) if snitt is not None else 0
 
 
 def hent_profil(db: Session, bruker_id: int, *, egen: bool = False) -> Profil | None:

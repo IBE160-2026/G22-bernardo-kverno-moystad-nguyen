@@ -45,8 +45,8 @@
   hjelper fra kl. 00:00 norsk tid på datoen (`hjelper_kan_markere`, `tid.neste_midnatt`). Avvisninger
   går gjennom `_avvis` med `bruker_id`. `kan_markere_utfort` er den samme regelen for visningen,
   `utfort_fra` gir datoteksten, og `kan_markere` gir bekreftelsessiden med 404-reglene.
-- `gi_tilbakemelding` (FR-20, AD-2, story 4.2): feltene først (`valider_tilbakemelding`), så status,
-  part og motpart på serveren, og så innsettingen i `begin_nested()`. Mottakeren er alltid den andre
+- `gi_tilbakemelding` (FR-20, AD-2, story 4.2): tilgang, status, motpart og tidligere innsending
+  før feltvalidering, og så innsettingen i `begin_nested()`. Mottakeren er alltid den andre
   parten (`motpart_id`), aldri en verdi fra skjemaet. `gitt_tilbakemelding` gir den gitte
   tilbakemeldingen som `TilbakemeldingVisning`, og `skal_gi_tilbakemelding` er eneste regel for
   skjemaet i detaljene og merket «Gi tilbakemelding» (FR-18, AD-3).
@@ -113,6 +113,7 @@ from app.identity.service import (
     SKRIV_POSTNUMMER,
     SLETTET_BRUKER,
     OffentligBruker,
+    hent_aktivt_visningsnavn_med_laas,
     hent_offentlige_brukere,
     hent_telefon,
 )
@@ -898,25 +899,20 @@ def gi_tilbakemelding(
 ) -> str:
     """Gir den andre parten stjerner og en valgfri kommentar, og gir mottakerens navn (FR-20, NFR-5, AD-2).
 
-    Rekkefølgen (spec 4.2, Design Notes):
-    1. Feltfeilene samles i én `RegelBrudd` (`valider_tilbakemelding`).
-    2. Oppdraget leses. Finnes det ikke, gir det `FinnesIkke`. Den som ikke er part, får `FinnesIkke`
-       ved en annen status enn Åpen, og ellers `Konflikt` (som `_avvis`, FR-9).
-    3. En part får `Konflikt` når status ikke er Utført, og når motparten er slettet (FR-4). Så settes
-       raden inn i `begin_nested()`, med mottakeren regnet ut som den andre parten (`motpart_id`).
-       En tilbakemelding som finnes fra før (dobbeltklikk, to faner, samtidige forespørsler), bryter
-       unik-constrainten og gir `Konflikt`.
-
-    Status Utført er endelig, så lesingen før innsettingen gir ingen kappløpsfeil. «database is
-    locked» i SQLite gir `Konflikt`. Visningsnavnet er fullt navn, til kvitteringen.
+    Oppdraget og partene sjekkes først (T8, R2). En part får `Konflikt` når status ikke er
+    Utført, motparten er slettet eller tilbakemelding allerede er gitt. Dermed vises feltfeil
+    bare når skjemaet kan brukes. Unik-constrainten fanger samtidige innsendinger.
+    «database is locked» i SQLite gir `Konflikt`. Visningsnavnet brukes i kvitteringen.
     """
     url = detaljer_url(oppdrag_id)
-    stjerner, tekst = valider_tilbakemelding(vurdering, kommentar)
     with laas_gir_konflikt(KONFLIKT, url):
         rad = db.execute(
-            select(Oppdrag.oppdragsgiver_id, Oppdrag.valgt_hjelper_id, Oppdrag.status).where(
-                Oppdrag.id == oppdrag_id
-            )
+            select(
+                Oppdrag.oppdragsgiver_id,
+                Oppdrag.valgt_hjelper_id,
+                Oppdrag.status,
+                _har_gitt(giver_id).label("har_gitt"),
+            ).where(Oppdrag.id == oppdrag_id)
         ).first()
         if rad is None:
             raise FinnesIkke
@@ -926,11 +922,12 @@ def gi_tilbakemelding(
             if rad.status != "apen":
                 raise FinnesIkke
             raise Konflikt(KONFLIKT, url)
-        if rad.status != "utfort" or mottaker_id is None:
+        if rad.status != "utfort" or mottaker_id is None or rad.har_gitt:
             raise Konflikt(KONFLIKT, url)
-        mottaker = hent_offentlige_brukere(db, [mottaker_id]).get(mottaker_id)
-        if mottaker is None or mottaker.slettet:
+        mottakernavn = hent_aktivt_visningsnavn_med_laas(db, mottaker_id)
+        if mottakernavn is None:
             raise Konflikt(KONFLIKT, url)
+        stjerner, tekst = valider_tilbakemelding(vurdering, kommentar)
         try:
             with db.begin_nested():
                 db.add(
@@ -946,7 +943,7 @@ def gi_tilbakemelding(
                 db.flush()
         except IntegrityError:
             raise Konflikt(KONFLIKT, url) from None
-    return mottaker.visningsnavn
+    return mottakernavn
 
 
 @dataclass(frozen=True)
@@ -1822,7 +1819,7 @@ def merker_lagt_ut(
     na: datetime,
     antall_interesserte: int = 0,
     hjelperen_trakk_seg: bool = False,
-    gi_tilbakemelding: bool = False,
+    skal_gi: bool = False,
 ) -> tuple[str, ...]:
     """Handlingsmerkene på et eget oppdrag, beregnet ved lesing (FR-8, FR-18, AD-3).
 
@@ -1833,7 +1830,7 @@ def merker_lagt_ut(
        «Velg hjelper» når tidspunktet er passert.
     4. «Er jobben gjort?»: status `hjelper_valgt` og `utgatt(tidspunkt)` (FR-19, story 4.1).
        Kan ikke stå sammen med de andre, som alle krever Åpen.
-    5. «Gi tilbakemelding»: status `utfort` og `gi_tilbakemelding` (fra `skal_gi_tilbakemelding`:
+    5. «Gi tilbakemelding»: status `utfort` og `skal_gi` (fra `skal_gi_tilbakemelding`:
        ikke gitt, og motparten er ikke slettet, FR-20, story 4.2). Står alene.
 
     Lista, gruppene, tallet i menyen og detaljene bruker alle denne funksjonen, så de aldri spriker.
@@ -1848,7 +1845,7 @@ def merker_lagt_ut(
             merker.append(VELG_HJELPER)
     if status == "hjelper_valgt" and utgatt(tidspunkt, na=na):
         merker.append(ER_JOBBEN_GJORT)
-    if status == "utfort" and gi_tilbakemelding:
+    if status == "utfort" and skal_gi:
         merker.append(GI_TILBAKEMELDING)
     return tuple(merker)
 
@@ -2000,7 +1997,7 @@ def lagt_ut_av(db: Session, bruker_id: int) -> list[OppdragRad]:
                 na=na,
                 antall_interesserte=antall.get(rad.id, 0),
                 hjelperen_trakk_seg=hjelperen_trakk_seg(rad.status, rad.tidligere),
-                gi_tilbakemelding=skal_gi_tilbakemelding(
+                skal_gi=skal_gi_tilbakemelding(
                     rad.status,
                     har_gitt=bool(rad.har_gitt),
                     motpart_slettet=rad.valgt_hjelper_id not in hjelpere
@@ -2137,7 +2134,7 @@ def merker_hjelper(
     *,
     tidspunkt: datetime,
     na: datetime,
-    gi_tilbakemelding: bool = False,
+    skal_gi: bool = False,
 ) -> tuple[str, ...]:
     """Handlingsmerkene på en rad i «Oppdrag jeg hjelper med» (FR-6, FR-18, AD-3).
 
@@ -2145,12 +2142,12 @@ def merker_hjelper(
       `meldt_for_endring` (story 3.2).
     - «Er jobben gjort?»: situasjonen er «Du er valgt» (Hjelper valgt) og `utgatt(tidspunkt)`
       (FR-19, story 4.1).
-    - «Gi tilbakemelding»: situasjonen er «Utført» (valgt hjelper) og `gi_tilbakemelding` (fra
+    - «Gi tilbakemelding»: situasjonen er «Utført» (valgt hjelper) og `skal_gi` (fra
       `skal_gi_tilbakemelding`, FR-20, story 4.2).
 
     «Tidspunktet er passert», «Ikke valgt», «Utført» og «Avbrutt» er situasjoner, ikke merker (FR-18).
     Teller i menyen fra story 3.5. `opprettet` er `None` for valgt hjelper uten interesse, og da er
-    situasjonen aldri «Venter på svar». Detaljene kaller den uten `gi_tilbakemelding`, fordi skjemaet
+    situasjonen aldri «Venter på svar». Detaljene kaller den uten `skal_gi`, fordi skjemaet
     selv står der (spec 4.2, mockupen key-tilbakemelding.html).
     """
     if (
@@ -2161,7 +2158,7 @@ def merker_hjelper(
         return (ENDRET_ETTER_INTERESSE,)
     if situasjon == DU_ER_VALGT and utgatt(tidspunkt, na=na):
         return (ER_JOBBEN_GJORT,)
-    if situasjon == UTFORT and gi_tilbakemelding:
+    if situasjon == UTFORT and skal_gi:
         return (GI_TILBAKEMELDING,)
     return ()
 
@@ -2244,7 +2241,7 @@ def hjelper_med(db: Session, bruker_id: int) -> list[HjelperRad]:
                     rad.vesentlig_endret,
                     tidspunkt=rad.tidspunkt,
                     na=na,
-                    gi_tilbakemelding=skal_gi_tilbakemelding(
+                    skal_gi=rad.valgt_hjelper_id == bruker_id and skal_gi_tilbakemelding(
                         rad.status,
                         har_gitt=bool(rad.har_gitt),
                         motpart_slettet=rad.oppdragsgiver_id not in oppdragsgivere

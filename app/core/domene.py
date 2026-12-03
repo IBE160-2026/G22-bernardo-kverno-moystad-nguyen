@@ -144,12 +144,19 @@ def fullforte_tekst(antall: int) -> str:
     return f"{antall} fullførte oppdrag"
 
 
+def avrundet_vurderingssnitt(erfaring: Erfaring) -> Decimal | None:
+    """Rund vurderingssnittet til én desimal med halvparten opp (FR-21)."""
+    if erfaring.snitt is None or erfaring.antall_vurderinger <= 0:
+        return None
+    return Decimal(str(erfaring.snitt)).quantize(Decimal("0.1"), ROUND_HALF_UP)
+
+
 def vurdering_tekst(erfaring: Erfaring) -> str:
     """«4,3 av 5, 7 vurderinger», «5,0 av 5, 1 vurdering» eller «Ingen vurderinger ennå» (FR-21)."""
-    if erfaring.snitt is None or erfaring.antall_vurderinger <= 0:
+    avrundet = avrundet_vurderingssnitt(erfaring)
+    if avrundet is None:
         return INGEN_VURDERINGER
-    # Halvparten rundes opp (4,25 → 4,3), uavhengig av hvordan flyttallet er lagret.
-    snitt = str(Decimal(str(erfaring.snitt)).quantize(Decimal("0.1"), ROUND_HALF_UP)).replace(".", ",")
+    snitt = str(avrundet).replace(".", ",")
     ord_ = "vurdering" if erfaring.antall_vurderinger == 1 else "vurderinger"
     return f"{snitt} av 5, {erfaring.antall_vurderinger} {ord_}"
 

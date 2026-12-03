@@ -582,6 +582,16 @@ def hent_offentlig_bruker(db: Session, bruker_id: int) -> OffentligBruker | None
     return _offentlig(bruker)
 
 
+def hent_aktivt_visningsnavn_med_laas(db: Session, bruker_id: int) -> str | None:
+    """Lås en aktiv mottaker mot kontosletting ut transaksjonen (FR-4, FR-20)."""
+    rad = db.execute(
+        select(Bruker.navn)
+        .where(Bruker.id == bruker_id, Bruker.slettet_tidspunkt.is_(None))
+        .with_for_update(read=True)
+    ).first()
+    return (rad.navn or "") if rad is not None else None
+
+
 def hent_offentlige_brukere(db: Session, ider: Iterable[int]) -> dict[int, OffentligBruker]:
     """`OffentligBruker` for hver id som finnes, i én spørring (FR-14, AD-8, AD-16).
 

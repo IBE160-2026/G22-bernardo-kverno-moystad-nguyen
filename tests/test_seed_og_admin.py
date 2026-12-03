@@ -51,6 +51,20 @@ def test_seed_to_ganger_gir_seks_brukere_med_hash(db) -> None:
         assert sjekk_passord(testbruker.passord, bruker.passord_hash)
 
 
+def test_seed_normaliserer_epost_for_tilbakemelding(db, monkeypatch) -> None:
+    """NFR-2, T8 R7: avvik i skrivemåten gir fortsatt riktig giver."""
+    tittel, giver, vurdering, kommentar = seed.EKSEMPELTILBAKEMELDINGER[0]
+    monkeypatch.setattr(
+        seed, "EKSEMPELTILBAKEMELDINGER", ((tittel, f" {giver.upper()} ", vurdering, kommentar),)
+    )
+    seed.legg_inn_testbrukere(db)
+    seed.legg_inn_eksempeloppdrag(db)
+
+    rad = db.scalars(select(Tilbakemelding)).one()
+    assert db.get(Bruker, rad.giver_id).epost == giver
+    assert (rad.vurdering, rad.kommentar) == (vurdering, kommentar)
+
+
 def test_testbrukerne_star_i_readme() -> None:
     """NFR-2: README har tabellen, merket «bare for lokal testing»."""
     readme = (ROT / "README.md").read_text(encoding="utf-8")

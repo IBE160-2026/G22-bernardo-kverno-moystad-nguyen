@@ -54,6 +54,8 @@ from app.oppdrag.service import (
     velg_hjelper,
 )
 
+from app.profil.service import slett_konto
+
 HOLD = 0.3  # sekunder den første holder transaksjonen åpen etter UPDATE-en
 VENT = 10  # sekunder før testen gir opp en tråd
 
@@ -404,6 +406,45 @@ def test_to_samtidige_tilbakemeldinger_fra_samme_part(
         with Session(motor) as db:
             (rad,) = db.scalars(select(Tilbakemelding).where(Tilbakemelding.oppdrag_id == oppdrag_id)).all()
             assert (rad.giver_id, rad.mottaker_id, rad.vurdering) == (eier_id, hjelper_id, 4)
+    finally:
+        with Session(motor) as db, db.begin():
+            db.execute(delete(Tilbakemelding).where(Tilbakemelding.oppdrag_id == oppdrag_id))
+
+
+@pytest.mark.parametrize("sletting_forst", [True, False])
+def test_tilbakemelding_og_sletting_av_mottaker(
+    motor: Engine, oppdrag_i_egen_tilkobling, to_hjelpere_med_interesse, sletting_forst: bool
+) -> None:
+    """T8, R3 (FR-4, FR-20): en slettet mottaker kan ikke beholde en tilbakemelding."""
+    oppdrag_id, eier_id = oppdrag_i_egen_tilkobling
+    hjelper_id, _ = to_hjelpere_med_interesse
+    with Session(motor) as db, db.begin():
+        velg_hjelper(db, oppdrag_id, eier_id=eier_id, hjelper_id=hjelper_id)
+        db.execute(
+            update(Oppdrag)
+            .where(Oppdrag.id == oppdrag_id)
+            .values(tidspunkt=datetime.now(timezone.utc) - timedelta(hours=1))
+        )
+        marker_utfort(db, oppdrag_id, bruker_id=eier_id)
+
+    def send(db: Session) -> None:
+        gi_tilbakemelding(db, oppdrag_id, giver_id=eier_id, vurdering=4, kommentar="God hjelp")
+
+    def slett(db: Session) -> None:
+        slett_konto(db, hjelper_id)
+
+    try:
+        handlinger = (slett, send) if sletting_forst else (send, slett)
+        utfall, ventetid = kjor_samtidig(motor, *handlinger)
+        assert ventetid >= HOLD * 0.8, ventetid
+        assert utfall[0] == "ok", utfall
+        if sletting_forst:
+            assert isinstance(utfall[1], Konflikt), utfall
+        else:
+            assert utfall[1] == "ok", utfall
+        with Session(motor) as db:
+            assert db.scalar(select(Bruker.slettet_tidspunkt).where(Bruker.id == hjelper_id)) is not None
+            assert not db.scalars(select(Tilbakemelding).where(Tilbakemelding.oppdrag_id == oppdrag_id)).all()
     finally:
         with Session(motor) as db, db.begin():
             db.execute(delete(Tilbakemelding).where(Tilbakemelding.oppdrag_id == oppdrag_id))

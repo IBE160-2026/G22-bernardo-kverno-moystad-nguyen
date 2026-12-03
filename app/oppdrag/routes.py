@@ -115,7 +115,7 @@ from starlette.responses import Response
 
 from app.core import domene, klokke
 from app.core.db import hent_db, laas_gir_konflikt
-from app.core.feil import FinnesIkke, RegelBrudd, feilside
+from app.core.feil import FinnesIkke, Konflikt, RegelBrudd, feilside
 from app.core.kvittering import sett_kvittering
 from app.core.postnummer import finnes as postnummer_finnes
 from app.core.postnummer import normaliser_postnummer, poststed
@@ -689,6 +689,7 @@ def _vis_detaljer(
     melding: str = "",
     vurdering: int | None = None,
     kommentar: str = "",
+    tilbakemeldingsfeil: bool = False,
     feil: list[tuple[str, str]] | None = None,
     status_code: int = 200,
 ) -> HTMLResponse:
@@ -772,6 +773,9 @@ def _vis_detaljer(
                 oppdrag.status, har_gitt=tilbakemelding is not None, motpart_slettet=mottaker.slettet
             ):
                 mottakernavn = mottaker.visningsnavn
+    if tilbakemeldingsfeil and not mottakernavn:
+        # En ny innsending eller sletting kan ha blitt synlig etter at POST rullet tilbake.
+        raise Konflikt(KONFLIKT, detaljer_url(id))
     return render(
         request,
         "oppdrag/detaljer.html",
@@ -1267,6 +1271,7 @@ def send_tilbakemelding(
                 innlogget,
                 vurdering=vurdering,
                 kommentar=kommentar,
+                tilbakemeldingsfeil=True,
                 feil=brudd.feil,
                 status_code=422,
             )

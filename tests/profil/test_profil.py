@@ -111,6 +111,7 @@ def test_profil_med_tilbakemeldinger(klient, kari, amir, db, lag_bruker, lag_opp
 
 @pytest.mark.parametrize(("firere", "femmere", "snitt", "fylte"), [
     (3, 2, "4,4", 4), (1, 9, "4,9", 5), (1, 1, "4,5", 5),
+    (11, 9, "4,5", 5),
 ])
 def test_snitt_og_fylte_stjerner(klient, kari, amir, lag_oppdrag, lag_tilbakemelding,
                                 logg_inn_som, firere, femmere, snitt, fylte) -> None:
