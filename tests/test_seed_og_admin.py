@@ -14,6 +14,7 @@ from app.core.db import Base, lag_motor, url_uten_passord
 from app.core.domene import KATEGORIKODER
 from app.core.postnummer import finnes
 from app.identity.models import Bruker, Innloggingsforsok, Sesjon
+from app.ki.models import KiBruk
 from app.identity.service import logg_inn, sjekk_passord
 from app.oppdrag.models import Interesse, Oppdrag, Oppdragsbilde, TidligereHjelper, Tilbakemelding
 from app.oppdrag.service import erfaring
@@ -388,7 +389,7 @@ def test_admin_ukjent_eller_slettet_bruker(db, sesjonsfabrikk, lag_bruker, capsy
 # må legges til her, med en fremmed rad i testen (T-3).
 TABELLER_MED_FREMMEDE_RADER = {
     "bruker", "sesjon", "innloggingsforsok", "oppdrag", "oppdragsbilde", "interesse", "tidligere_hjelper",
-    "tilbakemelding",
+    "tilbakemelding", "ki_bruk",
 }
 
 
@@ -407,6 +408,7 @@ def test_last_eksempeldata_gir_bare_testbrukerne_og_eksempeloppdragene(
     db.commit()
     logg_inn(db, "annen@eksempel.no", STANDARD_PASSORD)
     logg_inn(db, "annen@eksempel.no", "feil")
+    db.add(KiBruk(bruker_id=annen.id, tidspunkt=T0))
     db.commit()
     assert db.scalar(select(func.count()).select_from(Sesjon)) == 1
     assert db.scalar(select(func.count()).select_from(Innloggingsforsok)) == 1
@@ -418,6 +420,7 @@ def test_last_eksempeldata_gir_bare_testbrukerne_og_eksempeloppdragene(
     assert {t.name for t in Base.metadata.sorted_tables} - {"postnummer"} == TABELLER_MED_FREMMEDE_RADER
     assert db.scalar(select(func.count()).select_from(Sesjon)) == 0
     assert db.scalar(select(func.count()).select_from(Innloggingsforsok)) == 0
+    assert db.scalar(select(func.count()).select_from(KiBruk)) == 0
     eposter = set(db.scalars(select(Bruker.epost)).all())
     assert eposter == {t.epost for t in seed.TESTBRUKERE}
     skjema_ider = set(db.scalars(select(Oppdrag.skjema_id)).all())

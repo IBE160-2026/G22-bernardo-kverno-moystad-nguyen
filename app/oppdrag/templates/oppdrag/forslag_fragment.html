@@ -1,0 +1,18 @@
+{% macro boks(felt, navn, tekst, verdi=none, tips=none) %}
+<div class="ki-forslag" role="group" aria-labelledby="ki-overskrift-{{ felt }}" data-ki-felt="{{ felt }}">
+  <h3 id="ki-overskrift-{{ felt }}">Forslag til {{ navn }}</h3>
+  <p class="ki-forslag__verdi"{% if verdi %} data-kode="{{ verdi }}"{% endif %}>{{ tekst }}</p>
+  {% if tips %}<p><span aria-hidden="true">💡</span> Tips: {{ tips }}</p>{% endif %}
+  <div class="ki-forslag__valg">
+    <button class="knapp knapp--sekundar" type="button" data-ki-bruk>Bruk</button>
+    <button class="tekstknapp" type="button" data-ki-avvis>Ikke bruk</button>
+  </div>
+</div>
+{% endmacro %}
+{% if forslag is defined and forslag %}
+  {{ boks('tittel', 'tittel', forslag.tittel) }}
+  {{ boks('kategori', 'kategori', forslag.kategori | kategori_tekst, verdi=forslag.kategori) }}
+  {{ boks('beskrivelse', 'beskrivelse', forslag.beskrivelse, tips=forslag.tips) }}
+{% else %}
+  <p class="melding melding--feil" role="alert">{{ melding }}</p>
+{% endif %}

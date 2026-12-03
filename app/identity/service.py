@@ -488,6 +488,12 @@ def visningsnavn(bruker: Bruker) -> str:
     return bruker.navn or ""
 
 
+def las_aktiv_bruker(db: Session, bruker_id: int) -> bool:
+    """Lås brukeren under korte, brukeravgrensede skrivinger."""
+    bruker = select(Bruker.id).where(Bruker.id == bruker_id, Bruker.slettet_tidspunkt.is_(None))
+    return db.scalar(bruker.with_for_update()) is not None
+
+
 def hent_offentlig_bruker(db: Session, bruker_id: int) -> OffentligBruker | None:
     """`OffentligBruker` for id-en, eller `None` hvis brukeren ikke finnes (FR-21)."""
     bruker = db.get(Bruker, bruker_id)

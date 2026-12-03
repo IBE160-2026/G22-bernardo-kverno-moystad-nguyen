@@ -89,6 +89,7 @@ def lag_app(
     app.state.settings = settings
     app.state.autentisering = autentisering
     app.state.menykrok = menykrok
+    app.state.ki_utgave = "mock"
     app.state.motor = motor
     app.state.sesjonsfabrikk = lag_sesjonsfabrikk(motor)
 
@@ -110,6 +111,5 @@ def lag_app(
         from app.core.testtilstand import router as testtilstand_router
 
         app.state.last_eksempeldata = seed.last_eksempeldata
-        app.state.ki_utgave = "mock"
         app.include_router(testtilstand_router)
     return app

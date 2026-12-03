@@ -6,7 +6,7 @@ innlogging, men CSRF gjelder som for alle POST.
 
 Feltene (alle valgfrie):
 - `klokke`: ISO 8601 med tidssone, eller tom for vanlig klokke.
-- `ki`: `mock` eller `feil`. Lagres i `app.state.ki_utgave` til story 5.1.
+- `ki`: `mock` eller `feil`. Velger utgave gjennom `app.state.ki_utgave` (story 5.1).
 - `seed=1`: tømmer tabellene og legger inn testbrukerne på nytt, med
   `app.state.last_eksempeldata` som `lag_app()` kobler inn. `core` importerer
   aldri `app.seed` eller en slice (AD-1).
