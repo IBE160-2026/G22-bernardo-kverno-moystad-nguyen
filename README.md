@@ -10,18 +10,20 @@ Nabolagshelten er en webapp som kobler personer som trenger hjelp til små, prak
 
 Appen har én kjerneflyt: legge ut et oppdrag → melde interesse → velge hjelper → markere som utført → gi tilbakemelding. Fullførte oppdrag og tilbakemeldinger samles i hjelperens profil, slik at småjobber blir dokumentert erfaring. En avgrenset KI-funksjon foreslår kategori, tittel og beskrivelse når et oppdrag legges ut, men appen fungerer fullt ut uten KI.
 
+![Oppdragsdetaljer etter at hjelperen har meldt interesse](docs/tester/skjermbilder/t4-uj2-1280.png)
+
 ## Status
 
-Prosjektet er i implementasjonsfasen: Epic 1–4 er ferdige, og i Epic 5 er KI-forslag i mock-modus ferdig. I Epic 6 er de manuelle testene av universell utforming (T2–T5) og brukertesten (T6) gjennomført. Frist for innlevering er 15. desember 2026.
+Frist for innlevering er 15. desember 2026. Tabellen viser status ved oppstart av story 6.3.
 
-| Steg | Status |
+| Område | Status |
 |---|---|
-| Product brief | Ferdig (v2.2), revidert etter tilbakemelding fra faglærer |
-| PRD (kravdokument) | Ferdig (v1.2.1) |
-| UX-design | Ferdig: designsystem, atferd, mockups og tilgjengelighetsgjennomgang |
-| Arkitektur | Ferdig: FastAPI + Jinja, SQLite lokalt og Supabase Postgres på Vercel (AD-1–AD-17) |
-| Epics og stories | Ferdig: [epics.md](_bmad-output/planning-artifacts/epics.md) og [sprint-status.yaml](_bmad-output/implementation-artifacts/sprint-status.yaml) |
-| Implementasjon og testing | Pågår: Epic 1 ferdig (story 1.1–1.5: skjelett, innlogging, publisering i produksjon, registrering og automatisk test av universell utforming), med retrospektiv og herding. Epic 2 ferdig (story 2.1–2.7: legge ut, to steg på mobil, oversikt og detaljer, «Mine oppdrag», redigere og avbryte, utløpt innlogging og bilde). Epic 3 ferdig (story 3.1–3.5: melde og trekke interesse, se de interesserte, velge hjelper og dele telefonnummer, fjerne hjelper eller trekke seg, og «Trenger handling» med grupper og tall i menyen). Epic 4 ferdig (story 4.1–4.5: markere oppdraget som utført, gi tilbakemelding, vise profil med dokumentert erfaring, redigere egen profil og slette egen konto). Epic 5: story 5.1 (KI-forslag i mock-modus) ferdig, 5.2 (OpenRouter, Bør) ikke startet. Epic 6: story 6.1 (manuelle tester T2–T5) ferdig, 6.2 (brukertest T6) gjennomført, 6.3 (README og repo for sensor) gjenstår |
+| Kjerneflyt og profiler (Epic 1–4) | Ferdig, inkludert bilder, tilbakemeldinger og kontosletting |
+| KI-forslag (Epic 5) | Mock-modus er ferdig. OpenRouter (5.2) er ferdig på egen branch og avventer innfletting. |
+| Kvalitetssikring (Epic 6) | T2–T5 er ferdige. T6 er gjennomført med målebegrensningen i protokollen. Klargjøring for sensor (6.3) pågår. |
+| Meldinger (Epic 7) | Samtaler og fanen Meldinger (7.1) er under arbeid på egen branch. Uleste meldinger og menytall (7.2) står i backlog. |
+
+Se [sprintstatus](_bmad-output/implementation-artifacts/sprint-status.yaml) og [epics og stories](_bmad-output/planning-artifacts/epics.md).
 
 ## Kom i gang
 
@@ -33,9 +35,16 @@ Produksjonsversjonen ligger på <https://nabolagshelten.vercel.app/>. Der finnes
 
 - [uv](https://docs.astral.sh/uv/getting-started/installation/), testet med 0.12.13. Sjekk med `uv --version`, og oppdater med `uv self update` hvis den er eldre.
 - Python 3.12. Har du ikke Python 3.12, laster `uv sync` det ned automatisk (versjonen står i `.python-version`).
-- Git. Ingen database, Node eller Docker trengs.
+- Git. Lokal oppstart bruker SQLite og krever ingen separat databaseserver, Node eller Docker.
 
 ### Start appen
+
+Klon repoet og gå inn i rotmappa. Har du allerede en lokal kopi, starter du med `uv sync`.
+
+```bash
+git clone https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen.git
+cd G22-bernardo-kverno-moystad-nguyen
+```
 
 Kjør fra rotmappa i repoet:
 
@@ -244,14 +253,16 @@ Postnummerdata fra Posten Bring, lisensiert under NLOD 2.0.
 |---|---|
 | [Product brief](_bmad-output/planning-artifacts/product-brief-nabolagshelten.md) | Problem, målgruppe, regler (R1–R13) og suksesskriterier (SK1–SK10). Brukes som «proposal» i sensorveiledningen. |
 | [Tilbakemelding fra faglærer](docs/tilbakemelding-product-brief.md) | Faglærers vurdering av product brief |
-| [PRD](_bmad-output/planning-artifacts/prds/prd-G22-bernardo-kverno-moystad-nguyen-2026-11-05/prd.md) | Krav med faste ID-er (FR-1–FR-26, NFR-1–NFR-12), sporing fra briefen (§9.1) og avvik fra briefen (§9.2) |
+| [PRD](_bmad-output/planning-artifacts/prds/prd-G22-bernardo-kverno-moystad-nguyen-2026-11-05/prd.md) | Krav med faste ID-er (FR-1–FR-29, NFR-1–NFR-12), sporing fra briefen (§9.1) og avvik fra briefen (§9.2) |
 | [Reviewer av PRD-en](_bmad-output/planning-artifacts/prds/prd-G22-bernardo-kverno-moystad-nguyen-2026-11-05/) | Review-rapporter, hva som ble gjort med hvert funn, og beslutningsloggen (`.memlog.md`) |
 | [Skisser av skjermbilder](_bmad-output/planning-artifacts/skisser-skjermbilder.md) | Første utkast til de viktigste skjermbildene; videreført i UX-designet under |
 | [DESIGN.md](_bmad-output/planning-artifacts/ux-designs/ux-G22-bernardo-kverno-moystad-nguyen-2026-11-07/DESIGN.md) | Hvordan appen ser ut: farger med kontrastverdier, typografi, layout og komponenter |
 | [EXPERIENCE.md](_bmad-output/planning-artifacts/ux-designs/ux-G22-bernardo-kverno-moystad-nguyen-2026-11-07/EXPERIENCE.md) | Hvordan appen oppfører seg: navigasjon, tekster, feilmeldinger, tomtilstander, fokus og universell utforming (NFR-7) med testplan |
 | [Mockups](_bmad-output/planning-artifacts/ux-designs/ux-G22-bernardo-kverno-moystad-nguyen-2026-11-07/mockups/) | Klikkbare HTML-mockups av nøkkelskjermbildene og fargetemaer |
 | [Tilgjengelighetsgjennomgang](_bmad-output/planning-artifacts/ux-designs/ux-G22-bernardo-kverno-moystad-nguyen-2026-11-07/review-accessibility.md) | Gjennomgang av UX-designet mot WCAG 2.1 AA, med funn og testdekning |
-| [Arkitekturspine](_bmad-output/planning-artifacts/architecture/architecture-G22-bernardo-kverno-moystad-nguyen-2026-11-08/ARCHITECTURE-SPINE.md) | Arkitekturbeslutningene (AD-1–AD-17) som alle stories skal følge, med stack, miljøer, datamodell og kobling til FR/NFR. Beslutningsloggen (`.memlog.md`) og reviewene ligger i samme mappe. |
+| [Arkitekturspine](_bmad-output/planning-artifacts/architecture/architecture-G22-bernardo-kverno-moystad-nguyen-2026-11-08/ARCHITECTURE-SPINE.md) | Arkitekturbeslutningene (AD-1–AD-19) som alle stories skal følge, med stack, miljøer, datamodell og kobling til FR/NFR. Beslutningsloggen (`.memlog.md`) og reviewene ligger i samme mappe. |
+| [Leveransekontroll for story 6.3](docs/tester/leveransekontroll.md) | README-prøve, testsporbarhet, skjema, Git-historikk og produksjonskontroll |
+| [KI-sesjonslogger](.logs/) | Oppgaver, valg, resultater og åpne punkter per gruppemedlem |
 | [Sensorveiledning del 1](docs/sensorveiledning-del1.md) | Kriteriene prosjektet vurderes etter |
 
 ## Slik jobber vi med KI

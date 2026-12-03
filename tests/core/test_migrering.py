@@ -32,6 +32,22 @@ def test_ett_alembic_hode() -> None:
     assert len(ScriptDirectory.from_config(alembic_config()).get_heads()) == 1
 
 
+def test_hele_migreringskjeden_kan_rulles_tilbake_og_kjores_pa_nytt(
+    tilkobling: Connection,
+) -> None:
+    """Story 6.3, AD-13: alle migreringene kan reverseres og bygges opp igjen."""
+    config = alembic_config(tilkobling)
+    command.downgrade(config, "base")
+    assert set(inspect(tilkobling).get_table_names()) <= {"alembic_version"}
+    assert MigrationContext.configure(tilkobling).get_current_heads() == ()
+
+    command.upgrade(config, "head")
+    assert MigrationContext.configure(tilkobling).get_current_heads() == tuple(
+        ScriptDirectory.from_config(config).get_heads()
+    )
+    assert compare_metadata(MigrationContext.configure(tilkobling), Base.metadata) == []
+
+
 def test_om_meg_migreres_med_eksisterende_bruker(tilkobling: Connection) -> None:
     """FR-21: en eksisterende konto beholdes og får NULL i det nye feltet."""
     config = alembic_config(tilkobling)
