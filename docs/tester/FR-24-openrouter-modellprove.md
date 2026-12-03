@@ -1,7 +1,7 @@
 # Modellprøve for OpenRouter (story 5.2)
 
-Modellen er [Gemma 4 26B A4B IT](https://openrouter.ai/google/gemma-4-26b-a4b-it:free),
-med modell-ID `google/gemma-4-26b-a4b-it:free`. OpenRouters modellkatalog
+Modellen er [ERNIE 5.5 Flash Preview](https://openrouter.ai/baidu/ernie-5.5-flash-preview:free),
+med modell-ID `baidu/ernie-5.5-flash-preview:free`. OpenRouters modellkatalog
 oppga null pris for inn- og utdata samt støtte for JSON-format ved modellvalget.
 Prøven dekker FR-24 og FR-25.
 
@@ -31,12 +31,22 @@ gyldig respons føres de manuelle vurderingene som «Ikke vurdert».
 | Dyrepass | Kan nokon lufte hunden min på tysdag ettermiddag? | `dyrepass` |
 | Teknologi | eg får ikkje kopla mobilen til det trådlause nettet | `teknologihjelp` |
 
-Den ekte modellprøven avventer en testnøkkel.
+## Resultat 3. desember 2026
+
+Gemma 4 26B A4B IT svarte med HTTP 429. ERNIE 5.5 Flash Preview ga først et
+hundeluftingsforslag på nynorsk. Etter at prompten presiserte bokmål også ved
+nynorsk kildetekst, ble følgende gyldige svar vurdert gjennom appens
+leverandør og FR-25-validering:
 
 | Eksempel | Faktisk kategori | Bokmål | Nye opplysninger | Tapt eller endret | FR-25 |
 | --- | --- | --- | --- | --- | --- |
-| UJ-1 | Avventer | Avventer | Avventer | Avventer | Avventer |
-| Hage | Avventer | Avventer | Avventer | Avventer | Avventer |
-| Bærehjelp | Avventer | Avventer | Avventer | Avventer | Avventer |
-| Dyrepass | Avventer | Avventer | Avventer | Avventer | Avventer |
-| Teknologi | Avventer | Avventer | Avventer | Avventer | Avventer |
+| UJ-1 | snomaking | Ja | Nei | Nei | Bestått |
+| Hage | hage | Ja | Nei | Nei | Bestått |
+| Bærehjelp | baerehjelp-flytting | Ja | Nei | Nei | Bestått |
+| Dyrepass | dyrepass | Ja | Nei | Nei | Bestått |
+| Teknologi | teknologihjelp | Ja | Nei | Nei | Bestått |
+
+Bærehjelp fikk et gyldig svar ved nytt forsøk. En kontrollrunde ga også
+sporadisk manglende gyldig respons. Tabellen beskriver kvaliteten på de
+faktisk mottatte gyldige svarene. Ved leverandørfeil eller bruk av mer enn
+ti sekunder viser appen KI-feilmeldingen, og brukeren kan fylle ut selv.

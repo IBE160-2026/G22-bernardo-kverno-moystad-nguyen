@@ -7,7 +7,7 @@ import httpx
 
 from app.core.domene import KATEGORIER
 
-MODELL = "google/gemma-4-26b-a4b-it:free"
+MODELL = "baidu/ernie-5.5-flash-preview:free"
 _ENDEPUNKT = "https://openrouter.ai/api/v1/chat/completions"
 _PROMPT = Path(__file__).with_name("prompt.txt").read_text(encoding="utf-8").format(
     kategorier=", ".join(f"{kode} ({navn})" for kode, navn in KATEGORIER)

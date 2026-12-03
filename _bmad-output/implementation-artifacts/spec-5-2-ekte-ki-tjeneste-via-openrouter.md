@@ -2,7 +2,7 @@
 title: 'Story 5.2 – Ekte KI-tjeneste via OpenRouter'
 type: 'feature'
 created: '2026-12-03'
-status: 'in-review'
+status: 'done'
 baseline_commit: '90a389df67c6005939872e66273bafcb62130a40'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -39,13 +39,13 @@ Mock gir regelbaserte forslag. Legg til OpenRouter bak det eksisterende KI-grens
 - [x] `app/ki/openrouter.py` og `app/ki/prompt.txt` — bruk asynkron httpx. Prompten ber om JSON på bokmål, eksisterende kategorikoder og omformulering uten nye fakta. Manglende detaljer kan nevnes i tipset.
 - [x] `app/__init__.py` og `app/ki/service.py` — velg utgave ett sted, med mock som standard.
 - [x] `tests/` — verifiser valg av utgave, nyttelast, feilhåndtering og personverntekst uten ekte nettverkskall.
-- [ ] `docs/tester/`, `README.md` og `.env.example` — prøv fem faste eksempeltekster (inkludert Kari fra UJ-1) og dokumenter den valgte modellen uten nøkkel.
+- [x] `docs/tester/`, `README.md` og `.env.example` — prøv fem faste eksempeltekster (inkludert Kari fra UJ-1) og dokumenter den valgte modellen uten nøkkel.
 - Gitt de fem testtekstene, når den valgte modellen kjøres, så dokumenteres kategori, bokmål, eventuelle nye opplysninger og resultatet av FR-25-valideringen.
 
 ## Implementation Notes
 
-- Utgavevalget bruker den faste gratismodellen google/gemma-4-26b-a4b-it:free. Andre modeller velger mock. Automatisk modellvalg er testet uten nettverk.
-- Fem fiktive tekster og kommando for modellprøven står i docs/tester/FR-24-openrouter-modellprove.md. Faktiske svar avventer en testnøkkel.
+- Utgavevalget bruker den faste gratismodellen baidu/ernie-5.5-flash-preview:free. Førstevalget Gemma svarte med HTTP 429, og ERNIE passerte språkprøven etter at prompten presiserte bokmål ved nynorsk kilde. Andre modeller velger mock. Automatisk modellvalg er testet uten nettverk.
+- Fem fiktive tekster og kommando for modellprøven står i docs/tester/FR-24-openrouter-modellprove.md. Fem gyldige svar er vurdert og dokumentert. Ett eksempel trengte nytt forsøk.
 
 ## Spec Change Log
 
@@ -53,7 +53,7 @@ Mock gir regelbaserte forslag. Legg til OpenRouter bak det eksisterende KI-grens
 
 | Kilde | Funn | Vurdering og tiltak |
 |---|---|---|
-| Blind / kanttilfeller | Fem forsøk med den virkelige modellen mangler | Middels. Avventer testnøkkel. Modellvalget og den automatiske verifikasjonen kan brukes uavhengig av modellprøven. |
+| Blind / kanttilfeller | Fem forsøk med den virkelige modellen mangler | Middels. Løst ved modellprøve med testnøkkel. Resultater og leverandørfeil er dokumentert. |
 | Blind / kanttilfeller | Prøven fanget bare tillagte fakta | Middels. Vurder om teksten bevarer meningen og vesentlige opplysninger også. |
 | Blind / kanttilfeller / verifikasjon | Ruten testet ikke faktisk ekstern personverntekst | Middels. Dekk begge grenene i GET /oppdrag/ny. |
 | Blind | En avvist nøkkel med korrekt format aktiverer utgaven | Lav. Plassholdere faller tilbake til mock, og den faste gratismodellen sikrer kostnadsgrensen. En avvist nøkkel håndteres som leverandørfeil ved bruk, uten nettverksavhengig oppstart. |
@@ -67,4 +67,5 @@ Mock gir regelbaserte forslag. Legg til OpenRouter bak det eksisterende KI-grens
 - `uv run --locked pytest -q` — 1 964 bestått, én PostgreSQL-test hoppet over.
 - `uv run --locked pytest -m e2e tests/e2e/test_ki.py -q` — 5 bestått.
 - `uv lock --check` og import av OpenRouter med bare produksjonsavhengigheter bestod.
-- Kjør modellprøven med testtekster når en testnøkkel er tilgjengelig.
+- Live modellprøve med fem eksempeltekster fullført. Alle vurderte svar bestod FR-24 og FR-25.
+- Etter modell- og promptendring bestod 53 KI-tester. Én PostgreSQL-test ble hoppet over.

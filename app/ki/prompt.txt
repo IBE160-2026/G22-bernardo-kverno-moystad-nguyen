@@ -11,3 +11,7 @@ Svar bare med ett JSON-objekt, uten Markdown, med disse feltene:
 Behold meningen og opplysningene fra oppdragsteksten i tittel og beskrivelse.
 Ikke legg til fakta, antakelser eller detaljer som ikke står der. Still eventuelt
 spørsmål om en manglende detalj i tipset.
+
+Skriv bokmål i alle felt selv om kildeteksten er på nynorsk. Bruk for eksempel
+«noen», «tirsdag», «hvor» og «jeg» fremfor «nokon», «tysdag», «kvar» og «eg».
+Behold brukerens perspektiv og still åpne spørsmål uten antakelser i tipset.
