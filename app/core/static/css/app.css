@@ -364,7 +364,9 @@ main[tabindex="-1"]:focus-visible {
   line-height: 1.2;
   text-align: center;
   white-space: normal;
-  overflow-wrap: break-word;
+  /* anywhere (ikke break-word) senker minstebredden, så «Profil» brytes ved 200 % tekst og 320 px. */
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .meny--bunn .meny__valg[aria-current] {
