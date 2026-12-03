@@ -26,3 +26,5 @@ SM-4 måler tiden fra testpersonen trykker «Legg ut oppdrag» til oppdraget er 
 **Funn** Ingen av testpersonene stusset over ord eller steg. **Retting** Ikke nødvendig.
 
 Kravet om minst to testpersoner utenfor gruppen, der minst én er over 60 år eller lite vant med apper, er oppfylt. Alle brukte mobil. SM-4 er påvist for TP2 og TP3. For TP1, som er testpersonen som er lite vant med apper, er utleggingen ikke målt for seg. Målet på under to minutter er derfor sannsynlig, men ikke påvist. **Begrensning i metoden** Tiden ble ikke tatt per steg, og versjonene av telefon og nettleser ble ikke notert.
+
+**Vurdering** Gruppen godtok 4. desember 2026 resultatet med tiden for hele runden. Story 6.2 er satt til ferdig, og begrensningen over gjelder fortsatt.
