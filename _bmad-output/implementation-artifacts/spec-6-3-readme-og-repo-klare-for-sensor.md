@@ -2,7 +2,7 @@
 title: 'Story 6.3 – README og repo klare for sensor'
 type: 'chore'
 created: '2026-12-03'
-status: 'in-progress'
+status: 'in-review'
 baseline_commit: 'c639b82fd82955283ac6b529b98554c1b18c020e'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -72,6 +72,25 @@ context: ['docs/sensorveiledning-del1.md']
 ## Spec Change Log
 
 ## Review Triage Log
+
+Review 4.12.2026 med tre lag: Blind Hunter (BH), Edge Case Hunter (EC) og Verification Gap (VG). Alle fikk diffen mot `main` (224dcf3). Baseline (c639b82) ligger før to innflettinger av `main`, og den koden var allerede gjennomgått. VG fant ingen hull i verifikasjonen.
+
+| # | Funn (lag) | Verdikt | Begrunnelse | Rute |
+| --- | --- | --- | --- | --- |
+| 1 | Skjermbildet i README (`t4-uj2-1280.png`) mangler «Meldinger» i menyen og har et rødt og blått testbilde (BH) | medium | Bekreftet ved å åpne bildet. Det er det første sensor ser. | patch: nytt skjermbilde fra seed |
+| 2 | «nøkkelplassholderen fra .env.example» finnes ikke. Mock utenfor produksjon og ved feil nøkkelformat er ikke nevnt (EC) | low | `.env.example` har tom `OPENROUTER_API_KEY=`, og `konfigurer_utgave` krever produksjon, `MODELL` og gyldig nøkkelformat. | patch: README, PRD §9.2 og epics 5.2 |
+| 3 | «verken teksten eller svaret lagres» er for bastant (BH) | low | Leveransekontrollen avgrenser riktig til «i appen». README gjør det ikke. | patch |
+| 4 | «Kjente begrensninger» mangler punktet fra T-1 om `workflow_dispatch` og hemmelighetene i deploy-workflowen (BH) | medium | Det åpne punktet i `deferred-work.md` har severity medium og gjelder kriteriet om hemmeligheter. | patch: punktet legges til, og innledningen viser til alle punktene |
+| 5 | Statusen sier at NFR-1 er levert, mens README-testen gjenstår (BH) | low | De to utsagnene motsier hverandre. | patch |
+| 6 | Linjene i mappestrukturen er ute av kolonne (BH) | low | Det stemte. | patch |
+| 7 | «PRD v1.5» står i leveransekontrollen og i `epics.md`, og datoen på merknaden om leveransen er feil (BH, EC) | low | PRD-en er nå på 1.5.1. Raden «Avstemt mot (v1.2)» er historisk riktig og endres ikke. | patch |
+| 8 | Forhåndssjekken av oppstart ble gjort før Epic 7 («til 0009») (BH) | low | Det stemte. README-testen på `main` erstatter den. | patch: merknad |
+| 9 | Raden for R11 viser bare en HTTP-test som godtar (BH) | low | `test_feil_i_ett_felt` dekker avvisningen over HTTP, men står ikke i tabellen. | patch |
+| 10 | Testen av hele migreringskjeden sjekker ikke at postnumrene legges inn igjen (BH) | low | `compare_metadata` sjekker bare skjemaet. Det holder med én påstand. | patch |
+| 11 | R12-testen sjekker bare tabellen `oppdrag` (BH) | low | Én påstand per tabell dekker «lagrer aldri noe». | patch |
+| 12 | Nedrulling er bare testet på tomme tabeller (EC) | low | De eksisterende testene for 0007, 0008 og 0010 ruller ned med data. Å dekke hele kjeden med data krever mer oppsett. | avvist |
+| 13 | Typer og sekvenser som blir igjen i Postgres oppdages ikke (EC) | maybe-false | `upgrade head` i samme test kjører i CI mot Postgres og ville feilet hvis noe kolliderte. Hvis påstanden stemmer, er den low. | avvist |
+| 14 | Lokalt testresultat uten revisjon (BH) | low | Sluttkontrollen før innlevering registrerer hash og CI-kjøring. Å endre det nå krever en ny oppdatering ved hver commit. | avvist |
 
 ## Verification
 

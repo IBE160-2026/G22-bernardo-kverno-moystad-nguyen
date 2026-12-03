@@ -265,7 +265,7 @@ Fra DESIGN.md og EXPERIENCE.md. Tekstene markert [ASSUMPTION] i EXPERIENCE.md og
 | torsdag 10. des. | Epic 7 ferdig eller kuttet | Start 6.3 uansett |
 | lørdag 12. des. | Epic 4 og story 6.3 | Lever det som er ferdig, med kuttene dokumentert i PRD §9.2 |
 
-**Leveranse (2026-12-03):** Ingen kuttregel ble utløst. Epic 1–4 og story 5.1, 6.1 og 6.2 ble ferdige før sjekkpunktene. Epic 7 ble flettet 3. desember (PR #32 og #33), og story 5.2 samme dag (PR #34). Story 6.3 gjenstår, og PRD v1.5 §6.1 beskriver det leverte omfanget.
+**Leveranse (2026-12-04):** Ingen kuttregel ble utløst. Epic 1–4 og story 5.1, 6.1 og 6.2 ble ferdige før sjekkpunktene. Epic 7 ble flettet 3. desember (PR #32 og #33), og story 5.2 samme dag (PR #34). Story 6.3 gjenstår, og PRD v1.5.1 §6.1 beskriver det leverte omfanget.
 
 Testpersonene til story 6.2 (to personer utenfor gruppen, minst én over 60 år eller lite vant med apper) og 6.3 (én person som setter opp appen på en ren maskin) avtales tidlig, med tidspunkt rundt 8.–10. desember.
 
@@ -1327,7 +1327,7 @@ slik at forslagene blir bedre enn det faste reglene i mock-modus gir.
 **Gitt** `OPENROUTER_API_KEY` og `OPENROUTER_MODEL` satt i Vercel env (aldri i repoet), med den faste gratismodellen `baidu/ernie-5.5-flash-preview:free` som modell
 **Når** appen starter i produksjon
 **Så** velges OpenRouter-utgaven ett sted, og `sender_eksternt()` gjør at teksten ved knappen blir «Teksten i beskrivelsen sendes til en ekstern KI-tjeneste for å lage forslag.» (FR-23, AD-12)
-**Og** andre modell-ID-er, manglende nøkkel eller nøkkelplassholderen gir mock (PRD §9.2)
+**Og** appen bruker mock utenfor produksjon, med andre modell-ID-er, uten nøkkel eller med en nøkkel i feil format (PRD §9.2)
 **Og** nøkkelen har en kredittgrense satt i OpenRouter, eller modellen er gratis. Uten grense kjører produksjon i mock (AD-12).
 
 **Gitt** et kall til OpenRouter

@@ -10,11 +10,11 @@ Nabolagshelten er en webapp som kobler personer som trenger hjelp til små, prak
 
 Appen har én kjerneflyt: legge ut et oppdrag → melde interesse → velge hjelper → markere som utført → gi tilbakemelding. Fullførte oppdrag og tilbakemeldinger samles i hjelperens profil, slik at småjobber blir dokumentert erfaring. En avgrenset KI-funksjon foreslår kategori, tittel og beskrivelse når et oppdrag legges ut, men appen fungerer fullt ut uten KI.
 
-![Oppdragsdetaljer etter at hjelperen har meldt interesse](docs/tester/skjermbilder/t4-uj2-1280.png)
+![Oppdragsdetaljene for «Måke snø i innkjørselen» med bilde, sett av Kari, med menyen Oppdrag, Mine oppdrag, Meldinger og Profil](docs/tester/skjermbilder/readme-oppdrag-1280.png)
 
 ## Status
 
-Frist for innlevering er 15. desember 2026. Tabellen viser status 4. desember 2026. Ingen krav er kuttet: alle Må- og Bør-krav i PRD-en (FR-1–FR-29, NFR-1–NFR-12) er levert.
+Frist for innlevering er 15. desember 2026. Tabellen viser status 4. desember 2026. Ingen krav er kuttet: alle Må- og Bør-krav i PRD-en (FR-1–FR-29, NFR-1–NFR-12) er levert. NFR-1 og SM-3 bekreftes av README-testen med en person utenfor gruppen, som gjenstår.
 
 | Område | Status |
 |---|---|
@@ -69,9 +69,10 @@ Funksjonen krever JavaScript.
 **I produksjon er OpenRouter på** med den faste gratismodellen
 `baidu/ernie-5.5-flash-preview:free` (`OPENROUTER_API_KEY` og `OPENROUTER_MODEL` i
 Vercel). Ved knappen står det da at teksten i beskrivelsen sendes til en ekstern
-KI-tjeneste. Bare beskrivelsen sendes, og verken teksten eller svaret lagres. Appen
-bruker mock med andre modell-ID-er, uten nøkkel eller med nøkkelplassholderen fra
-`.env.example`. [Modellprøven for FR-24 og FR-25](docs/tester/FR-24-openrouter-modellprove.md)
+KI-tjeneste. Bare beskrivelsen sendes, og verken teksten eller svaret lagres i appen.
+OpenRouter og modelleverandøren behandler teksten etter egne vilkår, som appen ikke
+styrer. Appen bruker mock utenfor produksjon, med andre modell-ID-er, uten nøkkel
+eller med en nøkkel i feil format. [Modellprøven for FR-24 og FR-25](docs/tester/FR-24-openrouter-modellprove.md)
 viser hvordan du kan prøve gratismodellen lokalt med fem faste testtekster.
 
 ### Testbrukere (bare for lokal testing)
@@ -274,12 +275,13 @@ Verdiene legges inn i Vercels nettside og med `gh secret set <NAVN>` (verdien li
 
 ### Kjente begrensninger
 
-Disse punktene er kjent og ikke rettet før innlevering. Begrunnelse og mulig retting står i [utsatt arbeid](_bmad-output/implementation-artifacts/deferred-work.md).
+Dette er de viktigste kjente punktene som ikke er rettet før innlevering. Alle åpne punkter, med begrunnelse og mulig retting, står i [utsatt arbeid](_bmad-output/implementation-artifacts/deferred-work.md).
 
 - **Store bilder uten JavaScript:** `bilde.js` skalerer bildet ned i nettleseren. Uten JavaScript sendes fila som den er. I produksjon stopper Vercel forespørsler over cirka 4,5 MB før appen ser dem, og da vises Vercels feilside i stedet for appens feilmelding (FR-27).
 - **CSRF-cookie uten `Max-Age`:** cookien forsvinner når nettleseren lukkes, mens innloggingen varer i 7 dager (FR-2). Sendes et skjema fra en side som ble gjenopprettet etter at nettleseren var lukket, gir det 403, og det som var fylt inn, går tapt.
 - **Seed etter sletting av en testkonto:** slettes en testkonto som eier utførte oppdrag (Kari eller Sofie), og seed kjøres på nytt, blir de gamle utførte oppdragene stående ved siden av de nye. Hjelperen får da dobbelt opp i profilen og under «Mine oppdrag». Slett `nabolagshelten.db` og kjør seed for å starte helt på nytt.
 - **Tekststørrelse i operativsystemet:** forstørring av bare tekst (største skriftstørrelse på Android eller «Tekststørrelse» i Windows) er ikke prøvd manuelt. T4 brukte nettleserzoom, skjermskalering og 200 % tekststørrelse i nettleseren.
+- **Publisering fra en annen branch:** den som kan pushe til repoet, kan endre `deploy.yml` på sin egen branch og starte den med `workflow_dispatch`. Jobben får da `MIGRATION_DATABASE_URL` og `VERCEL_TOKEN`. Ekte vern er et GitHub Environment som bare tillater `main`, men det krever admin-rettighet på repoet, som ingen i gruppen har (AR-7). Bare gruppemedlemmene kan pushe.
 
 ### Data og lisens
 
@@ -324,8 +326,7 @@ Postnummerdata fra Posten Bring, lisensiert under NLOD 2.0.
 
 ```text
 main.py             Inngangspunkt for uvicorn og Vercel: app = lag_app()
-app/                Appen: core/ (felles kjerne) og slicene identity/, oppdrag/, profil/, ki/
-app/oppdrag/meldinger.py  Samtaler og «Meldinger» (FR-28, FR-29) ligger i oppdrag-slicen
+app/                Appen: core/ (felles kjerne) og slicene identity/, oppdrag/ (med meldinger.py), profil/, ki/
 app/seed.py         Gjør databasen klar lokalt (uv run python -m app.seed)
 app/admin.py        Manuell hjelp: nytt-passord og slett-konto (uv run python -m app.admin <kommando> <e-post>)
 data/postnumre.tsv  Brings postnummerregister i UTF-8
@@ -338,8 +339,8 @@ vercel.json         Vercel-oppsett: region, maks kjøretid, Git-publisering av; 
 pyproject.toml      Avhengigheter; uv.lock låser versjonene
 .claude/skills/     BMAD-skills og sesjonslogg-skillen for Claude Code
 _bmad/              BMAD-rammeverket: konfigurasjon og skript
-_bmad-output/       Dokumenter laget med BMAD: planning-artifacts/ (brief, PRD, UX, arkitektur, epics)
-_bmad-output/implementation-artifacts/  Specer per story, retroer, utsatt arbeid og sprint-status.yaml
+_bmad-output/       BMAD-dokumenter: planning-artifacts/ (brief, PRD, UX, arkitektur, epics) og
+                    implementation-artifacts/ (specer, retroer, utsatt arbeid, sprint-status.yaml)
 docs/               Sensorveiledning og faglærers tilbakemelding på product brief
 docs/tester/        Manuelle testprotokoller (T2–T6), modellprøve og leveransekontroll
 .logs/              KI-sesjonslogger per gruppemedlem
