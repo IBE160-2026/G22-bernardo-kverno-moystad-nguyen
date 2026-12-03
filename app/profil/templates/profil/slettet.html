@@ -1,0 +1,10 @@
+{% extends "core/base.html" %}
+{# Profilen til en slettet bruker, 410 (FR-4, EXPERIENCE.md § Information Architecture «Slettet bruker»).
+   Ingen opplysninger om brukeren, bare den faste teksten og lenken til oversikten. #}
+{% block innhold %}
+<div class="lesebredde">
+  <h1>Slettet bruker</h1>
+  <p>Denne brukeren har slettet kontoen sin.</p>
+  <p><a class="tekstknapp" href="{{ url_for('oppdrag.oversikt') }}">Til oversikten</a></p>
+</div>
+{% endblock %}

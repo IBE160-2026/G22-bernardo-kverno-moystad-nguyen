@@ -47,6 +47,9 @@ TEKSTER: dict[str, str] = {
     "tilbakemelding_gitt": "Takk! Tilbakemeldingen er lagt til i {navn} profil.",
     # EXPERIENCE.md § Kvitteringer, «Profil lagret» (FR-22, story 4.4).
     "profil_oppdatert": "Profilen er oppdatert.",
+    # EXPERIENCE.md § Tekster som mangler i kildene – forslag, «Konto slettet (på innloggingssiden)»
+    # (FR-4, story 4.5).
+    "konto_slettet": "Kontoen din er slettet.",
 }
 
 # Ordrett fra EXPERIENCE.md § Ordrette tekster fra PRD (Samtidighet, §4.0).
@@ -54,6 +57,10 @@ FEILMELDINGER: dict[str, str] = {
     "konflikt": "Oppdraget er endret. Last siden på nytt.",
     # En handling som krever at tidspunktet ikke er passert (FR-8, FR-13, FR-15, story 3.1).
     "passert": "Tidspunktet er passert.",
+    # EXPERIENCE.md § Tekster som mangler i kildene – forslag, «Konflikt ved sletting av konto»: en
+    # `Konflikt` midt i slettingen ruller alt tilbake (FR-4, story 4.5). Uten «Last siden på nytt»:
+    # brukeren prøver igjen med passordet.
+    "konto_ikke_slettet": "Noe ble endret mens kontoen ble slettet. Kontoen er ikke slettet. Prøv igjen.",
 }
 
 # Feilmeldingene som får knappen «Last siden på nytt» (EXPERIENCE.md § Meldinger).

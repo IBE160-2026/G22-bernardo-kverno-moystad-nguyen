@@ -21,13 +21,13 @@ Prosjektet er i implementasjonsfasen: Epic 1 (konto og innlogging), Epic 2 (legg
 | UX-design | Ferdig: designsystem, atferd, mockups og tilgjengelighetsgjennomgang |
 | Arkitektur | Ferdig: FastAPI + Jinja, SQLite lokalt og Supabase Postgres på Vercel (AD-1–AD-17) |
 | Epics og stories | Ferdig: [epics.md](_bmad-output/planning-artifacts/epics.md) og [sprint-status.yaml](_bmad-output/implementation-artifacts/sprint-status.yaml) |
-| Implementasjon og testing | Pågår: Epic 1 ferdig (story 1.1–1.5: skjelett, innlogging, publisering i produksjon, registrering og automatisk test av universell utforming), med retrospektiv og herding. Epic 2 ferdig (story 2.1–2.7: legge ut, to steg på mobil, oversikt og detaljer, «Mine oppdrag», redigere og avbryte, utløpt innlogging og bilde). Epic 3 ferdig (story 3.1–3.5: melde og trekke interesse, se de interesserte, velge hjelper og dele telefonnummer, fjerne hjelper eller trekke seg, og «Trenger handling» med grupper og tall i menyen). Epic 4 pågår: story 4.1 (markere oppdraget som utført) |
+| Implementasjon og testing | Pågår: Epic 1 ferdig (story 1.1–1.5: skjelett, innlogging, publisering i produksjon, registrering og automatisk test av universell utforming), med retrospektiv og herding. Epic 2 ferdig (story 2.1–2.7: legge ut, to steg på mobil, oversikt og detaljer, «Mine oppdrag», redigere og avbryte, utløpt innlogging og bilde). Epic 3 ferdig (story 3.1–3.5: melde og trekke interesse, se de interesserte, velge hjelper og dele telefonnummer, fjerne hjelper eller trekke seg, og «Trenger handling» med grupper og tall i menyen). Epic 4 pågår: story 4.1–4.5 (markere oppdraget som utført, gi tilbakemelding, vise profil med dokumentert erfaring, redigere egen profil og slette egen konto) |
 
 ## Kom i gang
 
 Appen kjører lokalt mot en SQLite-fil, uten `.env`, kontoer eller nøkler (NFR-1).
 
-Produksjonsversjonen ligger på <https://nabolagshelten.vercel.app/>. Der finnes ingen testbrukere fra seed. Lag en egen konto på <https://nabolagshelten.vercel.app/registrer> (FR-1). Bruk bare oppdiktede opplysninger, fordi kontoer ikke kan slettes før story 4.5 er ferdig. Se [Publisering i produksjon](#publisering-i-produksjon).
+Produksjonsversjonen ligger på <https://nabolagshelten.vercel.app/>. Der finnes ingen testbrukere fra seed. Lag en egen konto på <https://nabolagshelten.vercel.app/registrer> (FR-1). Bruk bare oppdiktede opplysninger. Kontoen kan slettes under «Profil» → «Slett konto» (FR-4). Se [Publisering i produksjon](#publisering-i-produksjon).
 
 ### Forutsetninger
 
@@ -135,9 +135,11 @@ Et oppdrag med «Hjelper valgt» avsluttes med «Marker som utført» (FR-19). O
 
 **Redigere egen profil (FR-22).** Logg inn som Jonas, åpne «Profil» og trykk «Rediger profil». Navn, e-post og fødselsdato står som tekst og kan ikke endres. Skriv litt under «Om meg», bytt postnummer fra 5006 til 0571 og trykk «Lagre endringer». Profilen viser «Profilen er oppdatert.», teksten og «0571 Oslo», og oversikten og «Nytt oppdrag» bruker det nye postnummeret med en gang, så oversikten viser oppdragene i Oslo. Bytt også telefonnummeret, logg inn som Sofie og åpne «Bære ut gammelt kjøleskap»: telefonboksen viser Jonas sitt nye nummer straks. «Rediger profil» er den eneste siden som viser egen e-post, telefon og fødselsdato. Seed endrer ikke brukere som finnes fra før, så profilendringene blir stående. Sett Jonas tilbake for hånd til postnummer 5006 og telefon 41000006 (og tøm «Om meg») før du går gjennom de andre flytene.
 
+**Slette egen konto (FR-4).** Gjør først Amir til valgt hjelper: logg inn som Amir, velg postnummer 0571 i oversikten, åpne «Hjelp med nytt nettbrett» og meld interesse. Logg inn som Kari, åpne oppdraget og velg Amir. Logg så inn som Amir igjen, åpne «Profil» og trykk lenken «Slett konto» nederst. Siden forklarer hva som slettes og hva som blir stående. Et feil passord gir «Passordet er feil. Kontoen er ikke slettet.» og telles som et mislykket innloggingsforsøk (fem på 15 minutter sperrer, som ved innlogging). Med riktig passord (`amir-lokal-1`) og «Slett kontoen min» kommer du til innloggingssiden med «Kontoen din er slettet.», og Amir kan ikke logge inn igjen. Logg inn som Kari: «Hjelp med nytt nettbrett» er Åpen igjen og har merket «Hjelperen trakk seg» i «Mine oppdrag», og Amirs interesse er borte. En direkte lenke til profilen til Amir (`/profil/<id>`, id-en finner du før slettingen i adressen til profilen hans) gir «Denne brukeren har slettet kontoen sin.». Resten av tabellen i FR-4 (egne oppdrag som slettes eller avbrytes, utførte oppdrag og tilbakemeldinger med «Slettet bruker») vises bare hvis Amir har slike data, og den er testet i `tests/profil/test_slette_konto.py`. E-posten kan registreres på nytt som en ny konto. Kjør seed på nytt for å få Amir tilbake: seed lager en ny Amir med ny id, og gravsteinen blir stående.
+
 Kjør seed på nytt for å få «Bære ut gammelt kjøleskap» tilbake med «Hjelper valgt».
 
-### Nytt passord for en bruker
+### Nytt passord eller sletting av konto for en bruker
 
 Appen har ikke «glemt passord» i v1 (PRD §6.2). Gruppen setter et nytt passord for hånd:
 
@@ -146,6 +148,14 @@ uv run python -m app.admin nytt-passord kari@eksempel.no
 ```
 
 Kommandoen viser hvilken database den er koblet til (uten passord), spør etter det nye passordet to ganger (8–64 tegn, vises ikke på skjermen) og krever at du skriver `ja`. Brukerens gamle innlogginger og mislykkede forsøk slettes. Den virker mot den `DATABASE_URL` som er satt, også produksjon, så sjekk databasenavnet før du skriver `ja`.
+
+En bruker som har glemt passordet, kan ikke slette kontoen selv. Da sletter gruppen den for hånd (FR-4, AR-9):
+
+```bash
+uv run python -m app.admin slett-konto kari@eksempel.no
+```
+
+Kommandoen gjør det samme som «Slett konto» i appen, uten passord: personopplysningene, innloggingene og de mislykkede forsøkene slettes, og oppdragene og tilbakemeldingene behandles etter tabellen i FR-4. Den viser databasen (uten passord) og krever `ja`, og den skriver aldri ut e-post eller navn. Ukjent eller allerede slettet bruker gir «Fant ingen aktiv bruker …», og ingenting endres. Slett bare når forespørselen kommer fra e-postadressen som er registrert på kontoen.
 
 Vil du overstyre en innstilling, kopier `.env.example` til `.env` og fyll inn verdien. Tomme verdier gir standardverdien.
 
@@ -192,7 +202,7 @@ Appen kjører på Vercel (region `dub1`, Irland) med database hos Supabase (`eu-
 - **Feiler røyktesten etter publisering:** eieren ruller tilbake i Vercel (Deployments → forrige versjon → Instant Rollback) og retter feilen i en ny PR.
 - **Keepalive:** [`.github/workflows/keepalive.yml`](.github/workflows/keepalive.yml) besøker forsiden hver tredje dag med en falsk sesjonscookie. Appen slår opp sesjonen i databasen og svarer 303, så Supabase-prosjektet ikke settes på pause. Feiler jobben, sender GitHub e-post.
 - **Ingen seed i produksjon:** seed nekter å kjøre der, og migreringer legger bare til etter første publisering.
-- **Testkonto i produksjon:** gruppen registrerer én testkonto for hånd på `/registrer` for å sjekke registrering, innlogging og utlogging etter publisering. Den har bare oppdiktede opplysninger, verdiene står aldri i repoet, i logger eller i chat, og kontoen slettes med `app.admin slett-konto` når story 4.5 er ferdig (AR-10).
+- **Testkonto i produksjon:** gruppen registrerer én testkonto for hånd på `/registrer` for å sjekke registrering, innlogging og utlogging etter publisering. Den har bare oppdiktede opplysninger, verdiene står aldri i repoet, i logger eller i chat, og kontoen slettes med `uv run python -m app.admin slett-konto <e-post>` (mot produksjonsdatabasen) eller med «Slett konto» i appen når den ikke trengs lenger (AR-10).
 
 Hemmelighetene ligger bare hos Vercel og GitHub, aldri i repoet, i logger eller i chat (NFR-3). Her står bare navnene:
 

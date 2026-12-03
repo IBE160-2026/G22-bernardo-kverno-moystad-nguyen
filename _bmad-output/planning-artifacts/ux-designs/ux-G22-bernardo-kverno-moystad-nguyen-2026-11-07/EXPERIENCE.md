@@ -167,6 +167,7 @@ Alle er [ASSUMPTION] og må godkjennes av gruppen før de låses i stories.
 | Profil lagret | «Profilen er oppdatert.» | FR-22 |
 | Konto slettet (på innloggingssiden) | «Kontoen din er slettet.» | FR-4 |
 | Feil passord ved sletting | «Passordet er feil. Kontoen er ikke slettet.» | FR-4 |
+| Konflikt ved sletting av konto (feilmelding på Slett konto, uten «Last siden på nytt»; lagt til i story 4.5) | «Noe ble endret mens kontoen ble slettet. Kontoen er ikke slettet. Prøv igjen.» | FR-4 |
 | Slettet brukers profil | «Denne brukeren har slettet kontoen sin.» | FR-4 |
 | Antall treff i oversikten (synlig, under overskriften) | «4 ledige oppdrag i 0571 Oslo» / med kategori: «2 ledige oppdrag i Hage i 0571 Oslo» / «1 ledig oppdrag …». | FR-10, FR-11 |
 | Forklaring øverst i Mine oppdrag | «2 oppdrag trenger at du gjør noe.» / «1 oppdrag trenger at du gjør noe.» | FR-18 |

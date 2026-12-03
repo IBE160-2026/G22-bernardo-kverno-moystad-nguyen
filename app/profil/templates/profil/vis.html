@@ -1,7 +1,8 @@
 {% extends "core/base.html" %}
 {% import "core/makroer.html" as m with context %}
 {# Egen profil og andres profil (FR-21, AD-16). På egen profil er «Rediger profil» en
-   sekundær knapp-lenke til `/profil/rediger` (FR-22, story 4.4). #}
+   sekundær knapp-lenke til `/profil/rediger` (FR-22, story 4.4), og lenken «Slett konto» står
+   nederst (FR-4, story 4.5). #}
 {% block innhold %}
 {% set bruker = profil.opplysninger.bruker %}
 <div class="lesebredde">
@@ -55,5 +56,8 @@
   </ul>
   {% endif %}
   <p class="tilbakemelding__meta">Fullførte oppdrag og tilbakemeldinger er registrert av brukere i Nabolagshelten og er ikke verifisert.</p>
+  {% if profil.egen %}
+  <p class="slett-konto"><a class="tekstknapp" href="{{ url_for('profil.slett') }}">Slett konto</a></p>
+  {% endif %}
 </div>
 {% endblock %}

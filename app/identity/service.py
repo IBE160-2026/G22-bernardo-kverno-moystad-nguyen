@@ -16,6 +16,11 @@
   `oppdater_profil` endrer «om meg», postnummer og telefon med samme regler som
   registreringen (`_sjekk_telefon`, `_sjekk_postnummer`), og samler alle feltfeil i én
   `RegelBrudd` (FR-22, NFR-10).
+- Sletting av konto (FR-4, AD-8, story 4.5): `bekreft_passord` sjekker passordet med samme
+  sperre som innloggingen, og et feil passord telles som mislykket forsøk.
+  `slett_personopplysninger` lager gravsteinen og sletter sesjonene og forsøkene.
+  `profil/service.slett_konto` kaller den, og `finn_aktiv_bruker_id` gir id-en til
+  `app.admin slett-konto`.
 
 Funksjonene her committer aldri. Ruta eier transaksjonen (AD-17).
 Navn, passord, e-post, telefon, fødselsdato og sesjonsnøkler logges aldri.
@@ -417,6 +422,81 @@ def sett_nytt_passord(db: Session, epost: str, passord: str) -> bool:
     db.execute(delete(Innloggingsforsok).where(Innloggingsforsok.epost == normalisert))
     db.flush()
     return True
+
+
+# ---------- slette konto (FR-4, AD-8) ----------
+
+# EXPERIENCE.md § Tekster som mangler i kildene (FR-4).
+PASSORD_FEIL_SLETTING = "Passordet er feil. Kontoen er ikke slettet."
+
+
+def bekreft_passord(db: Session, bruker_id: int, passord: str | None) -> str | None:
+    """Sjekker passordet før sletting av konto. Gir feilteksten, eller `None` når det stemmer (FR-4).
+
+    - Tomt felt (også bare mellomrom) gir «Skriv passordet ditt.», uten databasekall, og telles ikke.
+    - Ellers ryddes forsøk eldre enn 15 minutter, og har brukerens e-post 5 eller flere
+      mislykkede forsøk, gir det «For mange mislykkede forsøk. …» uten passordsjekk, som FR-2.
+    - Feil passord lagres som mislykket innloggingsforsøk for e-posten og gir
+      «Passordet er feil. Kontoen er ikke slettet.».
+    - En bruker som ikke finnes eller alt er slettet, gir `FinnesIkke`.
+
+    Bruker-id-en kommer alltid fra sesjonen (NFR-5). Committer aldri.
+    """
+    if not passord or not passord.strip():
+        return SKRIV_PASSORD
+    rad = db.execute(
+        select(Bruker.epost, Bruker.passord_hash).where(
+            Bruker.id == bruker_id, Bruker.slettet_tidspunkt.is_(None)
+        )
+    ).first()
+    if rad is None or not rad.epost:
+        raise FinnesIkke
+    _rydd_gamle_forsok(db)
+    if antall_mislykkede(db, rad.epost) >= MAKS_MISLYKKEDE:
+        return FOR_MANGE_FORSOK
+    if not sjekk_passord(passord, rad.passord_hash):
+        db.add(Innloggingsforsok(epost=rad.epost, tidspunkt=klokke.na()))
+        db.flush()
+        return PASSORD_FEIL_SLETTING
+    return None
+
+
+def finn_aktiv_bruker_id(db: Session, epost: str | None) -> int | None:
+    """Id-en til den aktive brukeren med e-posten, eller `None` (`app.admin slett-konto`, AR-9)."""
+    normalisert = normaliser_epost(epost)
+    if not normalisert or len(normalisert) > MAKS_EPOST:
+        return None
+    bruker = _finn_aktiv_bruker(db, normalisert)
+    return bruker.id if bruker is not None else None
+
+
+def slett_personopplysninger(db: Session, bruker_id: int) -> None:
+    """Gjør brukeren til en gravstein og sletter innloggingene (FR-4, AD-8).
+
+    Én betinget `UPDATE` med `slettet_tidspunkt IS NULL` i `WHERE` beholder id-en, setter navn,
+    e-post, passord-hash, telefon, postnummer, fødselsdato og «om meg» til NULL og setter
+    `slettet_tidspunkt`. Endres 0 rader (finnes ikke, eller alt slettet av en samtidig
+    forespørsel), gir det `FinnesIkke`. Så slettes alle sesjoner for brukeren, også på andre
+    enheter, og alle rader i `innloggingsforsok` for e-posten. E-posten kan da brukes til en
+    ny registrering, som får ny id. Committer aldri: ruta eier transaksjonen (AD-17).
+    """
+    epost = db.scalar(
+        select(Bruker.epost).where(Bruker.id == bruker_id, Bruker.slettet_tidspunkt.is_(None))
+    )
+    resultat = db.execute(
+        update(Bruker)
+        .where(Bruker.id == bruker_id, Bruker.slettet_tidspunkt.is_(None))
+        .values(
+            navn=None, epost=None, passord_hash=None, telefon=None, postnummer=None,
+            fodselsdato=None, om_meg=None, slettet_tidspunkt=klokke.na(),
+        )
+        .execution_options(synchronize_session="fetch")
+    )
+    if resultat.rowcount != 1:
+        raise FinnesIkke
+    db.execute(delete(Sesjon).where(Sesjon.bruker_id == bruker_id))
+    if epost:
+        db.execute(delete(Innloggingsforsok).where(Innloggingsforsok.epost == epost))
 
 
 class IdentityAutentisering:

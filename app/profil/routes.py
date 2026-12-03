@@ -8,6 +8,20 @@
   kommer alltid fra sesjonen (NFR-5). Lagring gir 303 til `/profil` med «Profilen er
   oppdatert.». Ved `RegelBrudd` vises skjemaet igjen med 422, alle feilene og verdiene,
   og ingenting lagres (NFR-10). Ruta eier transaksjonen (AD-17).
+- GET `/profil/slett` viser hva som slettes og hva som blir stående, og passordfeltet (FR-4,
+  `key-slett-konto.html`). Siden er bekreftelsen. Aktivt menyvalg er «Profil».
+- POST `/profil/slett` sletter kontoen til innlogget bruker med `profil.service.slett_konto`
+  etter `identity.service.bekreft_passord`, i én transaksjon. Bruker-id-en kommer alltid fra
+  sesjonen (NFR-5). Tomt felt, feil passord og for mange forsøk gir 422 med feilen i
+  feiloppsummeringen og ved feltet, og feltet tømmes. Et feil passord lagres som mislykket
+  innloggingsforsøk, men ingenting annet endres. Riktig passord gir 303 til `/logg-inn` med
+  «Kontoen din er slettet.», og sesjonscookien slettes. En vanlig innsending nummer to møter
+  401-mønsteret (AD-7), fordi sesjonen er slettet. To samtidige forespørsler der kontoen alt er
+  slettet når den andre kommer fram, får samme svar som en vellykket sletting. En `Konflikt`
+  ruller alt tilbake og gir 303 til
+  `/profil/slett` med feilmeldingen `konto_ikke_slettet`.
+- GET `/profil/{id}` for en slettet bruker gir 410 med «Slettet bruker» og lenke til
+  oversikten (FR-4). Ukjent id gir 404.
 """
 
 from __future__ import annotations
@@ -19,14 +33,20 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 from app.core import domene
-from app.core.db import hent_db
-from app.core.feil import FinnesIkke, RegelBrudd
-from app.core.kvittering import sett_kvittering
+from app.core.db import hent_db, laas_gir_konflikt
+from app.core.feil import FinnesIkke, Konflikt, RegelBrudd
+from app.core.kvittering import FEILMELDINGER, sett_kvittering
 from app.core.postnummer import poststed
 from app.core.render import render
-from app.core.sesjon import Innlogget, innlogget_bruker
-from app.identity.service import EgneOpplysninger, hent_egne_opplysninger, oppdater_profil
-from app.profil.service import hent_profil
+from app.core.sesjon import Innlogget, innlogget_bruker, slett_sesjonscookie
+from app.identity.service import (
+    EgneOpplysninger,
+    bekreft_passord,
+    hent_egne_opplysninger,
+    hent_offentlig_bruker,
+    oppdater_profil,
+)
+from app.profil.service import hent_profil, slett_konto
 
 router = APIRouter()
 
@@ -115,6 +135,64 @@ def send_rediger(
     return svar
 
 
+# ---------- slette konto (FR-4) ----------
+
+KONTO_IKKE_SLETTET = FEILMELDINGER["konto_ikke_slettet"]
+
+
+def _vis_sletting(
+    request: Request, *, feil: list[tuple[str, str]] | None = None, status_code: int = 200
+) -> HTMLResponse:
+    return render(
+        request,
+        "profil/slett.html",
+        tittel="Slett konto",
+        aktiv_meny="profil",
+        underside=True,
+        status_code=status_code,
+        feil=feil or [],
+        feltfeil=dict(feil or []),
+    )
+
+
+def _konto_slettet(request: Request) -> Response:
+    """303 til innloggingssiden med «Kontoen din er slettet.», og sesjonscookien slettes."""
+    svar = RedirectResponse(request.app.url_path_for("identity.logg_inn"), status_code=303)
+    slett_sesjonscookie(svar, secure=request.app.state.settings.produksjon)
+    sett_kvittering(request, svar, "konto_slettet")
+    return svar
+
+
+@router.get("/profil/slett", name="profil.slett", response_class=HTMLResponse)
+def slett(request: Request, innlogget: Innlogget = Depends(innlogget_bruker)) -> HTMLResponse:
+    """FR-4: forklaringen, passordfeltet og «Slett kontoen min»."""
+    return _vis_sletting(request)
+
+
+@router.post("/profil/slett", name="profil.send_slett", response_class=HTMLResponse)
+def send_slett(
+    request: Request,
+    innlogget: Innlogget = Depends(innlogget_bruker),
+    db: Session = Depends(hent_db),
+) -> Response:
+    """FR-4: sletter kontoen når passordet stemmer, ellers 422 og ingenting slettet."""
+    passord = request.state.skjema.get("passord", "")
+    url = str(request.app.url_path_for("profil.slett"))
+    try:
+        with laas_gir_konflikt(KONTO_IKKE_SLETTET, url), db.begin():
+            feil = bekreft_passord(db, innlogget.bruker_id, passord)
+            if feil is None:
+                slett_konto(db, innlogget.bruker_id)
+    except FinnesIkke:
+        # Kontoen er alt slettet, for eksempel ved dobbeltklikk: samme svar som ved sletting.
+        return _konto_slettet(request)
+    except Konflikt:
+        raise Konflikt(KONTO_IKKE_SLETTET, url) from None
+    if feil is not None:
+        return _vis_sletting(request, feil=[("passord", feil)], status_code=422)
+    return _konto_slettet(request)
+
+
 @router.get("/profil/{bruker_id:int}", name="profil.vis", response_class=HTMLResponse)
 def vis_profil(
     request: Request,
@@ -122,14 +200,19 @@ def vis_profil(
     innlogget: Innlogget = Depends(innlogget_bruker),
     db: Session = Depends(hent_db),
 ) -> Response:
-    """Ukjent eller slettet id gir 404."""
+    """Ukjent id gir 404, og en slettet bruker gir 410 med «Slettet bruker» (FR-4)."""
     if not 1 <= bruker_id <= MAKS_ID:
         raise FinnesIkke  # før databasekallet, så store tall ikke gir OverflowError
     if bruker_id == innlogget.bruker_id:
         return RedirectResponse(request.app.url_path_for("profil.min"), status_code=303)
     profil = hent_profil(db, bruker_id)
     if profil is None:
-        raise FinnesIkke
+        bruker = hent_offentlig_bruker(db, bruker_id)
+        if bruker is None or not bruker.slettet:
+            raise FinnesIkke
+        return render(
+            request, "profil/slettet.html", tittel="Slettet bruker", aktiv_meny=None, status_code=410
+        )
     return render(
         request,
         "profil/vis.html",

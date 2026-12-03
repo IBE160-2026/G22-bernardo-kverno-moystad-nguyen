@@ -51,6 +51,10 @@ FR-19).
 Story 4.4 la til «Rediger profil», samme side med feil i alle tre feltene og profilen med
 kvitteringen «Profilen er oppdatert.» (FR-22). «Rediger profil» på egen profil er nå en lenke.
 
+Story 4.5 la til «Slett konto» (fra lenken nederst på profilen), samme side etter feil passord,
+innloggingssiden med kvitteringen «Kontoen din er slettet.» og profilen til en slettet bruker (410)
+(FR-4).
+
 Ingen regler slås av, og ingen side utelates. Senere stories legger sine nye
 sider og tilstander inn i `SIDER` (Definition of Done).
 """
@@ -881,6 +885,42 @@ def nytt_oppdrag_med_ki_feil(page: Page, h: dict) -> None:
     page.locator("#beskrivelse").fill("måke snø i innkjørselen")
     page.get_by_role("button", name="Få forslag").click()
     expect(page.get_by_role("alert").filter(has_text="Vi fikk ikke laget forslag akkurat nå.")).to_be_visible()
+def slett_konto(page: Page, h: dict) -> None:
+    """FR-4: Amir åpner «Slett konto» fra lenken nederst på profilen."""
+    h["logg_inn_som"](page, AMIR)
+    page.goto("/profil")
+    page.get_by_role("link", name="Slett konto", exact=True).click()
+    expect(page.get_by_role("heading", level=1)).to_have_text("Slett konto")
+    expect(page.locator("#passord")).to_have_attribute("autocomplete", "current-password")
+
+
+def slett_konto_feil(page: Page, h: dict) -> None:
+    """FR-4: feil passord gir feilen i oppsummeringen og ved feltet, og feltet er tomt."""
+    slett_konto(page, h)
+    page.locator("#passord").fill("feil-passord-1")
+    page.get_by_role("button", name="Slett kontoen min").click()
+    expect(page.locator("#feiloppsummering")).to_be_focused()
+    expect(page.locator("#passord-feil")).to_have_text("Passordet er feil. Kontoen er ikke slettet.")
+    expect(page.locator("#passord")).to_have_value("")
+
+
+def konto_slettet(page: Page, h: dict) -> None:
+    """FR-4: riktig passord gir innloggingssiden med kvitteringen."""
+    slett_konto(page, h)
+    page.locator("#passord").fill(AMIR.passord)
+    page.get_by_role("button", name="Slett kontoen min").click()
+    expect(page.get_by_role("heading", level=1)).to_have_text("Logg inn")
+    expect(page.locator("#kvittering")).to_contain_text("Kontoen din er slettet.")
+
+
+def slettet_bruker(page: Page, h: dict) -> None:
+    """FR-4: Kari åpner en direkte lenke til profilen til Amir, som har slettet kontoen."""
+    amir_id = h["bruker_id"](AMIR.epost)
+    konto_slettet(page, h)
+    h["logg_inn_som_kari"](page)
+    page.goto(f"/profil/{amir_id}")
+    expect(page.get_by_role("heading", level=1)).to_have_text("Slettet bruker")
+    expect(page.get_by_text("Denne brukeren har slettet kontoen sin.")).to_be_visible()
 
 
 SIDER: dict[str, Callable[[Page, dict], None]] = {
@@ -980,6 +1020,11 @@ SIDER: dict[str, Callable[[Page, dict], None]] = {
     "rediger-profil": rediger_profil,
     "rediger-profil-feil": rediger_profil_feil,
     "profil-oppdatert": profil_oppdatert,
+    # Story 4.5
+    "slett-konto": slett_konto,
+    "slett-konto-feil": slett_konto_feil,
+    "konto-slettet": konto_slettet,
+    "slettet-bruker": slettet_bruker,
 }
 
 # «Nytt oppdrag» på én skjerm ved 768 px (nettbrett): de samme tilstandene som i to steg.
