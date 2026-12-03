@@ -55,7 +55,7 @@
         {% if forslag_url is defined %}
         <div class="ki-kontroll" data-ki-url="{{ forslag_url }}" data-ki-minimum="{{ beskrivelse_min }}" hidden>
           <button type="button" class="knapp knapp--sekundar" aria-describedby="ki-info ki-terskel">Få forslag</button>
-          <p id="ki-info" class="hjelpetekst">{% if ki_sender_eksternt %}Beskrivelsen sendes til KI-tjenesten.{% else %}Forslagene lages i appen. Teksten sendes ikke ut.{% endif %}</p>
+          <p id="ki-info" class="hjelpetekst">{% if ki_sender_eksternt %}Teksten i beskrivelsen sendes til en ekstern KI-tjeneste for å lage forslag.{% else %}Forslagene lages i appen. Teksten sendes ikke ut.{% endif %}</p>
           <p id="ki-terskel" class="hjelpetekst">Skriv minst {{ beskrivelse_min }} tegn for å få forslag.</p>
           <p id="ki-status" role="status"></p>
         </div>

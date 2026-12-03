@@ -24,6 +24,7 @@ from app.core.db import lag_motor, lag_sesjonsfabrikk
 from app.core.feil import registrer_feilhandlere
 from app.core.mellomvare import lag_mellomvare
 from app.core.sesjon import Autentisering
+from app.ki.service import konfigurer_utgave
 
 logger = logging.getLogger(__name__)
 
@@ -89,7 +90,7 @@ def lag_app(
     app.state.settings = settings
     app.state.autentisering = autentisering
     app.state.menykrok = menykrok
-    app.state.ki_utgave = "mock"
+    app.state.ki_utgave = konfigurer_utgave(settings)
     app.state.motor = motor
     app.state.sesjonsfabrikk = lag_sesjonsfabrikk(motor)
 

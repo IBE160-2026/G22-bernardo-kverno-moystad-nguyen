@@ -11,8 +11,10 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.core import domene, klokke
+from app.core.config import Settings
 from app.ki.mock import FeilMock, Mock
 from app.ki.models import KiBruk
+from app.ki.openrouter import MODELL, OpenRouter, gyldig_nokkelformat
 
 FRIST_SEKUNDER = 10
 
@@ -24,6 +26,17 @@ class KiUtgave(Protocol):
 
 
 _UTGAVER = {"mock": Mock(), "feil": FeilMock()}
+
+
+def konfigurer_utgave(settings: Settings) -> str | KiUtgave:
+    nokkel = settings.openrouter_api_key.strip()
+    if (
+        settings.produksjon
+        and settings.openrouter_model.strip() == MODELL
+        and gyldig_nokkelformat(nokkel)
+    ):
+        return OpenRouter(nokkel)
+    return "mock"
 
 
 def velg_utgave(utgave: str | KiUtgave) -> KiUtgave:
