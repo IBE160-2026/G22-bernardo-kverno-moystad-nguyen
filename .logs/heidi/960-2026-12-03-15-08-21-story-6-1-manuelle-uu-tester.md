@@ -30,6 +30,7 @@ Fortsett etter godkjent spesifikasjon. Gjennomfør og dokumenter T2–T5 for sto
 - Fire protokoller og seks skjermbilder ligger under [docs/tester](../../docs/tester/). Kjerneflytene med bilde ble kjørt ved 360, 768 og 1280 px og med emulerte tvungne farger. Detaljsiden med bilde ble kontrollert ved 200 % og 400 % nettleserzoom.
 - Tekstbryting i logo, kvittering og kategorimerke løste det tidligere funnet ved 320 px med 200 % CSS-rotstørrelse og økt tekstavstand. 347 eksisterende E2E-tester og tre nye regresjonstilfeller besto.
 - Storyen står som `in-progress`. Protokollene og README viser hva som er verifisert.
+- Etter bestilling fra Heidi ble `main` pushet til `origin/main`. Pushen omfattet loggcommitene `f3d5ad1` og `516c800`.
 
 ### Åpne punkter
 - Fullfør den visuelle tastatur- og kontrastgjennomgangen, inkludert dialoger, filvelger og fokustilstander.
