@@ -33,7 +33,7 @@ Dokumenter at en oppdragsgiver og en hjelper kan gjennomføre kjerneflyten med u
 - UJ-1 følger oppdragsgiveren fra publisering via valg av hjelper til utført oppdrag og tilbakemelding. UJ-2 følger hjelperen fra oversikt og filtrering til interesse og oppfølging. Gå også gjennom støtteflyter for registrering, innlogging og profil.
 - «Oppdrag», «Mine oppdrag» og «Profil» ligger i bunnmenyen på mobil og i topplinjen fra 768 px. Skjermleseren leser antallet som trenger handling sammen med «Mine oppdrag». Menyen skal gi plass til innhold og fokus også på liggende mobil.
 - Bruk hoppelenke, synlige etiketter, fast dato- og klokkeslettformat og de dokumenterte felttypene og `autocomplete`-verdiene. Feiloppsummeringen får fokus med lenker til feltene. Dialoger holder fokus inne og flytter det tilbake ved lukking, eller til kvitteringen når utløseren forsvinner.
-- Status og kontrolltilstander uttrykkes med ord eller andre tydelige visuelle signaler. Preserver lesbarhet og betjening ved økt tekstavstand, tekststørrelse og zoom, samt i tvungne farger.
+- Status og kontrolltilstander uttrykkes med ord eller andre tydelige visuelle signaler. Bevar lesbarhet og betjening ved økt tekstavstand, tekststørrelse og zoom, og i tvungne farger.
 
 ## Cross-Story Dependencies
 
