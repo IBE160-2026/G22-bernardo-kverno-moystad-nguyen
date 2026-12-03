@@ -2,7 +2,7 @@
 title: PRD – Nabolagshelten
 status: final
 created: 2026-11-05
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # PRD – Nabolagshelten
@@ -10,7 +10,7 @@ updated: 2026-12-03
 | | |
 |---|---|
 | **Gruppe** | G22 – Bernardo, Kverno, Møystad, Nguyen |
-| **Versjon** | 1.5 (ferdig) |
+| **Versjon** | 1.5.1 (ferdig) |
 | **Bygger på** | [Product brief v2.2](../../product-brief-nabolagshelten.md) (= «proposal» i sensorveiledningen), [skisser av skjermbilder](../../skisser-skjermbilder.md) (erstattet av UX-spinene) |
 | **Avstemt mot (v1.2)** | UX-spinene [DESIGN.md](../../ux-designs/ux-G22-bernardo-kverno-moystad-nguyen-2026-11-07/DESIGN.md) og [EXPERIENCE.md](../../ux-designs/ux-G22-bernardo-kverno-moystad-nguyen-2026-11-07/EXPERIENCE.md), [arkitekturspinen](../../architecture/architecture-G22-bernardo-kverno-moystad-nguyen-2026-11-08/ARCHITECTURE-SPINE.md) |
 
@@ -504,7 +504,7 @@ I skjemaet for nytt oppdrag kan brukeren trykke «Få forslag» når beskrivelse
 - Prompten ligger i en egen fil i koden, slik at den er lett å finne og forbedre.
 
 #### FR-24: Bruke eller forkaste forslag
-Forslagene vises ved feltene, og brukeren velger «Bruk» eller «Forkast» for hvert.
+Forslagene vises ved feltene, og brukeren velger «Bruk» eller «Ikke bruk» for hvert (UX-DR19).
 **Sporing:** UJ-1 · R12 · SK10 · **Prioritet:** Bør
 
 **Konsekvenser (testbare):**
@@ -853,6 +853,9 @@ Briefen v2.2 avgjør ikke alt. Tabellen viser hvor PRD-en presiserer, avviker el
 | Beskyttelse av `main` | Ikke sagt | **Avvik fra arkitekturen (2026-11-24):** `main` kan ikke beskyttes teknisk. README har regelen i stedet: all kode går via PR med grønn CI før merge, mens logger (`.logs/`) og `sprint-status.yaml` kan pushes direkte til `main` | Ingen i gruppen har admin-rettighet på repoet i organisasjonen IBE160-2026, så GitHub sin beskyttelse av grener kan ikke slås på (beslutning av Heidi, story 1.1) |
 | Bilde av oppdraget | Ikke nevnt | **Tillegg (2026-11-27):** ett valgfritt bilde per oppdrag med påkrevd bildetekst, vist i oversikten og detaljene. Lagret uten metadata. Kjent begrensning for store bilder uten JavaScript (FR-27) | Gjør det lettere for hjelperen å anslå jobben. Ønsket av Heidi under Epic 2. Bør, så kjerneflyten avhenger ikke av det |
 | Meldinger i appen | Utsatt til senere trinn | **Avvik (2026-12-03):** samtaler mellom oppdragsgiveren og hver interessert, fanen «Meldinger» med miniatyr av oppdragsbildet, og tall for uleste i menyen (FR-28, FR-29). Bør. Bygges før story 5.2 og 6.3, mot motmålet SM-C2 (§7) | Heidi testet appen og fant at partene ikke kan avklare noe før valget uten å dele telefonnummer. Story 6.3 ligger fast, og kravene er Bør, så innleveringen avhenger ikke av dem |
+| KI-tjenesten | «en språkmodell» og «en ekstern tjeneste», ikke hvilken | **Presisering (2026-12-04):** produksjon bruker OpenRouter med den faste gratismodellen `baidu/ernie-5.5-flash-preview:free` (`MODELL` i `app/ki/openrouter.py`). Andre modell-ID-er, manglende nøkkel og nøkkelplassholderen gir mock. Mock er standard lokalt og i testene (FR-23–FR-26, story 5.2) | Førstevalget Gemma svarte med HTTP 429 i modellprøven, og ERNIE besto prøven med fem tekster (`docs/tester/FR-24-openrouter-modellprove.md`). En fast gratismodell gir ingen kostnad og hindrer at en annen modell tas i bruk uten ny prøve |
+| Måling av SM-4 | Kari skal kunne legge ut et oppdrag på under to minutter | **Avvik i målingen (2026-12-04):** T6 målte hele runden (registrere, legge ut og ta et oppdrag), ikke bare utleggingen. To i 30-årene brukte 2 minutter. TP1, 57 år og lite vant med apper, brukte 2,5 minutter, så SM-4 er påvist for to av tre og sannsynlig, men ikke påvist, for TP1 (`docs/tester/T6-brukertest.md`) | Utleggingen er en del av runden og tok kortere tid enn hele runden. Heidi godtok resultatet 4. desember 2026 (story 6.2) |
+| Reserve for driftskontoene | Ikke sagt | **Avvik fra arkitekturen (2026-12-04):** ingen reserve for Vercel, Supabase og OpenRouter (AR-10). Tiltak: keepalive, Instant Rollback i Vercel, at Heidi sjekker produksjonen og Supabase før demo og innlevering, og at oppsettet er dokumentert i README § Kontoer for drift | Heidi jobber i praksis alene på prosjektet, så ingen andre i gruppen kan være reserve (beslutning av Heidi, story 6.3) |
 
 ## Endringslogg
 
@@ -868,3 +871,4 @@ Briefen v2.2 avgjør ikke alt. Tabellen viser hvor PRD-en presiserer, avviker el
 | 2026-11-27 | 1.3 | Ny FR-27 Bilde av oppdraget (Bør), fra Heidi under Epic 2. Linjer i FR-4, FR-9, FR-10, NFR-9, NFR-12, §6.1, SM-1, SM-5, §9.1 og §9.2. Se [sprint-change-proposal-2026-11-27.md](../../sprint-change-proposal-2026-11-27.md). |
 | 2026-12-03 | 1.4 | Nye FR-28 Samtale om et oppdrag og FR-29 Meldinger-fanen og uleste meldinger (Bør), fra Heidi etter test av appen. Ny §4.9 og tre begreper i §3. Linjer i FR-4, FR-9, FR-12, FR-13, FR-14, FR-17, FR-18, NFR-9, NFR-11, NFR-12, §6.1, §6.2, SM-1, SM-5, §9.1 og §9.2. Avvik fra SM-C2 begrunnet i §9.2. Se [sprint-change-proposal-2026-12-03.md](../../sprint-change-proposal-2026-12-03.md). |
 | 2026-12-03 | 1.5 | Avstemt mot leveransen i story 6.3: ingen krav er kuttet (§6.1), FR-23–FR-26 er levert med mock som standard og OpenRouter med fast gratismodell (story 5.2), og FR-28–FR-29 i Epic 7. FR-24 viser til protokollen for modellprøven. |
+| 2026-12-04 | 1.5.1 | Story 6.3: FR-24 bruker «Ikke bruk» som i appen (UX-DR19). Tre nye rader i §9.2: KI-tjenesten (fast gratismodell i OpenRouter, mock ved andre modell-ID-er), målingen av SM-4 (hele runden i T6) og ingen reserve for driftskontoene (AR-10). |
