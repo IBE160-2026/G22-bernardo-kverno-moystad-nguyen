@@ -73,3 +73,18 @@ CI-jobben T1 (Playwright og axe) feilet for PR #27. Finn årsaken og rett den.
 ### Åpne punkter
 - Sprintstatus står fortsatt på `review` for 6.1. Avgjør om storyen settes til `done` nå, eller først når de manuelle punktene i T2–T5 er ferdige.
 - De manuelle punktene i T2–T5 står fortsatt i issues.md.
+
+## 2026-12-03 kl. 18:40 — Heidi
+
+### Oppgave
+Sett story 6.1 til `done`. Heidi kjørte de manuelle testene T2–T5 i dag.
+
+### Plan
+- Gjør som for 5.1 (PR #26): egen gren `status/6-1-done` med sprintstatus og logg, PR og merging ved grønn CI.
+
+### Resultat
+- Sprintstatus for `6-1-manuelle-tester-av-universell-utforming-t2-t5` er satt til `done`. Specen sto alt som `done`, og protokollene i `docs/tester/` viser at alle kontrollpunktene i T2–T5 er bestått (`6b28478`).
+- Lukket i issues.md: punktet om de manuelle testene i T2–T5, punktet om sprintstatus og de 16 tastatursjekkene for stories i Epic 2–4 som var utsatt til 6.1. T2 dekker disse.
+
+### Åpne punkter
+- Ingen nye. De manuelle sjekkene for story 1.2 og 1.4 står fortsatt åpne, fordi de også omfatter `app.admin nytt-passord` i en ekte terminal og registrering uten JS.
