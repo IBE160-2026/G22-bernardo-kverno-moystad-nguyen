@@ -16,3 +16,21 @@ Kjør bmad-build for story 6.1, de manuelle testene av universell utforming T2�
 
 ### Åpne punkter
 - Gjennomfør og dokumenter T2–T5 etter godkjenning. Verifiser tilgang til NVDA eller VoiceOver, og faktisk liggende telefon og 200 % tekst i operativsystemet for kontrollpunktene som krever det.
+
+## 2026-12-03 kl. 15:21 — Heidi
+
+### Oppgave
+Fortsett etter godkjent spesifikasjon. Gjennomfør og dokumenter T2–T5 for story 6.1.
+
+### Plan
+- Kjør kjerneflytene med seed i isolert SQLite og Chromium. Dokumenter tastatur, tilgjengelighetstre, bredder, zoom, kontrast og tvungne farger med egne protokoller.
+- Reproduser vannrett rulling ved stor tekst, rett årsaken og legg inn regresjonsdekning.
+
+### Resultat
+- Fire protokoller og seks skjermbilder ligger under [docs/tester](../../docs/tester/). Kjerneflytene med bilde ble kjørt ved 360, 768 og 1280 px og med emulerte tvungne farger. Detaljsiden med bilde ble kontrollert ved 200 % og 400 % nettleserzoom.
+- Tekstbryting i logo, kvittering og kategorimerke løste det tidligere funnet ved 320 px med 200 % CSS-rotstørrelse og økt tekstavstand. 347 eksisterende E2E-tester og tre nye regresjonstilfeller besto.
+- Storyen står som `in-progress`. Protokollene og README viser hva som er verifisert.
+
+### Åpne punkter
+- Fullfør den visuelle tastatur- og kontrastgjennomgangen, inkludert dialoger, filvelger og fokustilstander.
+- Bekreft opplesning med NVDA eller VoiceOver og test 200 % systemtekst, hele flyten med 200 % nettleserzoom og en liggende fysisk telefon med skjermtastatur.
