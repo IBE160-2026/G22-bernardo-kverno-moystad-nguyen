@@ -475,6 +475,7 @@ dependencies = [
     { name = "alembic" },
     { name = "bcrypt" },
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "itsdangerous" },
     { name = "jinja2" },
     { name = "pillow" },
@@ -491,7 +492,6 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "axe-playwright-python" },
-    { name = "httpx" },
     { name = "playwright" },
     { name = "pytest" },
     { name = "pytest-playwright" },
@@ -502,6 +502,7 @@ requires-dist = [
     { name = "alembic", specifier = "~=1.20.1" },
     { name = "bcrypt", specifier = "~=5.0.0" },
     { name = "fastapi", specifier = "~=0.165.0" },
+    { name = "httpx", specifier = "~=0.28.1" },
     { name = "itsdangerous", specifier = "~=2.2.0" },
     { name = "jinja2", specifier = "~=3.1.6" },
     { name = "pillow", specifier = "~=13.0.0" },
@@ -518,7 +519,6 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "axe-playwright-python", specifier = "~=0.1.9" },
-    { name = "httpx", specifier = "~=0.28.1" },
     { name = "playwright", specifier = "~=1.65.2" },
     { name = "pytest", specifier = "~=9.2.0" },
     { name = "pytest-playwright", specifier = "~=0.10.0" },

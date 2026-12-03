@@ -65,6 +65,14 @@ uv run uvicorn main:app --reload
 Den trenger ingen API-nøkkel. Skriv minst 10 tegn i beskrivelsen og velg selv
 hvilke forslag du vil bruke før du publiserer. Funksjonen krever JavaScript.
 
+I produksjon kan `OPENROUTER_API_KEY` og
+`OPENROUTER_MODEL=baidu/ernie-5.5-flash-preview:free` aktivere OpenRouter. Skjemaet
+opplyser da ved knappen at beskrivelsen sendes til en ekstern KI-tjeneste.
+Appen bruker mock med andre modell-ID-er, manglende konfigurasjon eller
+nøkkelplassholdere. Lokale appkjøringer og tester bruker mock som standard.
+[Modellprøven for FR-24 og FR-25](docs/tester/FR-24-openrouter-modellprove.md)
+viser hvordan du kan prøve gratismodellen lokalt med fem faste testtekster.
+
 ### Testbrukere (bare for lokal testing)
 
 Seed legger inn seks oppdiktede brukere i tre postnumre (NFR-2). E-post og passord er **bare for lokal testing**. De finnes aldri i produksjon, fordi seed nekter å kjøre der. Passordene lagres bare som hash (NFR-4).
@@ -255,6 +263,8 @@ Hemmelighetene ligger bare hos Vercel og GitHub, aldri i repoet, i logger eller 
 | Vercel env (Production) | `APP_ENV` | `production` (appen nekter å starte på Vercel med `local` eller `test`) |
 | Vercel env (Production) | `DATABASE_URL` | Supabase transaction pooler (port 6543), brukt av appen |
 | Vercel env (Production) | `SECRET_KEY` | tilfeldig nøkkel på minst 32 tegn |
+| Vercel env (Production) | `OPENROUTER_API_KEY` | valgfri API-nøkkel. La feltet stå tomt for mock |
+| Vercel env (Production) | `OPENROUTER_MODEL` | valgfri modell. Bruk `baidu/ernie-5.5-flash-preview:free` sammen med nøkkelen |
 | GitHub Secrets | `MIGRATION_DATABASE_URL` | Supabase session pooler (port 5432), brukt av migreringen |
 | GitHub Secrets | `VERCEL_TOKEN` | token for Vercel CLI |
 | GitHub Secrets | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | id-ene fra `.vercel/project.json` etter `vercel link` |
