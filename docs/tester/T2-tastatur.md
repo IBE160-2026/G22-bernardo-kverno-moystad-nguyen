@@ -44,3 +44,18 @@ Heidi gikk gjennom hele oppdragsflyten med bare tastaturet. Hun brukte ikke mus.
 **Funn** Ingen feil eller hindringer. **Retting** Ikke nødvendig.
 
 **Konklusjon** T2 er bestått.
+
+## Tilleggsrunde Epic 7 (Meldinger og samtale)
+
+**Dato** 3. desember 2026. **Utført av** Heidi. **Krav** FR-28, FR-29, NFR-7, NFR-11, UX-DR34 og UX-DR35. **Miljø** Lokal app med oppdiktede seeddata. Nettleser og versjon ble ikke notert.
+
+Kontrollpunktene er hentet fra EXPERIENCE.md (T2, tilleggsrunde Epic 7). Heidi gikk gjennom dem med bare tastaturet:
+
+- åpne en samtale fra «Meldinger»
+- «Skriv en melding», som flytter fokus til feltet
+- sende en melding, slik at den nye meldingen får fokus
+- «Se etter nye meldinger»
+
+**Resultat** Heidi rapporterte at alt fungerte. Hun fant ingen feil eller hindringer. **Retting** Ikke nødvendig.
+
+**Konklusjon** Tilleggsrunden for T2 er bestått.

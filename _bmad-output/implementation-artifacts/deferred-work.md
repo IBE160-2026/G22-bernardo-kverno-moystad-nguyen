@@ -73,3 +73,4 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-1-samtale-om-et-oppdrag-og-fanen-meldinger.md`
   summary: Korte tilleggsrunder med T2 (tastatur) og T3 (skjermleser) for «Meldinger» og samtalen er ikke lagt inn i protokollene i `docs/tester/`. Gjelder fokus etter «Send», at «Skriv en melding» hopper til feltet, og `aria-describedby` på radene.
   evidence: Funnet i reviewen av 7.1 (Blind Hunter), medium. Står i Definition of Done for Epic 7 og som åpent punkt i `.logs/heidi/issues.md`. Kjøres manuelt én gang for begge storyene, etter 7.2 (eller etter 7.1 hvis 7.2 kuttes).
+  resolution: Løst 2026-12-03. Heidi kjørte tilleggsrundene for T2 og T3 etter 7.2, og alt fungerte. Ført i [T2](../../docs/tester/T2-tastatur.md) og [T3](../../docs/tester/T3-skjermleser.md).

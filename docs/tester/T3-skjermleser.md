@@ -20,3 +20,20 @@
 **Begrensning** Opplesningen er protokollført som Heidis vurdering. Den eksakte ordlyden NVDA brukte ble ikke skrevet ned.
 
 **Konklusjon** T3 er bestått.
+
+## Tilleggsrunde Epic 7 (Meldinger og samtale)
+
+**Dato** 3. desember 2026. **Utført av** Heidi. **Krav** FR-28, FR-29, NFR-7, NFR-11, AD-19, UX-DR34 og UX-DR35. **Miljø** Lokal app med oppdiktede seeddata. Skjermleser, nettleser og versjoner ble ikke notert for denne runden.
+
+Kontrollpunktene er hentet fra EXPERIENCE.md (T3, tilleggsrunde Epic 7):
+
+- tallet ved «Meldinger» i menyen («Meldinger, 2 uleste»)
+- en `samtale-rad` med tittel, motpart, «N nye meldinger» og siste melding
+- en sendt melding, som får fokus
+- «Ny» på uleste meldinger i samtalen
+
+**Resultat** Heidi rapporterte at alt fungerte. Hun fant ingen feil. **Retting** Ikke nødvendig.
+
+**Begrensning** Som i hovedrunden er opplesningen protokollført som Heidis vurdering, uten ordrett ordlyd.
+
+**Konklusjon** Tilleggsrunden for T3 er bestått.
