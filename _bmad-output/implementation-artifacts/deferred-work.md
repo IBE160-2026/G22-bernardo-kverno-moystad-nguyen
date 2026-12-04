@@ -62,6 +62,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-4-fjerne-hjelper-eller-trekke-seg.md`
   summary: Ingen migrering har test av `downgrade()` (upgrade head → downgrade forrige → upgrade head).
   evidence: Funnet i reviewen av 3.4 (VG). AD-13 bygger trygg tilbakerulling på at migreringer bare legger til, ikke på `downgrade()`, men en feil i `downgrade()` oppdages først når noen kjører den. Bør tas for alle migreringer samlet (for eksempel i 6.3). Severity low.
+  resolution: Løst 2026-12-03 (story 6.3). `tests/core/test_migrering.py::test_hele_migreringskjeden_kan_rulles_tilbake_og_kjores_pa_nytt` kjører `downgrade base` og `upgrade head` for hele kjeden og sjekker at skjemaet stemmer med modellene etterpå. Dokumentert i `docs/tester/leveransekontroll.md`.
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-5-slette-egen-konto.md`
   summary: Slettes en testkonto som eier utførte oppdrag i seed (for eksempel Kari eller Sofie), og `python -m app.seed` kjøres på nytt, blir gravsteinens utførte oppdrag stående ved siden av de nye kopiene. Hjelperen får da dobbelt opp i profil og «Mine oppdrag».
   evidence: Funnet i planleggingen av 4.5. `bytt_ut_eksempeloppdrag` finner testbrukerne på e-post, og gravsteinen har ikke lenger e-post. `seed=1` i T1 tømmer alle tabellene og påvirkes ikke. Mulig retting: la `bytt_ut_eksempeloppdrag` også slette oppdrag som en gravstein eier, når tittelen står i `EKSEMPELOPPDRAG`. Severity low.

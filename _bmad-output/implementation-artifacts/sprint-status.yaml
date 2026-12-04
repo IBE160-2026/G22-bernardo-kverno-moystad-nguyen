@@ -81,7 +81,8 @@ development_status:
   6-1-manuelle-tester-av-universell-utforming-t2-t5: done
   # 6.2 godkjent av Heidi 4.12.2026 med tiden for hele runden; begrensningen står i T6.
   6-2-brukertest-med-personer-utenfor-gruppen-t6: done
-  6-3-readme-og-repo-klare-for-sensor: backlog
+  # 6.3: PR #35 med README, PRD v1.5.1 og leveransekontroll. README-testen på main og sluttkontrollen gjenstår (egen PR).
+  6-3-readme-og-repo-klare-for-sensor: review
   epic-6-retrospective: optional
 
   # Epic 7 (Meldinger, Bør) bygges før 6.3 og 5.2 (sprint-change-proposal-2026-12-03)

@@ -1,0 +1,70 @@
+# Leveransekontroll for story 6.3
+
+Kontrollen startet 3. desember 2026 fra `main` på `90deb4907070973e0c3f09ff91517edfe0e4d424`. Resultatene nedenfor gjelder denne revisjonen med mindre annet er oppgitt. Leveranserevisjonen fastsettes etter innfletting og endelig avgrensning av funksjonene.
+
+## Oppstart fra README (NFR-1, NFR-2, SM-3)
+
+I en ny Git-arbeidskopi på Windows (bygg 26300) med uv 0.12.13 og Python 3.12.14 opprettet `uv sync` miljøet. `uv run python -m app.seed` migrerte SQLite til 0009 og opprettet seks testbrukere og 15 eksempeloppdrag. Uvicorn svarte med HTTP 200 på innloggingssiden etter omtrent tre sekunder fra serverstart, via omdirigering fra forsiden. Forhåndssjekken ble gjort før Epic 7, story 5.2 og endringene i README i story 6.3, og den uavhengige README-testen på `main` erstatter den.
+
+Dette var en intern forhåndssjekk. En person utenfor gruppen skal følge README fra start på ren maskin eller i container. Mål hele runden fra første README-steg til appen starter og testpersonen har logget inn med eksempeldata. Før dato, operativsystem, forhåndsinstallert programvare, total tid og eventuelle hindringer her. Fristen i akseptansekriteriet er 15 minutter uten hjelp. Kjør på nytt etter betydelige rettelser.
+
+## Git-historikk og repo (NFR-3)
+
+[Gitleaks-jobben i CI](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/actions/runs/47171216858/job/144484968837) brukte v8.30.1 og repoets `.gitleaks.toml`. Loggen viser 388 skannede commits og «no leaks found». `git ls-files` viste ingen sporet `.env`, `.venv/`, `node_modules/`, byggmapper eller sikkerhetskopier med endelsene `.bak`, `.old` og `.orig`. Rotfilene var dokumentasjon, konfigurasjon eller filer for oppstart og pakking. Gjenta på leveranserevisjonen.
+
+**PR #35 (story 6.3), 4. desember 2026:** [CI-kjøringen for PR-en](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/actions/runs/47222835119) på `8dd26041566edaa9c96abf3fa15f4d26d2f73667` (flettet med `main` som `pull/35/merge`) var grønn i alle fire jobbene. Gitleaks-jobben brukte samme konfigurasjon (v8.30.1 og `.gitleaks.toml`), skannet 420 commits og fant ingen lekkasjer («no leaks found»). `git ls-files` i rotmappa viste bare `.env.example`, `.gitattributes`, `.gitignore`, `.gitleaks.toml`, `.python-version`, `.vercelignore`, `AGENTS.md`, `CLAUDE.md`, `README.md`, `alembic.ini`, `main.py`, `pyproject.toml`, `uv.lock` og `vercel.json`. Lokale filer som `.env.local`, `.vercel/` og `nabolagshelten.db` er ignorert av `.gitignore` og ikke sporet. Kjøringen for den siste committen i PR-en og for `main` etter merge gjentas før innlevering.
+
+## Databaseskjema (NFR-9)
+
+Gjennomgangen omfatter Alembic 0001–0010 og modellene for identitet, oppdrag, meldinger og KI.
+
+| Tabell | Opplysninger og formål |
+|---|---|
+| `bruker` | Navn, e-post, passord-hash, telefon, postnummer, fødselsdato og valgfri «Om meg». Bruker-ID og opprettelses- og slettetidspunkt støtter konto og referanser. |
+| `sesjon`, `innloggingsforsok` | Sesjonsnøkkel, bruker-ID og tidspunkt for levetid. Mislykkede forsøk registreres med e-post og tidspunkt for innloggingssperren. |
+| `oppdrag`, `oppdragsbilde` | Opplysninger brukeren legger inn, inkludert bilde, bildetekst og postnummer. Miniatyr og mål brukes ved visning. ID-er, status, versjon, skjemanøkkel og tidspunkt støtter oppdragsflyten. |
+| `interesse`, `tidligere_hjelper`, `tilbakemelding` | Eventuell interessemelding, vurdering og kommentar. Koblinger, årsak og tidspunkt støtter historikk, tilgang og statusoverganger. |
+| `samtale`, `melding` | Meldingstekst (høyst 1 000 tegn) som partene selv skriver (FR-28). Oppdrag-ID, hjelper-ID, avsender-ID og tidspunkt knytter meldingen til samtalen. `giver_lest_til` og `hjelper_lest_til` er ID-en til siste leste melding for hver part, og er den eneste lagringen av hva brukeren har sett (FR-29). Skjemanøkkelen hindrer doble meldinger. |
+| `ki_bruk` | Bruker-ID og tidspunkt for kvotetelling. Beskrivelsen som sendes til OpenRouter, og svaret lagres ikke (FR-24, story 5.2). |
+| `postnummer`, `alembic_version` | Offentlig postnummerregister og teknisk migreringsstatus. |
+
+Skjemaet har ingen adressekolonne. Frie brukerfelt kan inneholde opplysninger brukeren selv skriver inn. Testen `tests/oppdrag/test_bilde.py::test_nytt_med_bilde_lagres_snudd_uten_metadata_og_vises` kontrollerer at bilde behandles og lagres uten metadata. Epic 7 er levert, og migreringen 0010 for samtaler, meldinger og lest-status er tatt med i tabellen. Samtalene til en bruker slettes med alle meldingene når kontoen slettes (FR-4). Alle tabellene stemmer med opplysningene NFR-9 lister i PRD v1.5.1.
+
+Tre forhold er ikke brudd på NFR-9, men noteres:
+
+- **`innloggingsforsok`** lagrer e-posten fra hvert mislykkede forsøk, også når e-posten ikke tilhører en bruker. Det trengs for sperren i FR-2, slik at det ikke avsløres hvilke adresser som finnes. Rader eldre enn 15 minutter slettes ved neste innloggingsforsøk (`_rydd_gamle_forsok` i `app/identity/service.py`), og forsøkene for en e-post slettes ved vellykket innlogging, registrering, nytt passord og sletting av konto.
+- **Fritekst og bilder** (tittel, beskrivelse, bildetekst, interessemelding, kommentar, «Om meg» og meldinger) kan inneholde stedsinformasjon, for eksempel en adresse eller et hus på bildet. Appen ber ikke om adresse og har ingen adressekolonne, men kan ikke hindre at brukeren skriver eller viser den. Bildene lagres uten metadata, så GPS-posisjon fra kameraet følger ikke med.
+- **Plattformloggene hos Vercel** kan inneholde IP-adresser og forespørsler. Det styrer ikke appen. Appen logger selv verken beskrivelsesteksten som sendes til KI, svaret eller nøkkelen (AR-30).
+
+**OpenRouter i produksjon:** produksjon bruker OpenRouter med den faste gratismodellen `baidu/ernie-5.5-flash-preview:free` (beslutning av Heidi 4. desember 2026, PRD §9.2). Bare beskrivelsesteksten sendes, og verken teksten eller svaret lagres i appen. `ki_bruk` lagrer bare bruker-ID og tidspunkt. OpenRouters og modelleverandørens behandling av teksten styres ikke av appen, og skjemaet sier ved knappen at teksten sendes til en ekstern KI-tjeneste (FR-23). Mock er standard lokalt og i testene.
+
+**Migreringene kan rulles tilbake:** `tests/core/test_migrering.py::test_hele_migreringskjeden_kan_rulles_tilbake_og_kjores_pa_nytt` kjører `downgrade base` og `upgrade head` for hele kjeden 0001–0010 og sjekker at modellene og skjemaet stemmer etterpå. Det lukker det utsatte punktet om manglende test av `downgrade()` fra story 3.4.
+
+## Produktregler (SM-1, SM-2)
+
+Testene kan kjøres med `uv run pytest`. R12 har også en nettlesertest som kjøres med `uv run pytest -m e2e` etter Chromium-oppsettet i README. [CI på utgangsrevisjonen](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/actions/runs/47171216858) var grønn for SQLite, Postgres og Playwright.
+
+NFR-5 krever at reglene håndheves på serveren. Hoveddekningen er derfor HTTP-tester som sender forespørsler direkte til rutene med testklienten, uten nettleser. Testene av regel-laget (`*_regler.py`), som kaller service-laget direkte, står som tillegg.
+
+| Regel | HTTP-tester (hoveddekning) | Tillegg (regel-laget og nettleser) |
+|---|---|---|
+| R1 · FR-3 | `tests/core/test_tilgang.py::test_get_uten_innlogging_gir_303_med_neste`, `test_post_uten_innlogging_gir_401_uten_endring` | |
+| R2 · FR-12 | `tests/oppdrag/test_interesse.py::test_eget_oppdrag_gir_konflikt` | `tests/oppdrag/test_interesse_regler.py::test_eget_oppdrag_gir_konflikt` |
+| R3 · FR-8, FR-12, FR-13, FR-15 | `tests/oppdrag/test_interesse.py::test_to_ganger_gir_en_rad_og_konflikt`, `test_utgatt_gir_tidspunktet_er_passert` | `tests/oppdrag/test_interesse_regler.py::test_finnes_fra_for_gir_konflikt_og_beholder_forste`, `test_ikke_apen_gir_finnes_ikke`, `test_passert_gir_tidspunktet_er_passert`, `test_trekk_etter_tidspunktet_beholder_interessen` |
+| R4 · FR-6, FR-7 | `tests/oppdrag/test_redigere.py::test_andres_oppdrag_gir_samme_404`, `tests/oppdrag/test_avbryte.py::test_andres_oppdrag_gir_samme_404` | `tests/oppdrag/test_redigere_regler.py::test_hent_eget_oppdrag_finnes_ikke_og_andres`, `test_hent_eget_oppdrag_feil_status_gir_konflikt`, `test_hent_eget_oppdrag_hjelper_valgt_kan_avbrytes` |
+| R5 · FR-15 | `tests/oppdrag/test_velge.py::test_ikke_eier_gir_404`, `test_dobbeltklikk_eller_to_faner` | `tests/oppdrag/test_velge_regler.py::test_velg_hjelper_for_andre_enn_eieren_gir_finnesikke`, `test_andre_valg_gir_konflikt_og_forste_hjelper_star`, `test_ikke_apen_gir_konflikt` |
+| R6 · FR-17 | `tests/oppdrag/test_fjerne_og_trekke_seg.py::test_nora_fjerner_jonas`, `test_jonas_trekker_seg` | |
+| R7 · FR-19, avvik i PRD §9.2 | `tests/oppdrag/test_utfort.py::test_ikke_part_gir_404`, `test_for_tidlig_gir_konflikt` | `tests/oppdrag/test_utfort_regler.py::test_grensene_for_eier_og_hjelper`, `test_ikke_part_gir_finnes_ikke` |
+| R8 · FR-20 | `tests/oppdrag/test_tilbakemelding.py::test_avvist_status_eller_part`, `test_skjemaet_og_en_rad_per_part` | |
+| R9 · FR-9, FR-14, FR-18, FR-21 | `tests/oppdrag/test_interesserte.py::test_andre_ser_ingen_liste`, `tests/profil/test_profil.py::test_ar24_ingen_get_rute_viser_telefon_epost_eller_fodselsdato`, `tests/oppdrag/test_oversikt.py::test_annen_status_gir_samme_404_for_andre` | `tests/profil/test_profil.py::test_andres_profil` |
+| R10 · FR-16 | `tests/profil/test_profil.py::test_fr16_telefonnummeret_bare_for_partene` | `tests/oppdrag/test_velge_regler.py::test_telefon_for_motpart_til_begge_partene`, `test_telefon_for_motpart_gir_none_for_andre_apen_og_avbrutt` |
+| R11 · FR-1 | `tests/identity/test_registrering.py::test_grenseverdier_som_godtas`, `test_feil_i_ett_felt` (én dag under 18 år gir 422 og ingen bruker) | `tests/identity/test_registrering_regler.py::test_fyller_18_i_dag_godtas`, `test_fyller_18_i_morgen_avvises` |
+| R12 · FR-23, FR-24, FR-25 | `tests/oppdrag/test_forslag.py::test_forslag_endrer_ikke_oppdrag` (en POST til forslagsruta lar antall rader i `oppdrag` og alle feltene i eksisterende oppdrag være uendret), `test_leverandor_far_bare_beskrivelsen_og_fragmentet_escaper` | `tests/e2e/test_ki.py::test_forslag_brukes_per_felt_og_erstattes`, og for OpenRouter `tests/ki/test_openrouter.py` (nyttelast, frist, feilsvar og at tekst og nøkkel ikke logges). Modellprøven med fem tekster står i [FR-24-openrouter-modellprove.md](FR-24-openrouter-modellprove.md). |
+| R13 · FR-4 | `tests/profil/test_slette_konto.py::test_annen_bruker`, `test_riktig_passord_utforer_fr4` | |
+| Tillegg · FR-28, FR-29 (ingen regel i briefen) | `tests/oppdrag/test_meldinger.py::test_andre_far_404_pa_get_og_post`, `test_avbrutt_kan_leses_men_ikke_skrives`, `test_a_apne_samtalen_gir_ny_og_nullstiller_tallet` | `tests/oppdrag/test_meldinger_regler.py::test_meld_interesse_lager_samtale_med_meldingen_som_forste_melding` |
+
+Den lokale arbeidskopien for 6.3 ga 2079 bestått 4. desember 2026, etter at main (Epic 7 og story 5.2) var flettet inn og testen for R12 var lagt til. Én test for låsing i Postgres ble hoppet over lokalt, og nettlesertestene (T1) er valgt bort i standardkjøringen. Postgres og T1 kjøres i CI på PR-en.
+
+## Produksjon og sluttkontroll
+
+En GET mot forsiden 3. desember ga HTTP 200 på innloggingssiden etter omdirigering. Tilstanden til Supabase er ennå ikke bekreftet for innleveringen. Før innlevering registreres leveransens fulle Git-hash, testresultater på `main`, gitleaks, produksjonskontroll og bekreftelse på at Supabase er aktiv. README, PRD v1.5.1 (§6.1, §9.2 og endringsloggen) og epics ble avstemt 3. og 4. desember mot leveransen med Epic 7 og story 5.2, uten kutt. Kontroller på nytt hvis noe endres før innlevering. Heidi besluttet 4. desember at OpenRouter skal være på i produksjon, og README sier det. Ved produksjonskontrollen bekreftes det at «Nytt oppdrag» i produksjon viser teksten om ekstern KI-tjeneste, uten å endre konfigurasjonen.

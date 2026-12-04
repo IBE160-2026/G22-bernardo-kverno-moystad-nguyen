@@ -17,6 +17,7 @@ from app.identity.models import Bruker
 from app.ki import service
 from app.ki.models import KiBruk
 from app.ki.mock import Mock
+from app.oppdrag.models import Interesse, Melding, Oppdrag, Oppdragsbilde, Samtale
 from app.oppdrag.routes import _registrer_ki_bruk
 
 STI = "/oppdrag/forslag"
@@ -134,6 +135,37 @@ def test_leverandor_far_bare_beskrivelsen_og_fragmentet_escaper(
     assert "&lt;script&gt;ikke kjør&lt;/script&gt;" in svar.text
     assert "&lt;b&gt;Frivillig tips&lt;/b&gt;" in svar.text
     assert "<script>" not in svar.text
+
+
+def test_forslag_endrer_ikke_oppdrag(klient, lag_bruker, lag_oppdrag, logg_inn_som, db):
+    """R12, FR-23, FR-24: forslaget lagrer eller endrer aldri et oppdrag."""
+    bruker = lag_bruker()
+    lag_oppdrag(oppdragsgiver=bruker)
+    lag_oppdrag()
+    logg_inn_som(klient, bruker)
+
+    def oppdragsrader():
+        db.expire_all()
+        rader = db.execute(select(Oppdrag.__table__).order_by(Oppdrag.id)).mappings()
+        return [dict(rad) for rad in rader]
+
+    def antall_rader():
+        return {
+            modell.__tablename__: db.scalar(select(func.count()).select_from(modell))
+            for modell in (Oppdragsbilde, Interesse, Samtale, Melding)
+        }
+
+    for_forslag = oppdragsrader()
+    antall_for = antall_rader()
+    svar = _send(
+        klient, _token(klient), "Klippe hekken og rake løv i hagen.",
+        tittel="Ny tittel", kategori="hage", postnummer="5006",
+    )
+    assert svar.status_code == 200
+    assert 'data-ki-felt="kategori"' in svar.text
+    assert oppdragsrader() == for_forslag
+    assert antall_rader() == antall_for
+    assert len(for_forslag) == 2
 
 
 def test_samtidige_kvoteforsok_deler_siste_plass_i_postgres(motor, app, monkeypatch):
