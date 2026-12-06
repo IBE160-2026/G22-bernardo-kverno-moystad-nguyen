@@ -332,7 +332,7 @@ Postnummerdata fra Posten Bring, lisensiert under NLOD 2.0.
 | [Sprintstatus](_bmad-output/implementation-artifacts/sprint-status.yaml) | Status for hver epic og story |
 | [Endringsforslag 27. november](_bmad-output/planning-artifacts/sprint-change-proposal-2026-11-27.md) og [3. desember](_bmad-output/planning-artifacts/sprint-change-proposal-2026-12-03.md) | Begrunnelse for bilde av oppdraget (FR-27) og Meldinger (FR-28, FR-29) |
 | [Specer og kontekst for stories](_bmad-output/implementation-artifacts/) | Én `spec-*.md` per story med plan, review-funn og verifikasjon, og `epic-*-context.md` per epic |
-| Retrospektiver | [Epic 1](_bmad-output/implementation-artifacts/epic-1-retro-2026-11-26.md) og [Epic 2–4](_bmad-output/implementation-artifacts/epic-2-3-4-retro-2026-12-03.md) |
+| Retrospektiver | [Epic 1](_bmad-output/implementation-artifacts/epic-1-retro-2026-11-26.md), [Epic 2–4](_bmad-output/implementation-artifacts/epic-2-3-4-retro-2026-12-03.md), [Epic 5–7](_bmad-output/implementation-artifacts/epic-5-6-7-retro-2026-12-06.md) og [sluttretro](_bmad-output/implementation-artifacts/prosjekt-retro-2026-12-06.md) (foreløpig) |
 | [Utsatt arbeid](_bmad-output/implementation-artifacts/deferred-work.md) | Funn fra reviewene som er utsatt, med begrunnelse og hva som er løst senere |
 | [T2](docs/tester/T2-tastatur.md), [T3](docs/tester/T3-skjermleser.md), [T4](docs/tester/T4-bredder-og-zoom.md), [T5](docs/tester/T5-kontrast-og-farge.md) og [T6](docs/tester/T6-brukertest.md) | Protokollene for de manuelle testene av universell utforming og brukertesten |
 | [Modellprøve for FR-24](docs/tester/FR-24-openrouter-modellprove.md) | Gratismodellen i OpenRouter prøvd med fem faste testtekster |
