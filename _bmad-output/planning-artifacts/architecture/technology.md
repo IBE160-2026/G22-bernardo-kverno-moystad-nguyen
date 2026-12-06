@@ -1,5 +1,7 @@
 # Website V2 – arkitektur, teknologi og nøkler
 
+> **Merknad (2026-12-06, #41):** Dette er faglærerens referanse og beskriver Pytagoras Website V2, ikke Nabolagshelten. Den ble brukt som grunnlag for teknologivalgene (Heidi 2026-11-23). Nabolagsheltens egen arkitektur står i `architecture-G22-bernardo-kverno-moystad-nguyen-2026-11-08/ARCHITECTURE-SPINE.md`.
+
 Oversikt over `pytagoras-website-v2` (Pytagoras Forlag), skrevet for å kunne gjenskape oppsettet for en annen nettside.
 Hentet fra koden og dokumentasjonen i repoet (`pyproject.toml`, `package.json`, `.env.example`-filene,
 `docker-compose.yml`, `Caddyfile`, `railway.toml`, `core/config.py`). **Ingen hemmeligheter er lest eller gjengitt** –
