@@ -154,7 +154,7 @@ En person uten konto kan registrere seg med navn, e-post, passord, telefonnummer
 - Gyldige verdier: navn 1–80 tegn; e-post i gyldig format; passord 8–64 tegn; telefonnummer åtte siffer; postnummer som finnes i lista (§3); fødselsdato som ikke er etter dagens dato og høyst 120 år tilbake.
 - Fødselsdato som gir alder under 18 år, avvises. Alderen regnes i norsk tid. Den som fyller 18 i dag, godtas, og den som er født 29. februar, fyller år 1. mars i år som ikke er skuddår.
 - E-post som allerede er i bruk, avvises, uten å skille mellom store og små bokstaver (`Kari@x.no` = `kari@x.no`).
-- Registreringssiden har en kort tekst om personvern: hva som lagres, at navn, postnummer og profil vises for alle innloggede, at telefonnummeret bare deles med motparten når en hjelper er valgt, at beskrivelsen av et oppdrag kan sendes til en ekstern KI-tjeneste, og at kontoen kan slettes.
+- Registreringssiden har en kort tekst om personvern: hvem som er behandlingsansvarlig, hva opplysningene brukes til, hva som lagres, hvor og hvor lenge det lagres, at navn, postnummer og profil vises for alle innloggede, at telefonnummeret bare deles med motparten når en hjelper er valgt, at beskrivelsen av et oppdrag kan sendes til en ekstern KI-tjeneste, og at kontoen kan slettes.
 - «Om meg» er ikke en del av registreringen; den skrives senere i profilen (FR-22).
 - Etter vellykket registrering er brukeren innlogget.
 

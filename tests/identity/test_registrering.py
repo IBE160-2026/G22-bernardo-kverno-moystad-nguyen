@@ -37,12 +37,16 @@ GYLDIG = {
 FELTREKKEFOLGE = ["navn", "epost", "passord", "telefon", "postnummer", "fodselsdato"]
 
 PERSONVERN = [
+    "Nabolagshelten er et studentprosjekt i emnet IBE160 ved Høgskolen i Molde. "
+    "Gruppe 22 er behandlingsansvarlig for opplysningene.",
+    "Vi bruker opplysningene bare til at naboer kan legge ut oppdrag og hjelpe hverandre.",
     "Vi lagrer det du skriver her. Passordet lagres slik at ingen kan lese det.",
+    "Opplysningene lagres i en database i EU (Irland).",
     "Navnet, postnummeret og profilen din vises for alle som er logget inn.",
     "Telefonnummeret ditt vises bare for den andre i et oppdrag, når en hjelper er valgt. "
     "E-post og fødselsdato vises ikke for andre.",
     "«Få forslag» bruker som standard lokal mock-modus. Skjemaet forteller deg før du ber om forslag om beskrivelsen sendes til en ekstern KI-tjeneste.",
-    "Du kan slette kontoen din når du vil, under Profil.",
+    "Opplysningene lagres til du sletter kontoen din. Det kan du gjøre når du vil, under Profil.",
 ]
 
 
@@ -150,7 +154,7 @@ def test_poststed_er_knyttet_til_postnummerfeltet(klient: TestClient) -> None:
 
 
 def test_personvern_over_knappen(klient: TestClient) -> None:
-    """FR-1: personverntekst med fem punkter rett over «Opprett konto»."""
+    """FR-1: personverntekst med åtte punkter rett over «Opprett konto»."""
     html = klient.get("/registrer").text
     seksjon = re.search(r'<section class="personvern" aria-labelledby="([^"]+)">(.*?)</section>', html, re.S)
     assert seksjon
