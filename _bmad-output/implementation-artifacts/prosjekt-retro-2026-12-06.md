@@ -45,9 +45,9 @@ En grov selvvurdering per kriterium ut fra sporene i repoet. Den er ikke en kara
 |---|---|---|---|
 | 1 | Prosess og KI-styring (30 %) | Krav-ID-er går fra PRD via stories og specer til commit-emner. Dokumentene er oppdatert underveis (PRD v1.0–v1.5.1, to endringsforslag). Sesjonslogger knytter KI-økter til commits | Nesten alle commits på `main` er gjort under ett navn (Heidi). Store enkeltcommits i 4.2–4.5, 5.1, 7.1 og 7.2. Logger finnes bare i `.logs/heidi/` til PR #46 er flettet |
 | 2 | Funksjonalitet og omfang (20 %) | Alle 29 FR levert, med roller, flere tilstander og ikke-trivielle regler (R1–R13). Avvik står i §9.2 | Ingen kjente brudd på kjerneflyten |
-| 3 | Kvalitetssikring og testing (15 %) | Over 2 000 automatiske tester, manuelle protokoller T2–T6, review med tre linser i alle specer, og triage-logger som viser hva som ble rettet og avvist | Ingen review eller kommentar på noen PR på GitHub, så sporene av kodegjennomgang finnes bare i specene |
+| 3 | Kvalitetssikring og testing (15 %) | Over 2 000 automatiske tester, manuelle protokoller T2–T6, review med tre linser i alle specer, og triage-logger som viser hva som ble rettet og avvist PR #1–#42 ble flettet uten review eller kommentar på GitHub, så sporene av kodegjennomgang fram til 6.12. finnes i specene. Under arbeid: Jennys review-kommentarer på #24, #33 og #34, og review av #43–#47 |
 | 4 | Design og UX (10 %) | UX-spinene, skisser, T2–T5 bestått, axe i CI | – |
-| 5 | Kodekvalitet og arkitektur (10 %) | Mappene følger AD-1, og en test håndhever importretningen | **Ingen linter eller formatterer i CI.** `app/oppdrag/service.py` er 2 444 linjer |
+| 5 | Kodekvalitet og arkitektur (10 %) | Mappene følger AD-1, og en test håndhever importretningen | Ingen linter i CI fram til 6.12. Under arbeid: ruff i CI på grenen `jenny/ruff-ci`. `app/oppdrag/service.py` er 2 444 linjer |
 | 6 | README og kjørbarhet (10 %) | README med status, kommandoer, testbrukere og lenker. Prøvekjørt med KI på ren maskin | README-testen med en person utenfor gruppen gjenstår (#36) |
 | 7 | Ryddighet (5 %) | gitleaks i CI og på hele historikken, `.env.example` uten nøkler | Sluttkontroll av rotmappen før innlevering (#37) |
 
@@ -64,7 +64,7 @@ En grov selvvurdering per kriterium ut fra sporene i repoet. Den er ikke en kara
 - **Tempoet økte mot slutten.** Byggingen tok elleve dager. 3.12. alene har 75 commits, og fire agentøkter jobbet samtidig. Det ga flettekonflikter i `sprint-status.yaml`, like loggnumre og store commits der en agent bygget en hel story i én økt.
 - **Scope vokste før SM-3 var nådd.** Både bildet (FR-27) og Meldinger (FR-28/29) kom fra produkteierens egne tester og var godt begrunnet. Men README-testen, som sensor vekter direkte, er fortsatt ikke gjort 6.12.
 - **Arbeidet er lite synlig fordelt i git.** Sensorveiledningen sier at ujevn commit-statistikk alene ikke gir trekk, men refleksjonsrapporten bør forklare hvem som gjorde hva, også det som ikke synes i git.
-- **Ingen menneskelig review på GitHub.** All kodegjennomgang er gjort med KI-linser i BMAD, og PR-ene er flettet uten kommentarer.
+- **Lite menneskelig review på GitHub.** Fram til 6.12. ble all kodegjennomgang gjort med KI-linser i BMAD, og PR #1–#42 ble flettet uten kommentarer. Jenny har begynt å legge synlige review-kommentarer på Heidis PR-er (#24, #33 og #34), og Jennys PR-er #43–#47 venter på review fra Heidi.
 - **Noen tiltak ble aldri fulgt opp:** T-7 (sjekk av Vercel-bunten) og T-9 (føre R4 og R8 i `deferred-work.md`).
 
 ## Lærdommer
@@ -83,8 +83,8 @@ En grov selvvurdering per kriterium ut fra sporene i repoet. Den er ikke en kara
 - #36 README-test på ren maskin, med protokoll i `docs/tester/` (Jenny).
 - #37 Sluttkontroll av `main`, Vercel og Supabase, og sletting av testkontoen (story 6.3).
 - PR #43–#47 (Jennys rettinger og logger) til review og fletting.
-- Linter i CI (ruff), egen tråd.
-- Synlig review av PR-er på GitHub.
+- Flett ruff i CI (grenen `jenny/ruff-ci`).
+- Fullfør synlig review på GitHub: Jennys kommentarer på #24, #33 og #34, og Heidis review av #43–#47.
 - Oppdater denne retroen og Epic 6-vurderingen når 6.3 er `done`.
 
 ## Spørsmål til gruppen
