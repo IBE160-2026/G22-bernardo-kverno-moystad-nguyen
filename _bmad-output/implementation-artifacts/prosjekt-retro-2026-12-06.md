@@ -47,7 +47,7 @@ En grov selvvurdering per kriterium ut fra sporene i repoet. Den er ikke en kara
 | 2 | Funksjonalitet og omfang (20 %) | Alle 29 FR levert, med roller, flere tilstander og ikke-trivielle regler (R1–R13). Avvik står i §9.2 | Ingen kjente brudd på kjerneflyten |
 | 3 | Kvalitetssikring og testing (15 %) | Over 2 000 automatiske tester, manuelle protokoller T2–T6, review med tre linser i alle specer, og triage-logger som viser hva som ble rettet og avvist PR #1–#42 ble flettet uten review eller kommentar på GitHub, så sporene av kodegjennomgang fram til 6.12. finnes i specene. Under arbeid: Jennys review-kommentarer på #24, #33 og #34, og review av #43–#47 |
 | 4 | Design og UX (10 %) | UX-spinene, skisser, T2–T5 bestått, axe i CI | – |
-| 5 | Kodekvalitet og arkitektur (10 %) | Mappene følger AD-1, og en test håndhever importretningen | Ingen linter i CI fram til 6.12. Under arbeid: ruff i CI på grenen `jenny/ruff-ci`. `app/oppdrag/service.py` er 2 444 linjer |
+| 5 | Kodekvalitet og arkitektur (10 %) | Mappene følger AD-1, og en test håndhever importretningen | Ingen linter i CI fram til 6.12. Under arbeid: ruff i CI i PR #48. `app/oppdrag/service.py` er 2 444 linjer |
 | 6 | README og kjørbarhet (10 %) | README med status, kommandoer, testbrukere og lenker. Prøvekjørt med KI på ren maskin | README-testen med en person utenfor gruppen gjenstår (#36) |
 | 7 | Ryddighet (5 %) | gitleaks i CI og på hele historikken, `.env.example` uten nøkler | Sluttkontroll av rotmappen før innlevering (#37) |
 
@@ -83,7 +83,7 @@ En grov selvvurdering per kriterium ut fra sporene i repoet. Den er ikke en kara
 - #36 README-test på ren maskin, med protokoll i `docs/tester/` (Jenny).
 - #37 Sluttkontroll av `main`, Vercel og Supabase, og sletting av testkontoen (story 6.3).
 - PR #43–#47 (Jennys rettinger og logger) til review og fletting.
-- Flett ruff i CI (grenen `jenny/ruff-ci`).
+- Flett ruff i CI (PR #48).
 - Fullfør synlig review på GitHub: Jennys kommentarer på #24, #33 og #34, og Heidis review av #43–#47.
 - Oppdater denne retroen og Epic 6-vurderingen når 6.3 er `done`.
 
