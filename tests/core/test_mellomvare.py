@@ -21,12 +21,18 @@ from starlette.responses import JSONResponse, Response
 from app import lag_app
 from app.core import klokke
 from app.core.config import Settings
-from app.core.csrf import BILDET_ER_FOR_STORT, MAKS_KROPP, MAKS_MULTIPART, CsrfMellomvare
+from app.core.csrf import (
+    BILDET_ER_FOR_STORT,
+    CSRF_SEKUNDER,
+    MAKS_KROPP,
+    MAKS_MULTIPART,
+    CsrfMellomvare,
+)
 from app.core.db import hent_db
 from app.core.feil import FeilMellomvare
 from app.core.headere import SIKKERHETSHEADERE, HeaderMellomvare
 from app.core.mellomvare import SesjonMellomvare
-from app.core.sesjon import Innlogget, Innloggingsresultat, Innloggingsutfall, offentlig
+from app.core.sesjon import SESJON_SEKUNDER, Innlogget, Innloggingsresultat, Innloggingsutfall, offentlig
 from app.identity.models import Bruker, Sesjon
 from app.identity.service import IdentityAutentisering, hash_sesjonsnokkel
 
@@ -190,6 +196,13 @@ def test_csrf_cookie_er_httponly_og_samesite_lax(klient: TestClient) -> None:
     assert "HttpOnly" in cookie
     assert "SameSite=Lax" in cookie
     assert "Secure" not in cookie  # bare i produksjon (AD-14)
+
+
+def test_csrf_cookie_varer_lenger_enn_sesjonen(klient: TestClient) -> None:
+    """#38: cookien overlever at nettleseren lukkes, og varer lenger enn sesjonen (FR-2)."""
+    cookie = klient.get("/logg-inn").headers["set-cookie"]
+    assert f"Max-Age={CSRF_SEKUNDER}" in cookie
+    assert CSRF_SEKUNDER > SESJON_SEKUNDER
 
 
 def test_csrf_cookie_byttes_ikke_nar_den_finnes(klient: TestClient) -> None:
