@@ -5,3 +5,5 @@
 - [ ] 2026-12-06 [github-issues-for-apne-punkter](999-2026-12-06-21-04-02-github-issues-for-apne-punkter.md) — #41: rydd åpne punkter i `issues.md`, `deferred-work.md` og `sprint-status.yaml` før innlevering
 - [ ] 2026-12-06 [personverntekst](997-2026-12-06-21-34-00-personverntekst.md) — gruppen avklarer om «Gruppe 22» skal stå som behandlingsansvarlig, og om personvernteksten skal ha en kontaktadresse (PR #43)
 - [ ] 2026-12-06 [personverntekst](997-2026-12-06-21-34-00-personverntekst.md) — tester kan ikke kjøres lokalt på Jennys Windows-PC (`_ssl` blokkeres av Smart App Control); CI er testkjøringen inntil dette er løst
+- [ ] 2026-12-07 [review-av-heidis-pr-er](990-2026-12-07-00-10-00-review-av-heidis-pr-er.md) — følg opp Heidis svar på kommentarene på PR #33 og #24, og punkt 3 på #34 (vilkår for gratismodellen); lag issues for det som skal rettes
+- [ ] 2026-12-07 [review-av-heidis-pr-er](990-2026-12-07-00-10-00-review-av-heidis-pr-er.md) — gi neste PR fra Heidi en review med linjekommentarer før fletting
