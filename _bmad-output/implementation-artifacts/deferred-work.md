@@ -23,6 +23,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-t-1-herding-epic-1.md`
   summary: Ref-vakten på jobben `deploy` (`if: github.ref == 'refs/heads/main'`) hindrer bare publisering fra en annen branch ved et uhell. Den som kan pushe, kan endre `deploy.yml` på sin branch og starte den med `workflow_dispatch`, og jobben får da `MIGRATION_DATABASE_URL` og `VERCEL_TOKEN`.
   evidence: Funnet i reviewen av T-1 (Blind Hunter). `workflow_dispatch` kjører workflow-fila fra den valgte branchen, og repo-hemmeligheter er tilgjengelige for alle brancher. Fantes før T-1. Ekte vern er et GitHub Environment `production` som bare tillater `main`, med hemmelighetene flyttet dit. Det krever en innstilling i GitHub (admin), som ingen i gruppen har (AR-7). Severity medium, lav sannsynlighet (bare gruppemedlemmer kan pushe).
+  resolution: Bevisst utsatt 2026-12-06 (#41). Krever admin i organisasjonen IBE160-2026, som gruppen ikke har. Risikoen er lav fordi bare gruppemedlemmene kan pushe. Står her som kjent risiko.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-1-legge-ut-oppdrag.md`
   summary: `endre_status(..., ikke_passert=True)` gir `Konflikt` («Oppdraget er endret. Last siden på nytt.») også når tidspunktet bare er passert. Brukeren får da en melding som ikke hjelper.
@@ -51,6 +52,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-6-utlopt-innlogging.md`
   summary: 401-siden og den gjenoppbygde kroppen i `SesjonMellomvare` beholder bare siste verdi per feltnavn og ingen filer, så et skjema med gjentatte feltnavn (avkrysningsgruppe, flervalg) mister verdier etter innlogging på 401-siden.
   evidence: Funnet i reviewen av 2.6. Ingen skjema i dag har gjentatte navn, og 401-siden har aldri filfelt, så ingenting går tapt nå. Skjemaene i Epic 4 (profil) og Epic 5 (KI) må enten unngå gjentatte navn eller få mellomvaren over på `form.multi_items()`.
+  resolution: Avklart 2026-12-06 (#41). Ingen skjema har gjentatte feltnavn etter Epic 4, 5 og 7 (spec 4.4 krever det eksplisitt, og eneste avkrysningsboks, `fjern_bilde`, har unikt navn). `SesjonMellomvare` bruker fortsatt `skjema.items()`, så begrensningen gjelder hvis et nytt skjema får gjentatte navn.
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-1-melde-og-trekke-interesse.md`
   summary: Sletting av egne åpne oppdrag ved sletting av konto (story 4.5, FR-4) må slette `interesse`-radene til oppdragene først, ellers feiler den på fremmednøkkelen.
   evidence: Funnet i reviewen av 3.1 (BH, #14). `interesse.oppdrag_id` har fremmednøkkel uten `ON DELETE CASCADE` (AD-2), som `oppdragsbilde`. Seed løser det samme i `bytt_ut_eksempeloppdrag`. Gjelder også `tidligere_hjelper` fra 3.4. Severity medium.
@@ -70,8 +72,19 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-1-manuelle-tester-av-universell-utforming.md`
   summary: Forstørring av bare tekst gjennom operativsystemet (største skriftstørrelse på Android, eller «Tekststørrelse» i Windows) er ikke prøvd manuelt. T4 brukte skjermskalering i Windows, og forstørring av bare tekst er emulert med 200 % CSS-rotstørrelse.
   evidence: Funnet i reviewen av 6.1 (Edge Case Hunter), medium og ikke verifisert. Det avgjøres med fem minutter på Android-telefonen med største skriftstørrelse gjennom UJ-1 og UJ-2, gjerne i økten for T6 (story 6.2). Resultatet føres i T4. I samme økt kan NVDAs ordlyd for treffantallet, feiloppsummeringen og en kvittering skrives ned ordrett i T3.
+  resolution: Bevisst utsatt 2026-12-06 (#41). Ble ikke tatt i økten for T6. 200 % CSS-rotstørrelse i T4 dekker samme risiko (tekst som flyter over), så det tas bare hvis det blir tid før fristen.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-1-samtale-om-et-oppdrag-og-fanen-meldinger.md`
   summary: Korte tilleggsrunder med T2 (tastatur) og T3 (skjermleser) for «Meldinger» og samtalen er ikke lagt inn i protokollene i `docs/tester/`. Gjelder fokus etter «Send», at «Skriv en melding» hopper til feltet, og `aria-describedby` på radene.
   evidence: Funnet i reviewen av 7.1 (Blind Hunter), medium. Står i Definition of Done for Epic 7 og som åpent punkt i `.logs/heidi/issues.md`. Kjøres manuelt én gang for begge storyene, etter 7.2 (eller etter 7.1 hvis 7.2 kuttes).
   resolution: Løst 2026-12-03. Heidi kjørte tilleggsrundene for T2 og T3 etter 7.2, og alt fungerte. Ført i [T2](../../docs/tester/T2-tastatur.md) og [T3](../../docs/tester/T3-skjermleser.md).
+
+- source_spec: `_bmad-output/implementation-artifacts/epic-2-3-4-retro-2026-12-03.md`
+  summary: R4. Kappløp mellom `velg_hjelper` eller `meld_interesse` og sletting av konto. Sluttsjekken `igjen` i `behandle_slettet_konto` ser bare committede skrivinger, så en gravstein kan bli stående som valgt hjelper.
+  evidence: Funnet i retrospektiven for Epic 2–4 (A, E). Merkes bare på Postgres, fordi SQLite serialiserer alt. Samme løsning som R3 (lås raden), men sjeldnere og ikke skadelig for personvernet. Ført her 2026-12-06 etter T-9 (#41). Severity low.
+  resolution: Bevisst utsatt 2026-12-06 (#41). Lite sannsynlig med dagens bruk, og ingen personopplysninger lekker.
+
+- source_spec: `_bmad-output/implementation-artifacts/epic-2-3-4-retro-2026-12-03.md`
+  summary: R8. Ingen forklaring når tilbakemelding er umulig fordi motparten har slettet kontoen. Skjemaet og merket forsvinner uten tekst.
+  evidence: Funnet i retrospektiven for Epic 2–4 (A). Skulle tas i 6.2 hvis brukertesten viste forvirring. T6 nevner ikke dette. Retten krever tekst i EXPERIENCE.md. Ført her 2026-12-06 etter T-9 (#41). Severity low.
+  resolution: Bevisst utsatt 2026-12-06 (#41). Brukertesten (T6) tok det ikke opp, og retten krever ny tekst i EXPERIENCE.md.
