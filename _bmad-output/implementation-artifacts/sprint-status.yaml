@@ -74,7 +74,7 @@ development_status:
   5-1-få-forslag-i-mock-modus: done
   # Utviklet parallelt med story 7.1 etter avklaring med Heidi. Kuttes fortsatt først ved tidspress.
   5-2-ekte-ki-tjeneste-via-openrouter: done
-  epic-5-retrospective: optional
+  epic-5-retrospective: done
 
   epic-6: done
   # Protokollene ligger under docs/tester/. T2–T5 bestått 3.12.2026.
@@ -90,7 +90,7 @@ development_status:
   epic-7: done
   7-1-samtale-om-et-oppdrag-og-fanen-meldinger: done
   7-2-uleste-meldinger-og-tall-i-menyen: done
-  epic-7-retrospective: optional
+  epic-7-retrospective: done
 action_items:
   - id: "epic-1-retro-T1-herding"
     epic: 1
@@ -190,3 +190,18 @@ action_items:
     owner: "Heidi"
     status: open
     ref: "_bmad-output/implementation-artifacts/epic-2-3-4-retro-2026-12-03.md"
+  - id: "epic-5-7-retro-T14-flett-jennys-rettinger"
+    epic: 6
+    action: "Review og flett PR #43–#45 (#39 personverntekst, #38 CSRF Max-Age,
+      #40 doble eksempeloppdrag) før README-testen, så testpersonen prøver den endelige
+      koden"
+    owner: "Heidi, Jenny"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-5-6-7-retro-2026-12-06.md"
+  - id: "epic-5-7-retro-T15-fullfor-6-3"
+    epic: 6
+    action: "README-testen (#36) og sluttkontrollen (#37) fullfører 6.3. Kjør akseptansevurderingen
+      for Epic 6 på nytt, og sett 6.3 og epic-6 til done"
+    owner: "Jenny (#36), Heidi (#37)"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-5-6-7-retro-2026-12-06.md"
