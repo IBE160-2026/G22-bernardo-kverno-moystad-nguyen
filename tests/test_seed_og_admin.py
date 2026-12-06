@@ -20,6 +20,7 @@ from app.ki.models import KiBruk
 from app.identity.service import logg_inn, sjekk_passord
 from app.oppdrag.models import Interesse, Melding, Oppdrag, Oppdragsbilde, Samtale, TidligereHjelper, Tilbakemelding
 from app.oppdrag.service import KONFLIKT, erfaring
+from app.profil.service import slett_konto
 
 from .conftest import ROT, STANDARD_PASSORD
 
@@ -203,6 +204,34 @@ def test_utfort_oppdrag_i_databasen(db, sett_na) -> None:
     assert utfort.versjon == 3
     assert utfort.tidspunkt < T0
     assert erfaring(db, [nora])[nora].fullforte == 1
+
+
+def test_ny_seed_etter_slettet_testkonto_gir_ikke_doble_oppdrag(db, sett_na, lag_bruker, lag_oppdrag) -> None:
+    """#40, story 4.5, FR-4: slettes Kari og seed kjøres på nytt, står ikke gravsteinens utførte
+    «Bytte lyspære i taket» igjen ved siden av den nye kopien, så Nora har ett fullført oppdrag.
+    Andre oppdrag en gravstein eier, røres ikke."""
+    sett_na(T0)
+    seed.last_eksempeldata(db)
+    db.commit()
+    kari = db.scalar(select(Bruker.id).where(Bruker.epost == "kari@eksempel.no"))
+    slett_konto(db, kari)
+    annen = lag_bruker(epost="annen@eksempel.no")
+    eget = lag_oppdrag(oppdragsgiver=annen, tittel="Vaske vinduer", status="avbrutt").id
+    annen.slettet_tidspunkt = T0
+    db.commit()
+    assert db.scalar(select(func.count()).select_from(Oppdrag).where(Oppdrag.oppdragsgiver_id == kari)) > 0
+
+    seed.legg_inn_testbrukere(db)
+    seed.bytt_ut_eksempeloppdrag(db)
+    db.commit()
+
+    nora = db.scalar(select(Bruker.id).where(Bruker.epost == "nora@eksempel.no"))
+    lyspaerer = db.scalars(select(Oppdrag).where(Oppdrag.tittel == "Bytte lyspære i taket")).all()
+    assert len(lyspaerer) == 1
+    assert lyspaerer[0].oppdragsgiver_id != kari
+    assert db.scalar(select(func.count()).select_from(Oppdrag).where(Oppdrag.oppdragsgiver_id == kari)) == 0
+    assert erfaring(db, [nora])[nora].fullforte == 1
+    assert db.get(Oppdrag, eget) is not None
 
 
 def test_eksempeloppdragene_har_hjelper_valgt_etter_tidspunktet() -> None:

@@ -66,6 +66,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-5-slette-egen-konto.md`
   summary: Slettes en testkonto som eier utførte oppdrag i seed (for eksempel Kari eller Sofie), og `python -m app.seed` kjøres på nytt, blir gravsteinens utførte oppdrag stående ved siden av de nye kopiene. Hjelperen får da dobbelt opp i profil og «Mine oppdrag».
   evidence: Funnet i planleggingen av 4.5. `bytt_ut_eksempeloppdrag` finner testbrukerne på e-post, og gravsteinen har ikke lenger e-post. `seed=1` i T1 tømmer alle tabellene og påvirkes ikke. Mulig retting: la `bytt_ut_eksempeloppdrag` også slette oppdrag som en gravstein eier, når tittelen står i `EKSEMPELOPPDRAG`. Severity low.
+  resolution: Løst 2026-12-06 (#40). `bytt_ut_eksempeloppdrag` sletter nå også oppdrag som en gravstein eier, når tittelen står i `EKSEMPELOPPDRAG`. Testet i `tests/test_seed_og_admin.py::test_ny_seed_etter_slettet_testkonto_gir_ikke_doble_oppdrag`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-1-manuelle-tester-av-universell-utforming.md`
   summary: Forstørring av bare tekst gjennom operativsystemet (største skriftstørrelse på Android, eller «Tekststørrelse» i Windows) er ikke prøvd manuelt. T4 brukte skjermskalering i Windows, og forstørring av bare tekst er emulert med 200 % CSS-rotstørrelse.
