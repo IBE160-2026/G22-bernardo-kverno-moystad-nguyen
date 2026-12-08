@@ -27,4 +27,26 @@ Jenny valgte punktet «Retroer for epic 5–7 og en sluttretro» fra lista over 
 
 ### Åpne punkter
 - Gruppen svarer på spørsmålene i begge retroene og bekrefter vurderingene og de foreslåtte overgangene for tiltakene.
-- Oppdater sluttretroen og vurderingen av Epic 6 når 6.3 er `done` (T-15).
+- Oppdater sluttretroen og vurderingen av Epic 6 når 6.3 er `done` (T-15). Gjort 8.12., se under.
+
+## 2026-12-08 kl. 23:22 — Jenny
+
+### Oppgave
+Pushe retroene og åpne PR-en med Heidi som reviewer. Før det skulle retroene oppdateres med lenker til ruff-PR-en og review-kommentarene, slik Claude foreslo 6.12.
+
+### Hva KI-en foreslo
+- `main` hadde fått README-testen, 6.3 og Epic 6 satt til `done` og det nye utseendet (PR #51–#57). Claude flyttet grenen over på oppdatert `main` og løste én konflikt i `sprint-status.yaml` ved å beholde gruppens nye linjer for 6.3.
+- Claude oppdaterte retroene til dagens tilstand: Epic 6 vurdert på nytt til `accepted-with-open-items`, SM-3 oppfylt for oppstarten, T-13 foreslått `done`, T-15 `in-progress` med bare #37 igjen, og `epic-6-retrospective` satt til `done`.
+- Lenker til Jennys review-kommentarer på #24, #33 og #34 og til ruff-PR-en #48 er lagt inn.
+- Nytt punkt under «Hva fungerte» i sluttretroen: README-testen med en ekte nybegynner fant hindringer som prøvekjøringen med KI ikke fant.
+
+### Jennys vurderinger
+- Hun sa «vent» 6.12. og ba om en vurdering av om pushen burde vente. Hun godtok å vente.
+- 8.12. svarte hun «ja» på å pushe retroene nå og åpne PR-en.
+
+### Resultat
+- Retroene, `sprint-status.yaml` og denne loggen er oppdatert på grenen `jenny/retro-epic-5-7`.
+
+### Åpne punkter
+- Gruppen svarer på spørsmålene i retroene og bekrefter vurderingene og de foreslåtte overgangene for tiltakene.
+- Oppdater sluttretroen etter sluttkontrollen (#37).
