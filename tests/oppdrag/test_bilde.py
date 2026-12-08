@@ -41,6 +41,7 @@ T0 = datetime(2026, 11, 24, 12, 0, tzinfo=timezone.utc)
 TS = int(T0.timestamp())
 MAKE = "Måke snø i innkjørselen"
 KATTEN = "Mate katten i helgen"
+SEED_BILDER = len(seed.EKSEMPELOPPDRAG)  # alle eksempeloppdragene har bilde (2026-12-08)
 LUFTE = "Lufte hunden mens jeg er bortreist"  # Karis avbrutte
 CSRF = re.compile(r'name="csrf_token" value="([^"]+)"')
 SKJEMA_ID = re.compile(r'name="skjema_id" value="([^"]+)"')
@@ -279,14 +280,14 @@ def test_feil_format_gir_422_ved_bildet(som, db: Session, data: bytes, navn: str
     assert attrs(html, "input", name="bildetekst")["value"] == TEKST
     assert attrs(html, "input", name="tittel")["value"] == "Min tittel"
     assert "bilde_beholdt" not in html and "Fjern bildet" not in html
-    assert antall(db, Oppdrag) == for_ and antall(db, Oppdragsbilde) == 4
+    assert antall(db, Oppdrag) == for_ and antall(db, Oppdragsbilde) == SEED_BILDER
 
 
 def test_for_stor_fil(som, db: Session) -> None:
     svar = send_ny(som("kari"), data=bilder.for_stor(), bildetekst=TEKST)
     assert svar.status_code == 422
     assert feltfeil(svar.text, "bilde") == FOR_STORT
-    assert antall(db, Oppdragsbilde) == 4
+    assert antall(db, Oppdragsbilde) == SEED_BILDER
 
 
 def test_for_mange_piksler(som, db: Session) -> None:
@@ -321,7 +322,7 @@ def test_bildetekst_mangler_beholder_bildet(som, db: Session, bildetekst: str, m
     assert "data-uten-bilde" not in attrs(html, "div", id="bildetekst-felt")
     beholdt = BEHOLDT.search(html).group(1)
     assert bilder.apne(base64.b64decode(beholdt)).format == "JPEG"
-    assert antall(db, Oppdragsbilde) == 4
+    assert antall(db, Oppdragsbilde) == SEED_BILDER
 
 
 def _beholdt_fra_422(klient: TestClient) -> tuple[str, str]:
@@ -357,7 +358,7 @@ def test_forfalsket_beholdt_bilde(som, db: Session, beholdt: str, melding: str) 
     svar = send_ny(som("kari"), bildetekst=TEKST, bilde_beholdt=beholdt)
     assert svar.status_code == 422
     assert feltfeil(svar.text, "bilde") == melding
-    assert antall(db, Oppdragsbilde) == 4
+    assert antall(db, Oppdragsbilde) == SEED_BILDER
 
 
 def test_forfalsket_beholdt_over_4_mib_gir_feltfeilen(som, db: Session) -> None:
@@ -366,7 +367,7 @@ def test_forfalsket_beholdt_over_4_mib_gir_feltfeilen(som, db: Session) -> None:
     svar = send_ny(som("kari"), bildetekst=TEKST, bilde_beholdt=base64.b64encode(bilder.for_stor()).decode())
     assert svar.status_code == 422
     assert feltfeil(svar.text, "bilde") == FOR_STORT
-    assert antall(db, Oppdragsbilde) == 4
+    assert antall(db, Oppdragsbilde) == SEED_BILDER
 
 
 def test_ny_fil_og_beholdt_bilde_av_maks_storrelse_er_under_kroppsgrensen(som, db: Session) -> None:
@@ -375,7 +376,7 @@ def test_ny_fil_og_beholdt_bilde_av_maks_storrelse_er_under_kroppsgrensen(som, d
     svar = send_ny(som("kari"), data=bilder.for_stor()[:-2], bildetekst="",
                    bilde_beholdt=base64.b64encode(bilder.for_stor()[:-2]).decode())
     assert svar.status_code == 422
-    assert antall(db, Oppdragsbilde) == 4
+    assert antall(db, Oppdragsbilde) == SEED_BILDER
 
 
 def test_ny_ugyldig_fil_og_gyldig_beholdt(som, db: Session) -> None:
@@ -421,7 +422,7 @@ def test_dobbel_innsending_gir_en_rad_i_hver_tabell(som, db: Session) -> None:
     assert forste.status_code == andre.status_code == 303
     assert forste.headers["location"] == andre.headers["location"]
     assert antall(db, Oppdrag) == len(seed.EKSEMPELOPPDRAG) + 1
-    assert antall(db, Oppdragsbilde) == 5
+    assert antall(db, Oppdragsbilde) == SEED_BILDER + 1
 
 
 def test_xss_i_bildeteksten_vises_som_tekst(som, db: Session) -> None:
@@ -460,6 +461,8 @@ def test_ingen_tilgang_gir_samme_404(som, db: Session, lag_bilde, sti: str) -> N
     lufte = oppdrag_med_tittel(db, LUFTE)
     lag_bilde(lufte, bildetekst="Hundebånd ved døra")
     uten = oppdrag_med_tittel(db, "Raking av løv i hagen")
+    db.delete(bilde_for(db, uten.id))  # alle i seed har bilde, så dette fjernes først
+    db.flush()
     klient = som("ola")
     finnes_ikke = klient.get("/oppdrag/999999")
     fjern_csrf = re.compile(r'value="[^"]*"')
@@ -491,15 +494,15 @@ def test_andre_sider_har_fortsatt_no_store(som, db: Session) -> None:
 # ---------- oversikt, detaljer og «Mine oppdrag» (FR-10, FR-18, UX-DR33) ----------
 
 
-def test_ola_ser_to_av_fire_kort_med_bilde(som, db: Session) -> None:
-    """Seed: Karis «Måke snø» og Noras «Mate katten» har bilde, de to andre ikke. Ingen plassholder."""
+def test_ola_ser_fire_kort_med_bilde(som, db: Session) -> None:
+    """Seed: alle fire kortene Ola ser i 0571 har bilde (alle eksempeloppdragene har bilde, 2026-12-08)."""
     html = som("ola").get("/").text
     assert html.count('<div class="kort kort--lenke">') == 4
     kort = [a for a in bilder_i(html) if a.get("class") == "kort__bilde"]
+    assert len(kort) == 4
     make, katten = oppdrag_med_tittel(db, MAKE), oppdrag_med_tittel(db, KATTEN)
-    assert sorted(a["src"] for a in kort) == sorted(
-        f"/oppdrag/{o.id}/bilde/liten?v={o.versjon}-{TS}" for o in (make, katten)
-    )
+    srcer = {a["src"] for a in kort}
+    assert {f"/oppdrag/{o.id}/bilde/liten?v={o.versjon}-{TS}" for o in (make, katten)} <= srcer
     assert all(a["alt"] == "" and a["loading"] == "lazy" for a in kort)
     # Bildet står først i kortet, før kategorien og tittellenken.
     start = html.index(f'/oppdrag/{make.id}/bilde/liten')
@@ -513,7 +516,19 @@ def test_mine_oppdrag_viser_aldri_bilde(som) -> None:
 
 def test_detaljer_uten_bilde_har_ingen_img(som, db: Session) -> None:
     uten = oppdrag_med_tittel(db, "Raking av løv i hagen")
+    db.delete(db.get(Oppdragsbilde, uten.id))  # alle i seed har bilde, så dette fjernes først
+    db.flush()
     assert "<img" not in som("ola").get(f"/oppdrag/{uten.id}").text
+
+
+def test_kort_uten_bilde_har_ingen_plassholder(som, db: Session) -> None:
+    """Et kort uten bilde i oversikten har verken `<img>` eller plassholder."""
+    uten = oppdrag_med_tittel(db, "Raking av løv i hagen")
+    db.delete(db.get(Oppdragsbilde, uten.id))
+    db.flush()
+    html = som("ola").get("/").text
+    kort = [a for a in bilder_i(html) if a.get("class") == "kort__bilde"]
+    assert len(kort) == 3 and not any(f"/oppdrag/{uten.id}/bilde" in a["src"] for a in kort)
 
 
 # ---------- redigering (FR-6, FR-27) ----------
@@ -640,6 +655,8 @@ def test_rediger_uten_csrf_med_fil_gir_403(som, db: Session) -> None:
 def test_redigering_uten_bilde_som_for(som, db: Session) -> None:
     """Invariant 2.5 (T-6): et oppdrag uten bilde redigeres som før, og bildeteksten ignoreres."""
     baere = oppdrag_med_tittel(db, "Bære ved opp til tredje etasje")
+    db.delete(bilde_for(db, baere.id))  # alle i seed har bilde, så dette fjernes først
+    db.flush()
     klient = som("kari")
     html = klient.get(f"/oppdrag/{baere.id}/rediger").text
     assert '<label for="bilde">Bilde (valgfritt)</label>' in html and "Fjern bildet" not in html

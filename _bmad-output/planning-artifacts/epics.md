@@ -843,7 +843,7 @@ slik at hjelperen lettere ser hva jobben er.
 
 **Gitt** seed
 **Når** eksempeldataene lastes
-**Så** har 4 av oppdragene bilder tegnet av seed (uten personer og adresser), i ulike kategorier.
+**Så** har alle 15 oppdragene bilder fra `data/eksempelbilder/` (KI-genererte illustrasjoner uten mennesker, ansikter, kroppsdeler, tekst og adresser, høyst 200 KB hver), behandlet som en opplasting. Endret 2026-12-08 fra «4 av oppdragene, tegnet av seed» etter Jennys beslutning.
 
 **Gitt** T1
 **Når** testen kjøres

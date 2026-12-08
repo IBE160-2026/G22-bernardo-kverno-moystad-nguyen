@@ -168,9 +168,10 @@ def test_rutenavn_er_unike_og_folger_monsteret() -> None:
     assert stier["oppdrag.bilde_liten"] == ("/oppdrag/{id:int}/bilde/liten", ("GET",))
 
 
-def test_bare_bilde_og_seed_importerer_pil() -> None:
-    """AD-18: bare `oppdrag/bilde.py` åpner opplastede filer. `app/seed.py` tegner eksempelbildene."""
-    tillatt = {APP / "oppdrag" / "bilde.py", APP / "seed.py"}
+def test_bare_bilde_importerer_pil() -> None:
+    """AD-18: bare `oppdrag/bilde.py` åpner bilder. Seed leser eksempelbildene som filer og sender
+    dem gjennom `oppdrag/bilde.py` (endret 2026-12-08, før tegnet seed dem med Pillow)."""
+    tillatt = {APP / "oppdrag" / "bilde.py"}
     importerer_pil = {
         fil for fil in python_filer(APP)
         if any(modul == "PIL" or modul.startswith("PIL.") for modul in importerte_moduler(fil))
