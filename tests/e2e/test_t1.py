@@ -1273,11 +1273,13 @@ def test_ingen_vannrett_rulling_ved_320(page: Page, hjelpere: dict, side: str) -
         "tilbakemelding-feltfeil",
         "nytt-oppdrag-steg-2",
         "mine-oppdrag-med-hjelper",
+        "oversikt",
     ],
 )
 def test_stor_tekst_og_tekstavstand_ved_320(page: Page, hjelpere: dict, side: str) -> None:
     """NFR-6, NFR-7 (story 6.1, T4): logo, kvittering, feiloppsummering, status- og kategorimerker brytes
-    ved 200 % tekst og tekstavstand etter WCAG 1.4.12, uten vannrett rulling ved 320 px."""
+    ved 200 % tekst og tekstavstand etter WCAG 1.4.12, uten vannrett rulling ved 320 px. «oversikt»
+    dekker kategorifilteret, der «Bærehjelp/flytting» må kunne brytes (T4, tilleggsrunde 8.12.2026)."""
     page.set_viewport_size({"width": 320, "height": 640})
     SIDER[side](page, hjelpere)
     page.add_style_tag(content="html { font-size: 200%; }")
@@ -1300,3 +1302,50 @@ def test_stor_tekst_og_tekstavstand_ved_320(page: Page, hjelpere: dict, side: st
         f"«{side}» med fokus på «Hopp til innholdet»: scrollWidth {scroll} > clientWidth {klient}; "
         f"{page.evaluate(FOR_BREDE)}"
     )
+
+
+KOLONNER_I_BUNNMENYEN = (
+    "() => getComputedStyle(document.querySelector('.meny--bunn .meny__liste'))"
+    ".gridTemplateColumns.split(' ').length"
+)
+
+
+def test_bunnmenyen_far_to_rader_ved_stor_tekst(page: Page, hjelpere: dict) -> None:
+    """NFR-6, NFR-7 (T4, 8.12.2026): ved 320 px har bunnmenyen fire valg på én rad med vanlig tekst,
+    men to rader med to valg ved 200 % tekst, så menyordene ikke brytes midt i."""
+    page.set_viewport_size({"width": 320, "height": 640})
+    oversikt(page, hjelpere)
+    assert page.evaluate(KOLONNER_I_BUNNMENYEN) == 4
+    page.add_style_tag(content="html { font-size: 200%; }")
+    assert page.evaluate(KOLONNER_I_BUNNMENYEN) == 2
+    scroll, klient = page.evaluate(RULLING)
+    assert scroll <= klient, f"scrollWidth {scroll} > clientWidth {klient}; {page.evaluate(FOR_BREDE)}"
+
+
+def test_kategorifilteret_brytes_etter_skrastreken(page: Page, hjelpere: dict) -> None:
+    """NFR-6, NFR-7 (T4, 8.12.2026): ved 320 px og 200 % tekst brytes «Bærehjelp/flytting» etter
+    skråstreken, ikke midt i et ord."""
+    page.set_viewport_size({"width": 320, "height": 640})
+    oversikt(page, hjelpere)
+    page.add_style_tag(content="html { font-size: 200%; }")
+    linjer = page.locator("a.kategoriknapp--filter", has_text="flytting").evaluate(
+        """(lenke) => {
+            const tekst = [...lenke.querySelectorAll('span')].at(-1);
+            const omrade = document.createRange();
+            omrade.selectNodeContents(tekst);
+            const stykker = [];
+            const gange = document.createTreeWalker(tekst, NodeFilter.SHOW_TEXT);
+            let node, linje = '', topp = null;
+            while ((node = gange.nextNode())) {
+                for (let i = 0; i < node.length; i++) {
+                    omrade.setStart(node, i); omrade.setEnd(node, i + 1);
+                    const y = Math.round(omrade.getBoundingClientRect().top);
+                    if (topp !== null && y !== topp) { stykker.push(linje); linje = ''; }
+                    topp = y; linje += node.data[i];
+                }
+            }
+            stykker.push(linje);
+            return stykker;
+        }"""
+    )
+    assert linjer == ["Bærehjelp/", "flytting"], linjer
