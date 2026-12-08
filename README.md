@@ -14,7 +14,7 @@ Appen har én kjerneflyt: legge ut et oppdrag → melde interesse → velge hjel
 
 ## Status
 
-Frist for innlevering er 15. desember 2026. Tabellen viser status 4. desember 2026. Ingen krav er kuttet: alle Må- og Bør-krav i PRD-en (FR-1–FR-29, NFR-1–NFR-12) er levert. NFR-1 og SM-3 bekreftes av README-testen med en person utenfor gruppen, som gjenstår.
+Frist for innlevering er 15. desember 2026. Tabellen viser status 4. desember 2026. Ingen krav er kuttet: alle Må- og Bør-krav i PRD-en (FR-1–FR-29, NFR-1–NFR-12) er levert. NFR-1 og SM-3 bekreftes av README-testen med en person utenfor gruppen. Den første testen 8. desember 2026 viste at installasjonen av Git og uv var for vanskelig uten hjelp. README er rettet, og testen gjentas ([protokoll](docs/tester/readme-test-ekstern.md)).
 
 | Område | Status |
 |---|---|
@@ -22,7 +22,7 @@ Frist for innlevering er 15. desember 2026. Tabellen viser status 4. desember 20
 | Kjerneflyt og profiler (Epic 1–4) | Ferdig, inkludert bilder, tilbakemeldinger og kontosletting |
 | KI-forslag (Epic 5) | Ferdig. Mock-modus (5.1) er standard lokalt og i testene. Produksjon bruker OpenRouter (5.2) med den faste gratismodellen, se [Forslag i «Nytt oppdrag»](#forslag-i-nytt-oppdrag). |
 | Meldinger (Epic 7) | Ferdig: samtaler og fanen «Meldinger» (7.1), og uleste meldinger med tall i menyen (7.2), med tilleggsrunder i T2 og T3 |
-| Kvalitetssikring (Epic 6) | T2–T5 er ferdige. T6 er godtatt 4. desember 2026 med målebegrensningen i protokollen. Klargjøring for sensor (6.3) pågår: README-testen med en person utenfor gruppen og sluttkontrollen før innlevering gjenstår, se [leveransekontrollen](docs/tester/leveransekontroll.md). |
+| Kvalitetssikring (Epic 6) | T2–T5 er ferdige. T6 er godtatt 4. desember 2026 med målebegrensningen i protokollen. Klargjøring for sensor (6.3) pågår: README-testen med en person utenfor gruppen ble gjort 8. desember 2026 og gjentas etter rettingene i README ([protokoll](docs/tester/readme-test-ekstern.md)). Sluttkontrollen før innlevering gjenstår, se [leveransekontrollen](docs/tester/leveransekontroll.md). |
 
 Se [sprintstatus](_bmad-output/implementation-artifacts/sprint-status.yaml) og [epics og stories](_bmad-output/planning-artifacts/epics.md).
 
@@ -34,30 +34,55 @@ Produksjonsversjonen ligger på <https://nabolagshelten.vercel.app/>. Der finnes
 
 ### Forutsetninger
 
-- [uv](https://docs.astral.sh/uv/getting-started/installation/), testet med 0.12.13. Sjekk med `uv --version`, og oppdater med `uv self update` hvis den er eldre.
-- Python 3.12. Har du ikke Python 3.12, laster `uv sync` det ned automatisk (versjonen står i `.python-version`).
-- [Git](https://git-scm.com/downloads), testet med 2.55. Sjekk med `git --version`. Lokal oppstart bruker SQLite og krever ingen separat databaseserver, Node eller Docker.
+Du trenger Git og uv. Har du ikke Python 3.12, laster `uv sync` det ned automatisk (versjonen står i `.python-version`). Lokal oppstart bruker SQLite og krever ingen separat databaseserver, Node eller Docker.
+
+Alle kommandoene skrives i en terminal:
+
+- **Windows:** Trykk Windows-tasten, skriv `PowerShell` og trykk Enter.
+- **Mac:** Trykk Cmd + mellomrom, skriv `Terminal` og trykk Enter.
+
+Skriv eller lim inn én kommando om gangen, og trykk Enter etter hver.
+
+**1. Sjekk om du har Git og uv fra før**
+
+```bash
+git --version
+uv --version
+```
+
+Får du et versjonsnummer, for eksempel `git version 2.55.0` og `uv 0.12.13`, er verktøyet installert, og du kan gå videre til [Start appen](#start-appen). Er uv eldre enn 0.12.13, oppdaterer du med `uv self update`. Får du en feilmelding som `The term 'git' is not recognized` (Windows) eller `command not found` (Mac), mangler verktøyet. På Mac kan `git --version` i stedet åpne et vindu som tilbyr å installere «Command Line Tools». Installer det som mangler, som vist under.
+
+**2. Installer det som mangler**
+
+| | Windows (PowerShell) | Mac (Terminal) |
+| --- | --- | --- |
+| Git | `winget install --id Git.Git -e --source winget` | Velg «Installer» i vinduet som `git --version` åpner, og vent til det er ferdig. |
+| uv | `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 \| iex"` | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
+
+Godta eventuelle spørsmål om tillatelse underveis. Kommandoene er hentet fra installasjonssidene til [Git](https://git-scm.com/downloads) og [uv](https://docs.astral.sh/uv/getting-started/installation/).
+
+**3. Lukk terminalen og åpne den på nytt**
+
+Det er nødvendig for at terminalen skal finne de nye programmene. Kjør deretter `git --version` og `uv --version` igjen. Begge skal nå vise et versjonsnummer. Testet med Git 2.55 og uv 0.12.13.
 
 ### Start appen
 
-Klon repoet og gå inn i rotmappa. Har du allerede en lokal kopi, starter du med `uv sync`.
+Har du allerede en lokal kopi av repoet, går du inn i rotmappa og begynner på steg 3.
 
-```bash
-git clone https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen.git
-cd G22-bernardo-kverno-moystad-nguyen
-```
+Kjør kommandoene én og én, i denne rekkefølgen:
 
-Kjør fra rotmappa i repoet:
+| Steg | Kommando | Hva du skal se |
+| --- | --- | --- |
+| 1. Last ned repoet | `git clone https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen.git` | Linjer som slutter med `done.` |
+| 2. Gå inn i mappa | `cd G22-bernardo-kverno-moystad-nguyen` | Mappenavnet vises foran markøren. |
+| 3. Installer avhengigheter | `uv sync` | `Installed … packages`. Første gang kan uv også laste ned Python. |
+| 4. Lag database og testdata | `uv run python -m app.seed` | `Databasen er klar`, `Testbrukere: 6` og `Eksempeloppdrag: 15`. |
+| 5. Start appen | `uv run uvicorn main:app --reload` | `Uvicorn running on http://127.0.0.1:8000` |
 
-```bash
-uv sync
-uv run python -m app.seed
-uv run uvicorn main:app --reload
-```
+La terminalen stå åpen mens appen kjører. Åpne <http://127.0.0.1:8000/> i nettleseren og logg inn med en av [testbrukerne](#testbrukere-bare-for-lokal-testing), eller lag en ny konto under «Registrer deg» (<http://127.0.0.1:8000/registrer>). Stopp appen med Ctrl + C i terminalen.
 
 - `uv sync` installerer avhengighetene i `.venv/` med de låste versjonene i `uv.lock`.
 - `uv run python -m app.seed` kjører `alembic upgrade head`. Det lager SQLite-fila `nabolagshelten.db` med tabellene og postnumrene, og legger inn de seks testbrukerne og de 15 eksempeloppdragene under. Seed kan kjøres flere ganger: brukere som finnes, røres ikke, og testbrukernes oppdrag og interessene for dem legges inn på nytt, så tidspunktene alltid er regnet fra når du kjørte seed. Oppdrag du har laget for hånd på testkontoene, forsvinner derfor når du kjører seed på nytt. Andre brukere og deres oppdrag røres ikke.
-- Åpne <http://127.0.0.1:8000/> i nettleseren og logg inn med en av testbrukerne, eller lag en ny konto under «Registrer deg» (<http://127.0.0.1:8000/registrer>). Stopp appen med Ctrl+C.
 
 ### Forslag i «Nytt oppdrag»
 
