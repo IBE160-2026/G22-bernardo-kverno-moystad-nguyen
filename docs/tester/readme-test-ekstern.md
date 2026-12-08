@@ -49,4 +49,6 @@ Hun fulgte den rettede versjonen av README fra #52.
 
 **Vurdering** SM-3 er påvist for oppstarten av appen: en person utenfor gruppen uten IT-bakgrunn kom fra første README-steg til innlogget som Ola på 14 minutter, bare med README. Installasjonen av Git og uv etter den nye README-teksten er ikke prøvd av en testperson, fordi verktøyene var installert fra runde 1, og runde 2 var ikke på en ren maskin.
 
+**Beslutning** Gruppen satte 8. desember 2026 story 6.3 og epic-6 til ferdig. Installasjonsinstruksjonene for Git og uv er utarbeidet og dokumentert, og gruppen vurderer arbeidet som tilstrekkelig ferdigstilt. Test av installasjonen på en helt ren maskin regnes som en gjenstående verifisering, ikke som en hindring for å anse oppgaven som ferdig.
+
 **Begrensning i metoden** Tidene er notert av testpersonen selv. Det ble ikke tatt skjermbilder. Den utfylte e-posten fra runde 1 er hos Jenny.
