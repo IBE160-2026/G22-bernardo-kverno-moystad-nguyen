@@ -193,7 +193,7 @@ EKSEMPELOPPDRAG: tuple[Eksempeloppdrag, ...] = (
     Eksempeloppdrag("nora@eksempel.no", "Flytte sofa ned i kjelleren",
                     "En tung sofa skal ned én trapp til kjelleren. Det trengs to personer.",
                     "baerehjelp-flytting", "0572", 5, 17, 600, 2,
-                    bilde="sofa", bildetekst="Sofa pakket inn på en tralle"),
+                    bilde="sofa", bildetekst="Sofa pakket inn på en tralle, klar til å flyttes"),
     Eksempeloppdrag("nora@eksempel.no", "Henge opp gardiner",
                     "Jeg trenger hjelp til å henge opp tre gardinstenger. Drill og skruer finnes.",
                     "annet", "0572", 8, 13, 350, 1,
