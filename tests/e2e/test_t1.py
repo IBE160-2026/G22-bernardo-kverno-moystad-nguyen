@@ -1323,8 +1323,9 @@ def test_bunnmenyen_far_to_rader_ved_stor_tekst(page: Page, hjelpere: dict) -> N
 
 
 def test_kategorifilteret_brytes_etter_skrastreken(page: Page, hjelpere: dict) -> None:
-    """NFR-6, NFR-7 (T4, 8.12.2026): ved 320 px og 200 % tekst brytes «Bærehjelp/flytting» etter
-    skråstreken, ikke midt i et ord."""
+    """NFR-6, NFR-7 (T4, 8.12.2026): ved 320 px og 200 % tekst brytes «Bærehjelp/flytting» ved
+    skråstreken, ikke midt i et ord. Om skråstreken havner før eller etter bruddet, avhenger av
+    skrifttypen, så begge godtas."""
     page.set_viewport_size({"width": 320, "height": 640})
     oversikt(page, hjelpere)
     page.add_style_tag(content="html { font-size: 200%; }")
@@ -1348,4 +1349,4 @@ def test_kategorifilteret_brytes_etter_skrastreken(page: Page, hjelpere: dict) -
             return stykker;
         }"""
     )
-    assert linjer == ["Bærehjelp/", "flytting"], linjer
+    assert linjer in (["Bærehjelp/", "flytting"], ["Bærehjelp", "/flytting"]), linjer
