@@ -84,7 +84,7 @@ development_status:
   # 6.3: PR #35 med README, PRD v1.5.1 og leveransekontroll. README-testen i to runder 8.12.2026 (PR #53, #54, docs/tester/readme-test-ekstern.md).
   # Gruppen satte 6.3 til done 8.12.2026: installasjonen av Git og uv er dokumentert, men ikke verifisert på en ren maskin. Det regnes som gjenstående verifisering. Sluttkontrollen før innlevering følges opp i #37.
   6-3-readme-og-repo-klare-for-sensor: done
-  epic-6-retrospective: optional
+  epic-6-retrospective: done
 
   # Epic 7 (Meldinger, Bør) bygges før 6.3 og 5.2 (sprint-change-proposal-2026-12-03)
   epic-7: done
@@ -201,7 +201,8 @@ action_items:
   - id: "epic-5-7-retro-T15-fullfor-6-3"
     epic: 6
     action: "README-testen (#36) og sluttkontrollen (#37) fullfører 6.3. Kjør akseptansevurderingen
-      for Epic 6 på nytt, og sett 6.3 og epic-6 til done"
+      for Epic 6 på nytt, og sett 6.3 og epic-6 til done. 8.12.: README-testen gjort,
+      6.3 og epic-6 done, vurderingen kjørt på nytt; #37 gjenstår"
     owner: "Jenny (#36), Heidi (#37)"
-    status: open
+    status: in-progress
     ref: "_bmad-output/implementation-artifacts/epic-5-6-7-retro-2026-12-06.md"
