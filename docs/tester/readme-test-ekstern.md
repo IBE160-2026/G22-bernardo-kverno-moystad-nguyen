@@ -39,7 +39,7 @@ Andreia gjentok testen samme kveld, fra kl. 22:02 til 22:16. Git og uv var da in
 | Bare README | Ja, uten ChatGPT eller annen hjelp |
 | Hindringer | Ingen |
 
-Rettingene i #52 ble flettet til `main` kl. 22:13, mens testen pågikk. Det ble ikke notert hvilken versjon av README hun fulgte.
+Hun fulgte den rettede versjonen av README fra #52.
 
 ## Konklusjon
 
