@@ -273,4 +273,4 @@ slik at hjelperen lettere ser hva jobben er.
 
 ## Tillegg 2026-12-08: eksempelbildene
 
-Rad 9 og akseptansekriteriet om 4 bilder tegnet av seed gjelder ikke lenger. Etter Jennys beslutning 2026-12-08 har alle 15 eksempeloppdragene et KI-generert bilde i `data/eksempelbilder/` (uten mennesker, ansikter, kroppsdeler, tekst, husnummer og bilskilt, NFR-9), skalert ned til høyst 1024 × 576 px og 200 KB hver (cirka 1,3 MB til sammen). Bildene er laget av Jenny, så det er ingen lisensspørsmål. Seed bruker ikke lenger Pillow, og bare `oppdrag/bilde.py` importerer PIL (AD-18). Resten av forslaget står som det ble godkjent.
+Rad 9 og akseptansekriteriet om 4 bilder tegnet av seed gjelder ikke lenger. Etter Jennys beslutning 2026-12-08 har alle 15 eksempeloppdragene et KI-generert bilde i `data/eksempelbilder/` (uten mennesker, ansikter, kroppsdeler, tekst, husnummer og bilskilt, NFR-9), skalert ned til høyst 1024 × 576 px og 200 KB hver (cirka 1,3 MB til sammen). Jenny laget bildene med KI-agenten i Gemini etter sin egen stilmal. Seed bruker ikke lenger Pillow, og bare `oppdrag/bilde.py` importerer PIL (AD-18). Resten av forslaget står som det ble godkjent.
