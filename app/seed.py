@@ -58,9 +58,10 @@ Story 7.2 (FR-29, AD-19): lest-status settes etter meldingene (`_sett_lest_statu
 unntatt meldingene med `ulest=True`. Kari har 2 uleste fra Nora på «Måke snø i innkjørselen», og Ola
 har 1 («Takk, Ola!» fra Kari). Alle andre har ingen uleste.
 
-Fire av eksempeloppdragene har bilde (FR-27, story 2.7). Bildene tegnes her med
-Pillow (`tegn_bilde`), uten personer og tekst, og går gjennom
-`oppdrag/bilde.py` som en vanlig opplasting. Ingen bildefiler i repoet.
+Alle 15 eksempeloppdragene har bilde (FR-27, story 2.7, endret 2026-12-08). Bildene er
+KI-genererte illustrasjoner som Jenny laget, uten mennesker, ansikter, kroppsdeler, tekst,
+husnummer og bilskilt (NFR-9). De ligger nedskalert (1024 × 576 eller mindre, JPEG) i
+`data/eksempelbilder/` og går gjennom `oppdrag/bilde.py` som en vanlig opplasting.
 
 Testbrukerne og eksempeloppdragene er bare for lokal testing. Tabellene står også i README.
 """
@@ -71,12 +72,10 @@ import sys
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from functools import cache
-from io import BytesIO
 from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from PIL import Image, ImageDraw
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
@@ -147,7 +146,7 @@ class Eksempeloppdrag:
     # E-posten til hjelperen som utførte oppdraget. Oppdraget går gjennom
     # `endre_status` apen → hjelper_valgt → utfort, med hjelperen som valgt hjelper.
     utfort_av: str | None = None
-    # Motivet `tegn_bilde` tegner (FR-27), og bildeteksten («Hva viser bildet?»).
+    # Fila i `data/eksempelbilder/` uten «.jpg» (FR-27), og bildeteksten («Hva viser bildet?»).
     bilde: str | None = None
     bildetekst: str | None = None
     # Timer siden en vesentlig endring (tidspunkt, godtgjørelse eller postnummer): gir
@@ -164,9 +163,8 @@ class Eksempeloppdrag:
 # Bare for lokal testing. Oppdiktede oppdrag (NFR-2). Bare Kari, Nora og Sofie eier
 # oppdrag. Alle seks kategorier finnes blant de åpne, ett er utgått, ett avbrutt og
 # ett utført med Nora som hjelper, så oppdragsgiverblokken på Noras oppdrag viser
-# «1 fullført oppdrag» (FR-9, story 2.3). Fire oppdrag i fire kategorier har bilde (FR-27,
-# story 2.7): Ola i 0571 ser to kort med bilde og to uten, og Kari kan bytte og fjerne
-# bildet på «Måke snø i innkjørselen».
+# «1 fullført oppdrag» (FR-9, story 2.3). Alle 15 oppdragene har bilde (FR-27, story 2.7,
+# endret 2026-12-08), og Kari kan bytte og fjerne bildet på «Måke snø i innkjørselen».
 EKSEMPELOPPDRAG: tuple[Eksempeloppdrag, ...] = (
     Eksempeloppdrag("kari@eksempel.no", "Måke snø i innkjørselen",
                     "Trenger noen som kan måke snø i innkjørselen min i morgen tidlig.",
@@ -174,49 +172,60 @@ EKSEMPELOPPDRAG: tuple[Eksempeloppdrag, ...] = (
                     bilde="sno", bildetekst="Snødekt innkjørsel med en spade"),
     Eksempeloppdrag("kari@eksempel.no", "Raking av løv i hagen",
                     "Hagen er full av løv etter stormen. Jeg har river og sekker.",
-                    "hage", "0571", 4, 11, 300, 2, endret_timer_siden=12),
+                    "hage", "0571", 4, 11, 300, 2, endret_timer_siden=12,
+                    bilde="lov", bildetekst="Plen med høstløv, en rive og en full løvsekk"),
     Eksempeloppdrag("kari@eksempel.no", "Hjelp med nytt nettbrett",
                     "Jeg har fått et nytt nettbrett og trenger hjelp til å komme i gang med e-post og bilder.",
-                    "teknologihjelp", "0571", 6, 14, None, 1),
+                    "teknologihjelp", "0571", 6, 14, None, 1,
+                    bilde="nettbrett", bildetekst="Nytt nettbrett på et lite bord, med kaffekopp og briller"),
     Eksempeloppdrag("kari@eksempel.no", "Bære ved opp til tredje etasje",
                     "Jeg har fått levert ved i oppkjørselen og trenger hjelp til å bære den opp trappa.",
-                    "baerehjelp-flytting", "0571", -2, 10, 400, 6),
+                    "baerehjelp-flytting", "0571", -2, 10, 400, 6,
+                    bilde="ved", bildetekst="Stabel med ved og en vedbære ved foten av en trapp"),
     Eksempeloppdrag("kari@eksempel.no", "Lufte hunden mens jeg er bortreist",
                     "Jeg skal på besøk til datteren min og trenger noen som kan lufte Bamse morgen og kveld.",
-                    "dyrepass", "0571", 10, 16, 500, 3, avbrutt=True),
+                    "dyrepass", "0571", 10, 16, 500, 3, avbrutt=True,
+                    bilde="hund", bildetekst="Brun hund med rødt bånd på en sti i hagen"),
     Eksempeloppdrag("nora@eksempel.no", "Mate katten i helgen",
                     "Katten Pus trenger mat og vann lørdag og søndag. Nøkkel avtales når hjelperen er valgt.",
                     "dyrepass", "0571", 3, 12, 250, 1,
-                    bilde="matskal", bildetekst="Matskål og vannskål på kjøkkengulvet"),
+                    bilde="matskal", bildetekst="Matskål og vannskål på kjøkkengulvet, ved en katt på en pute"),
     Eksempeloppdrag("nora@eksempel.no", "Flytte sofa ned i kjelleren",
                     "En tung sofa skal ned én trapp til kjelleren. Det trengs to personer.",
                     "baerehjelp-flytting", "0572", 5, 17, 600, 2,
-                    bilde="sofa", bildetekst="Sofa ved toppen av en kjellertrapp"),
+                    bilde="sofa", bildetekst="Sofa pakket inn på en tralle"),
     Eksempeloppdrag("nora@eksempel.no", "Henge opp gardiner",
                     "Jeg trenger hjelp til å henge opp tre gardinstenger. Drill og skruer finnes.",
-                    "annet", "0572", 8, 13, 350, 1),
+                    "annet", "0572", 8, 13, 350, 1,
+                    bilde="gardiner", bildetekst="Vindu med gardinstang, gardiner på en krakk og en drill"),
     Eksempeloppdrag("nora@eksempel.no", "Måke trappa før helgen",
                     "Trappa opp til inngangen må måkes og strøs før gjestene kommer på fredag.",
-                    "snomaking", "0572", 2, 15, 150, 1),
+                    "snomaking", "0572", 2, 15, 150, 1,
+                    bilde="trapp", bildetekst="Inngangstrapp med snø, spader og en bøtte med strøsand"),
     Eksempeloppdrag("sofie@eksempel.no", "Klippe hekken",
                     "Hekken mot veien har vokst seg høy og må klippes ned til brysthøyde.",
                     "hage", "5006", 7, 10, 450, 2,
-                    bilde="hekk", bildetekst="Høy hekk mot veien og en hekksaks"),
+                    bilde="hekk", bildetekst="Høy hekk rundt et hus, med en hekksaks på plenen"),
     Eksempeloppdrag("sofie@eksempel.no", "Sette opp skriver",
                     "Ny skriver skal kobles til det trådløse nettet og til PC-en min.",
-                    "teknologihjelp", "5006", -4, 18, 200, 5, utfort_av="jonas@eksempel.no"),
+                    "teknologihjelp", "5006", -4, 18, 200, 5, utfort_av="jonas@eksempel.no",
+                    bilde="skriver", bildetekst="Ny skriver på et skrivebord ved en bærbar PC og en ruter"),
     Eksempeloppdrag("sofie@eksempel.no", "Handle og bære opp varer",
                     "Jeg har brukket armen og trenger hjelp til å bære opp ukens varer fra butikken på hjørnet.",
-                    "annet", "5006", 1, 16, None, 1),
+                    "annet", "5006", 1, 16, None, 1,
+                    bilde="varer", bildetekst="Handleposer med mat på trappa foran en inngangsdør"),
     Eksempeloppdrag("kari@eksempel.no", "Bytte lyspære i taket",
                     "Lampen i stua henger høyt, og jeg vil ikke gå opp på stigen alene.",
-                    "annet", "0571", -5, 12, 150, 8, utfort_av="nora@eksempel.no"),
+                    "annet", "0571", -5, 12, 150, 8, utfort_av="nora@eksempel.no",
+                    bilde="lyspaere", bildetekst="Taklampe i stua og en trappestige under den"),
     Eksempeloppdrag("nora@eksempel.no", "Sette sammen bokhylle",
                     "Jeg har kjøpt en bokhylle i flatpakke og trenger hjelp til å sette den sammen.",
-                    "annet", "0572", 2, 14, 300, 3, valgt="jonas@eksempel.no"),
+                    "annet", "0572", 2, 14, 300, 3, valgt="jonas@eksempel.no",
+                    bilde="bokhylle", bildetekst="Halvferdig bokhylle fra flatpakke på stuegulvet"),
     Eksempeloppdrag("sofie@eksempel.no", "Bære ut gammelt kjøleskap",
                     "Det gamle kjøleskapet skal bæres ned to etasjer og ut til gjenvinningsbilen.",
-                    "baerehjelp-flytting", "5006", -1, 15, 300, 4, valgt_etter_tidspunktet="jonas@eksempel.no"),
+                    "baerehjelp-flytting", "5006", -1, 15, 300, 4, valgt_etter_tidspunktet="jonas@eksempel.no",
+                    bilde="kjoleskap", bildetekst="Gammelt kjøleskap på en sekketralle ved inngangsdøren"),
 )
 
 
@@ -314,67 +323,18 @@ EKSEMPELMELDINGER: tuple[Eksempelmelding, ...] = (
                     "Det passer fint.\nJeg tar med drill og skrutrekker.", 9),
 )
 
-MOTIVER = ("sno", "matskal", "sofa", "hekk")
+EKSEMPELBILDER = ROT / "data" / "eksempelbilder"
 
 
-def tegn_bilde(motiv: str) -> bytes:
-    """Et enkelt bilde av motivet som PNG, 1200 × 675 (FR-27). Uten personer og tekst."""
-    bredde, hoyde = 1200, 675
-    if motiv == "sno":
-        im = Image.new("RGB", (bredde, hoyde), (176, 196, 214))  # grå himmel
-        tegning = ImageDraw.Draw(im)
-        tegning.rectangle((0, 300, bredde, hoyde), fill=(246, 248, 250))  # snø
-        tegning.polygon([(420, hoyde), (560, 300), (640, 300), (780, hoyde)], fill=(214, 220, 228))
-        tegning.rectangle((80, 140, 380, 320), fill=(150, 70, 55))  # hus
-        tegning.polygon([(60, 150), (230, 50), (400, 150)], fill=(90, 60, 50))
-        tegning.rectangle((200, 220, 260, 320), fill=(80, 55, 40))
-        tegning.line((900, 610, 1010, 330), fill=(110, 80, 50), width=14)  # skaft
-        tegning.polygon([(840, 640), (960, 640), (950, 580), (850, 580)], fill=(60, 90, 140))  # blad
-        for x, y in ((150, 420), (330, 520), (1080, 450), (720, 380), (1000, 560)):
-            tegning.ellipse((x - 6, y - 6, x + 6, y + 6), fill=(255, 255, 255))
-    elif motiv == "matskal":
-        im = Image.new("RGB", (bredde, hoyde), (222, 205, 176))  # kjøkkengulv
-        tegning = ImageDraw.Draw(im)
-        for x in range(0, bredde, 150):
-            tegning.line((x, 0, x, hoyde), fill=(200, 182, 152), width=4)
-        tegning.ellipse((260, 330, 560, 470), fill=(70, 85, 63))  # matskål
-        tegning.ellipse((290, 340, 530, 410), fill=(140, 90, 50))  # mat
-        tegning.ellipse((640, 330, 940, 470), fill=(60, 90, 140))  # vannskål
-        tegning.ellipse((670, 340, 910, 410), fill=(170, 205, 230))  # vann
-    elif motiv == "sofa":
-        im = Image.new("RGB", (bredde, hoyde), (232, 222, 205))  # vegg
-        tegning = ImageDraw.Draw(im)
-        tegning.rectangle((0, 520, bredde, hoyde), fill=(150, 120, 90))  # gulv
-        for trinn in range(6):  # trapp ned til høyre
-            x = 760 + trinn * 70
-            tegning.rectangle((x, 520 + trinn * 26, bredde, 546 + trinn * 26), fill=(110, 85, 60))
-        tegning.rectangle((120, 330, 640, 500), fill=(71, 85, 63))  # sofa
-        tegning.rectangle((120, 250, 640, 340), fill=(60, 72, 54))  # rygg
-        tegning.rectangle((90, 300, 160, 500), fill=(60, 72, 54))  # armlener
-        tegning.rectangle((600, 300, 670, 500), fill=(60, 72, 54))
-        tegning.rectangle((140, 500, 170, 530), fill=(50, 40, 30))  # bein
-        tegning.rectangle((590, 500, 620, 530), fill=(50, 40, 30))
-    elif motiv == "hekk":
-        im = Image.new("RGB", (bredde, hoyde), (190, 214, 230))  # himmel
-        tegning = ImageDraw.Draw(im)
-        tegning.rectangle((0, 560, bredde, hoyde), fill=(150, 150, 145))  # vei
-        tegning.rectangle((0, 160, bredde, 560), fill=(58, 104, 52))  # hekk
-        for x in range(0, bredde, 60):
-            tegning.ellipse((x - 40, 120, x + 40, 200), fill=(58, 104, 52))
-        tegning.line((820, 620, 960, 470), fill=(120, 120, 125), width=10)  # saks
-        tegning.line((860, 640, 1000, 490), fill=(120, 120, 125), width=10)
-        tegning.rectangle((760, 610, 840, 650), fill=(150, 40, 40))  # håndtak
-    else:
-        raise ValueError(f"Ukjent motiv: {motiv!r}")
-    ut = BytesIO()
-    im.save(ut, format="PNG")
-    return ut.getvalue()
+def les_bilde(motiv: str) -> bytes:
+    """Bildefila for motivet (FR-27). Feiler hvis fila mangler."""
+    return (EKSEMPELBILDER / f"{motiv}.jpg").read_bytes()
 
 
 @cache
 def eksempelbilde(motiv: str) -> bildebehandling.Bilde:
     """Motivet gjennom `oppdrag/bilde.py`, som en opplasting (AD-18). Huskes mellom kjøringene."""
-    return bildebehandling.behandle(tegn_bilde(motiv))
+    return bildebehandling.behandle(les_bilde(motiv))
 
 
 def alembic_config() -> Config:
@@ -425,7 +385,7 @@ def legg_inn_eksempeloppdrag(db: Session) -> int:
     tid. De avbrutte legges inn som åpne og avbrytes gjennom `endre_status`
     (AD-2), slik appen gjør. De utførte går gjennom `endre_status` til
     `hjelper_valgt` med hjelperen som `valgt_hjelper_id`, og så til `utfort`.
-    Oppdrag med `bilde` får et tegnet bilde i `oppdragsbilde` (FR-27). Oppdrag med
+    Oppdrag med `bilde` får bildet fra `data/eksempelbilder/` i `oppdragsbilde` (FR-27). Oppdrag med
     `endret_timer_siden` får `vesentlig_endret` (FR-6, story 3.2). Så legges
     `EKSEMPELINTERESSER` inn (story 3.1), og til slutt velges hjelperen på oppdragene med
     `valgt` gjennom `velg_hjelper`, som i appen (story 3.3). Det utførte oppdraget og oppdraget med

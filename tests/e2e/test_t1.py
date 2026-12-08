@@ -395,11 +395,12 @@ def konflikt(page: Page, h: dict) -> None:
 
 
 def oversikt_med_bilde(page: Page, h: dict) -> None:
-    """Ola i 0571: to av fire kort har miniatyren øverst, og bildene er lastet."""
+    """Ola i 0571: alle fire kortene har miniatyren øverst (alle eksempeloppdrag har bilde, 2026-12-08),
+    og bildene er lastet."""
     h["logg_inn_som"](page, OLA)
     bildene = page.locator("img.kort__bilde")
-    expect(bildene).to_have_count(2)
-    for nummer in range(2):
+    expect(bildene).to_have_count(4)
+    for nummer in range(4):
         bildene.nth(nummer).scroll_into_view_if_needed()
         expect(bildene.nth(nummer)).to_have_js_property("complete", True)
 
