@@ -14,7 +14,7 @@ Appen har én kjerneflyt: legge ut et oppdrag → melde interesse → velge hjel
 
 ## Status
 
-Frist for innlevering er 15. desember 2026. Tabellen viser status 4. desember 2026. Ingen krav er kuttet: alle Må- og Bør-krav i PRD-en (FR-1–FR-29, NFR-1–NFR-12) er levert. NFR-1 og SM-3 bekreftes av README-testen med en person utenfor gruppen. Testen 8. desember 2026 viste først at installasjonen av Git og uv var for vanskelig uten hjelp. Etter at README ble rettet, kom samme testperson fra første README-steg til innlogget på 14 minutter, bare med README ([protokoll](docs/tester/readme-test-ekstern.md)).
+Frist for innlevering er 15. desember 2026. Tabellen viser status 8. desember 2026. Ingen krav er kuttet: alle Må- og Bør-krav i PRD-en (FR-1–FR-29, NFR-1–NFR-12) er levert. NFR-1 og SM-3 bekreftes av README-testen med en person utenfor gruppen. Testen 8. desember 2026 viste først at installasjonen av Git og uv var for vanskelig uten hjelp. Etter at README ble rettet, kom samme testperson fra første README-steg til innlogget på 14 minutter, bare med README ([protokoll](docs/tester/readme-test-ekstern.md)).
 
 | Område | Status |
 |---|---|
@@ -22,7 +22,7 @@ Frist for innlevering er 15. desember 2026. Tabellen viser status 4. desember 20
 | Kjerneflyt og profiler (Epic 1–4) | Ferdig, inkludert bilder, tilbakemeldinger og kontosletting |
 | KI-forslag (Epic 5) | Ferdig. Mock-modus (5.1) er standard lokalt og i testene. Produksjon bruker OpenRouter (5.2) med den faste gratismodellen, se [Forslag i «Nytt oppdrag»](#forslag-i-nytt-oppdrag). |
 | Meldinger (Epic 7) | Ferdig: samtaler og fanen «Meldinger» (7.1), og uleste meldinger med tall i menyen (7.2), med tilleggsrunder i T2 og T3 |
-| Kvalitetssikring (Epic 6) | T2–T5 er ferdige. T6 er godtatt 4. desember 2026 med målebegrensningen i protokollen. Klargjøring for sensor (6.3) pågår: README-testen med en person utenfor gruppen ble gjort i to runder 8. desember 2026 ([protokoll](docs/tester/readme-test-ekstern.md)). Sluttkontrollen før innlevering gjenstår, se [leveransekontrollen](docs/tester/leveransekontroll.md). |
+| Kvalitetssikring (Epic 6) | T2–T5 er ferdige. T6 er godtatt 4. desember 2026 med målebegrensningen i protokollen. Klargjøring for sensor (6.3) er ferdig: README-testen med en person utenfor gruppen ble gjort i to runder 8. desember 2026 ([protokoll](docs/tester/readme-test-ekstern.md)). Installasjonen av Git og uv er ikke prøvd på en helt ren maskin. Sluttkontrollen før innlevering gjenstår, se [leveransekontrollen](docs/tester/leveransekontroll.md). |
 
 Se [sprintstatus](_bmad-output/implementation-artifacts/sprint-status.yaml) og [epics og stories](_bmad-output/planning-artifacts/epics.md).
 
