@@ -1,10 +1,10 @@
 # README-test med person utenfor gruppen
 
-**Dato** 8. desember 2026. **Krav** SM-3, NFR-1 og NFR-2. **Issue** [#36](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/issues/36), oppfølging i [#52](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/issues/52).
+**Dato** 8. desember 2026, to runder. **Krav** SM-3, NFR-1 og NFR-2. **Issue** [#36](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/issues/36), oppfølging i [#52](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/issues/52).
 
-**Miljø** README på `main` før rettingene i #52. Testpersonen fikk en skriftlig testinstruks og et skjema på e-post og fulgte README fra «Forutsetninger» til «Start appen» på egen maskin, uten hjelp fra gruppen. Akseptansekriteriet er innlogget som Ola med oversikten over oppdrag innen 15 minutter, uten hjelp.
+**Miljø** Runde 1 brukte README på `main` før rettingene i #52. Testpersonen fikk en skriftlig testinstruks og et skjema på e-post og fulgte README fra «Forutsetninger» til «Start appen» på egen maskin, uten hjelp fra gruppen. Akseptansekriteriet er innlogget som Ola med oversikten over oppdrag innen 15 minutter, uten hjelp.
 
-## Testperson og resultat
+## Runde 1: testperson og resultat
 
 | | |
 | --- | --- |
@@ -28,14 +28,25 @@
 
 Testpersonen skrev at hun var usikker på hvordan Git og uv skulle installeres, selv om README lenket til installasjonsveiledningene, og at hun har lite erfaring med slike programmer og PowerShell. Etter at Git og uv var installert, gikk resten uten feil.
 
+## Runde 2: samme testperson etter rettingene
+
+Andreia gjentok testen samme kveld, fra kl. 22:02 til 22:16. Git og uv var da installert fra runde 1.
+
+| | |
+| --- | --- |
+| Total tid | 14 minutter |
+| Kom fram til oversikten som Ola | Ja, med samme antall oppdrag som i runde 1 (4 i 0571 Oslo) |
+| Bare README | Ja, uten ChatGPT eller annen hjelp |
+| Hindringer | Ingen |
+
+Rettingene i #52 ble flettet til `main` kl. 22:13, mens testen pågikk. Det ble ikke notert hvilken versjon av README hun fulgte.
+
 ## Konklusjon
 
-**Funn** Oppstarten fra README virker på en ren Windows-maskin, og tiden var godt under 15 minutter. Forutsetningene var likevel for vanskelige for en person uten IT-bakgrunn: README hadde bare lenker til installasjonssidene og forklarte ikke hvordan terminalen åpnes eller hva kommandoene skal gi.
-
-**Vurdering** SM-3 er ikke bekreftet, fordi testpersonen trengte hjelp utenfor README.
+**Funn** Runde 1 viste at oppstarten fra README virker på en ren Windows-maskin, men at forutsetningene var for vanskelige for en person uten IT-bakgrunn: README hadde bare lenker til installasjonssidene og forklarte ikke hvordan terminalen åpnes eller hva kommandoene skal gi. I runde 2 klarte samme testperson oppstarten fra README alene, uten hindringer og innen 15 minutter.
 
 **Retting** I #52 har «Forutsetninger» fått installasjonskommandoer for Git og uv på Windows og Mac, en forklaring på hvordan terminalen åpnes, beskjed om å starte terminalen på nytt etter installasjonen og hva sjekkene skal vise. «Start appen» har fått nummererte steg med forventet resultat for hvert steg.
 
-**Neste steg** Testen gjentas etter rettingene, helst på en Windows-maskin uten Git og uv. Resultatet føres inn her.
+**Vurdering** SM-3 er påvist for oppstarten av appen: en person utenfor gruppen uten IT-bakgrunn kom fra første README-steg til innlogget som Ola på 14 minutter, bare med README. Installasjonen av Git og uv etter den nye README-teksten er ikke prøvd av en testperson, fordi verktøyene var installert fra runde 1, og runde 2 var ikke på en ren maskin.
 
-**Begrensning i metoden** Tidene er omtrentlige og notert av testpersonen selv. Det ble ikke tatt skjermbilder. Den utfylte e-posten fra testpersonen er hos Jenny.
+**Begrensning i metoden** Tidene er notert av testpersonen selv. Det ble ikke tatt skjermbilder. Den utfylte e-posten fra runde 1 er hos Jenny.
