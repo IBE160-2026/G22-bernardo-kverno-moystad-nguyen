@@ -1715,6 +1715,7 @@ input[type="file"]::file-selector-button {
   border-radius: var(--rounded-full);
   text-align: left;
   text-decoration: none;
+  overflow-wrap: anywhere; /* «Bærehjelp/flytting» brytes ved 320 px og 200 % tekst (T4, WCAG 1.4.10) */
 }
 
 /* Valgt filter: fylt grønn pille (Varm glød). Haken og fet tekst viser valget også uten farge. */
