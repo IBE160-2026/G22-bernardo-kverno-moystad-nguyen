@@ -37,3 +37,18 @@ Kontrollpunktene er hentet fra EXPERIENCE.md (T3, tilleggsrunde Epic 7):
 **Begrensning** Som i hovedrunden er opplesningen protokollført som Heidis vurdering, uten ordrett ordlyd.
 
 **Konklusjon** Tilleggsrunden for T3 er bestått.
+
+## Tilleggsrunde Varm glød (8. desember 2026)
+
+**Dato** 8. desember 2026. **Utført av** Claude (KI-assistent) for Jenny. **Miljø** `main` etter #51 (Varm glød), #55 (eksempelbilder), #59 og #61. Lokal app med oppdiktede seeddata i en egen midlertidig SQLite-fil, Google Chrome for Testing 158.0.8127.107 via Playwright på Linux. T1 (Playwright og axe) var grønn i CI på `main` (`f7a7efa`). **Krav** NVDA-runden: NFR-7, NFR-8, NFR-11, FR-27 og UX-DR32.
+
+#51 endret bare stilarket. #55 ga alle 15 eksempeloppdragene bilde, og #59 la til et mulig brudd i filterteksten og en meny i to rader ved stor tekst. Disse kontrollene ble gjort i Chromium som forberedelse til NVDA-runden:
+
+| Kontroll | Forberedende kontroll (Chromium) | NVDA |
+| --- | --- | --- |
+| Bunnmenyen i to rader ved 320 px og 200 % tekst | Navigasjonen «Hovedmeny» har fire lenker i samme rekkefølge som før: «Oppdrag», «Mine oppdrag, 1 trenger handling», «Meldinger, 1 ulest» og «Profil». | Gjenstår |
+| Filterlenken «Bærehjelp/flytting» med `<wbr>` | Det tilgjengelige navnet er «Bærehjelp/flytting», uten ekstra tegn. | Gjenstår |
+| Kort med bilde i oversikten (#55) | Kortbildet har tom alt-tekst og er utelatt fra tilgjengelighetstreet. Kortet leses som kategori, overskrift med lenke, tidspunkt, sted og godtgjørelse. | Gjenstår |
+| Detaljbildet (#55, FR-27) | Bildet har alt-teksten fra eksempeldataene, for eksempel «Snødekt innkjørsel med en spade». | Gjenstår |
+
+**Konklusjon** Tilleggsrunden for T3 er ikke fullført. De forberedende kontrollene ga ingen funn. Opplesningen med NVDA må gjøres av et menneske og føres i kolonnen «NVDA».
