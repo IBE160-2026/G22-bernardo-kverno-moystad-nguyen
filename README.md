@@ -4,6 +4,18 @@ Gruppeprosjekt i **IBE160 Programmering med KI** ved Høgskolen i Molde, høsten
 
 Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og kvalitetssikring med KI.
 
+> **For sensor: kom i gang på fem minutter.** Har du Git og uv, kjører du disse fem kommandoene én og én i en terminal og åpner <http://127.0.0.1:8000/> i nettleseren:
+>
+> ```bash
+> git clone https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen.git
+> cd G22-bernardo-kverno-moystad-nguyen
+> uv sync
+> uv run python -m app.seed
+> uv run uvicorn main:app --reload
+> ```
+>
+> Logg inn som **Kari** (`kari@eksempel.no` / `kari-lokal-1`) for å se oppdrag hun har lagt ut og velge hjelper, eller som **Ola** (`ola@eksempel.no` / `ola-lokal-1`) for å se oversikten og melde interesse. Testene kjøres med `uv run pytest`. Mangler du Git eller uv, se [Forutsetninger](#forutsetninger). Alle testbrukerne står under [Testbrukere](#testbrukere-bare-for-lokal-testing).
+
 ## Nabolagshelten
 
 Nabolagshelten er en webapp som kobler personer som trenger hjelp til små, praktiske hverdagsoppgaver – snømåking, hagearbeid, bærehjelp, dyrepass, teknologihjelp – med naboer i samme postnummer som har tid til å hjelpe.
