@@ -400,7 +400,7 @@ Eieren sjekker i Supabase at prosjektet er aktivt (ikke satt på pause) og at si
 | Supabase | Heidi Kverno | ingen |
 | OpenRouter (KI i produksjon) | Heidi Kverno | ingen |
 
-Det finnes ingen reserve for driftskontoene (avvik fra AR-10, ført i PRD §9.2). Heidi jobber i praksis alene på prosjektet, så ingen andre i gruppen kan overta kontoene. Risikoen begrenses slik:
+Det finnes ingen reserve for driftskontoene (avvik fra AR-10, ført i PRD §9.2). Heidi har satt opp og eier alle tre kontoene, og ingen andre i gruppen har tilgang til dem. Risikoen begrenses slik:
 
 - Keepalive hindrer at Supabase settes på pause.
 - Feiler en publisering, ruller Heidi tilbake med Instant Rollback i Vercel.
