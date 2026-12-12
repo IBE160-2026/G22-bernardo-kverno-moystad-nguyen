@@ -14,7 +14,7 @@ Appen har én kjerneflyt: legge ut et oppdrag → melde interesse → velge hjel
 
 ## Status
 
-Frist for innlevering er 15. desember 2026. Tabellen viser status 4. desember 2026. Ingen krav er kuttet: alle Må- og Bør-krav i PRD-en (FR-1–FR-29, NFR-1–NFR-12) er levert. NFR-1 og SM-3 bekreftes av README-testen med en person utenfor gruppen, som gjenstår.
+Frist for innlevering er 15. desember 2026. Tabellen viser status 8. desember 2026. Ingen krav er kuttet: alle Må- og Bør-krav i PRD-en (FR-1–FR-29, NFR-1–NFR-12) er levert. NFR-1 og SM-3 bekreftes av README-testen med en person utenfor gruppen. Testen 8. desember 2026 viste først at installasjonen av Git og uv var for vanskelig uten hjelp. Etter at README ble rettet, kom samme testperson fra første README-steg til innlogget på 14 minutter, bare med README ([protokoll](docs/tester/readme-test-ekstern.md)).
 
 | Område | Status |
 |---|---|
@@ -22,7 +22,7 @@ Frist for innlevering er 15. desember 2026. Tabellen viser status 4. desember 20
 | Kjerneflyt og profiler (Epic 1–4) | Ferdig, inkludert bilder, tilbakemeldinger og kontosletting |
 | KI-forslag (Epic 5) | Ferdig. Mock-modus (5.1) er standard lokalt og i testene. Produksjon bruker OpenRouter (5.2) med den faste gratismodellen, se [Forslag i «Nytt oppdrag»](#forslag-i-nytt-oppdrag). |
 | Meldinger (Epic 7) | Ferdig: samtaler og fanen «Meldinger» (7.1), og uleste meldinger med tall i menyen (7.2), med tilleggsrunder i T2 og T3 |
-| Kvalitetssikring (Epic 6) | T2–T5 er ferdige. T6 er godtatt 4. desember 2026 med målebegrensningen i protokollen. Klargjøring for sensor (6.3) pågår: README-testen med en person utenfor gruppen og sluttkontrollen før innlevering gjenstår, se [leveransekontrollen](docs/tester/leveransekontroll.md). |
+| Kvalitetssikring (Epic 6) | T2–T5 er ferdige. T6 er godtatt 4. desember 2026 med målebegrensningen i protokollen. Klargjøring for sensor (6.3) er ferdig: README-testen med en person utenfor gruppen ble gjort i to runder 8. desember 2026 ([protokoll](docs/tester/readme-test-ekstern.md)). Installasjonen av Git og uv er ikke prøvd på en helt ren maskin. Sluttkontrollen før innlevering gjenstår, se [leveransekontrollen](docs/tester/leveransekontroll.md). |
 
 Se [sprintstatus](_bmad-output/implementation-artifacts/sprint-status.yaml) og [epics og stories](_bmad-output/planning-artifacts/epics.md).
 
@@ -34,30 +34,55 @@ Produksjonsversjonen ligger på <https://nabolagshelten.vercel.app/>. Der finnes
 
 ### Forutsetninger
 
-- [uv](https://docs.astral.sh/uv/getting-started/installation/), testet med 0.12.13. Sjekk med `uv --version`, og oppdater med `uv self update` hvis den er eldre.
-- Python 3.12. Har du ikke Python 3.12, laster `uv sync` det ned automatisk (versjonen står i `.python-version`).
-- [Git](https://git-scm.com/downloads), testet med 2.55. Sjekk med `git --version`. Lokal oppstart bruker SQLite og krever ingen separat databaseserver, Node eller Docker.
+Du trenger Git og uv. Har du ikke Python 3.12, laster `uv sync` det ned automatisk (versjonen står i `.python-version`). Lokal oppstart bruker SQLite og krever ingen separat databaseserver, Node eller Docker.
+
+Alle kommandoene skrives i en terminal:
+
+- **Windows:** Trykk Windows-tasten, skriv `PowerShell` og trykk Enter.
+- **Mac:** Trykk Cmd + mellomrom, skriv `Terminal` og trykk Enter.
+
+Skriv eller lim inn én kommando om gangen, og trykk Enter etter hver.
+
+**1. Sjekk om du har Git og uv fra før**
+
+```bash
+git --version
+uv --version
+```
+
+Får du et versjonsnummer, for eksempel `git version 2.55.0` og `uv 0.12.13`, er verktøyet installert, og du kan gå videre til [Start appen](#start-appen). Er uv eldre enn 0.12.13, oppdaterer du med `uv self update`. Får du en feilmelding som `The term 'git' is not recognized` (Windows) eller `command not found` (Mac), mangler verktøyet. På Mac kan `git --version` i stedet åpne et vindu som tilbyr å installere «Command Line Tools». Installer det som mangler, som vist under.
+
+**2. Installer det som mangler**
+
+| | Windows (PowerShell) | Mac (Terminal) |
+| --- | --- | --- |
+| Git | `winget install --id Git.Git -e --source winget` | Velg «Installer» i vinduet som `git --version` åpner, og vent til det er ferdig. |
+| uv | `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 \| iex"` | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
+
+Godta eventuelle spørsmål om tillatelse underveis. Kommandoene er hentet fra installasjonssidene til [Git](https://git-scm.com/downloads) og [uv](https://docs.astral.sh/uv/getting-started/installation/).
+
+**3. Lukk terminalen og åpne den på nytt**
+
+Det er nødvendig for at terminalen skal finne de nye programmene. Kjør deretter `git --version` og `uv --version` igjen. Begge skal nå vise et versjonsnummer. Testet med Git 2.55 og uv 0.12.13.
 
 ### Start appen
 
-Klon repoet og gå inn i rotmappa. Har du allerede en lokal kopi, starter du med `uv sync`.
+Har du allerede en lokal kopi av repoet, går du inn i rotmappa og begynner på steg 3.
 
-```bash
-git clone https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen.git
-cd G22-bernardo-kverno-moystad-nguyen
-```
+Kjør kommandoene én og én, i denne rekkefølgen:
 
-Kjør fra rotmappa i repoet:
+| Steg | Kommando | Hva du skal se |
+| --- | --- | --- |
+| 1. Last ned repoet | `git clone https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen.git` | Linjer som slutter med `done.` |
+| 2. Gå inn i mappa | `cd G22-bernardo-kverno-moystad-nguyen` | Mappenavnet vises foran markøren. |
+| 3. Installer avhengigheter | `uv sync` | `Installed … packages`. Første gang kan uv også laste ned Python. |
+| 4. Lag database og testdata | `uv run python -m app.seed` | `Databasen er klar`, `Testbrukere: 6` og `Eksempeloppdrag: 15`. |
+| 5. Start appen | `uv run uvicorn main:app --reload` | `Uvicorn running on http://127.0.0.1:8000` |
 
-```bash
-uv sync
-uv run python -m app.seed
-uv run uvicorn main:app --reload
-```
+La terminalen stå åpen mens appen kjører. Åpne <http://127.0.0.1:8000/> i nettleseren og logg inn med en av [testbrukerne](#testbrukere-bare-for-lokal-testing), eller lag en ny konto under «Registrer deg» (<http://127.0.0.1:8000/registrer>). Stopp appen med Ctrl + C i terminalen.
 
 - `uv sync` installerer avhengighetene i `.venv/` med de låste versjonene i `uv.lock`.
 - `uv run python -m app.seed` kjører `alembic upgrade head`. Det lager SQLite-fila `nabolagshelten.db` med tabellene og postnumrene, og legger inn de seks testbrukerne og de 15 eksempeloppdragene under. Seed kan kjøres flere ganger: brukere som finnes, røres ikke, og testbrukernes oppdrag og interessene for dem legges inn på nytt, så tidspunktene alltid er regnet fra når du kjørte seed. Oppdrag du har laget for hånd på testkontoene, forsvinner derfor når du kjører seed på nytt. Andre brukere og deres oppdrag røres ikke.
-- Åpne <http://127.0.0.1:8000/> i nettleseren og logg inn med en av testbrukerne, eller lag en ny konto under «Registrer deg» (<http://127.0.0.1:8000/registrer>). Stopp appen med Ctrl+C.
 
 ### Forslag i «Nytt oppdrag»
 
@@ -96,7 +121,7 @@ Etter fem feil passord på samme e-post innen 15 minutter er innloggingen sperre
 
 Seed legger inn 15 eksempeloppdrag (NFR-2). Bare Kari, Nora og Sofie har lagt ut oppdrag. Alle seks kategorier finnes blant de åpne oppdragene. Ett er utgått (tidspunktet er passert, FR-8), ett er avbrutt, to har valgt hjelper (Jonas), ett av dem etter tidspunktet, og to er utført. Både Nora og Jonas har ett fullført oppdrag (FR-9). Tidspunktene er regnet fra dagen du kjørte seed («+1» betyr i morgen), alltid på hel time mellom kl. 09 og 18 i norsk tid.
 
-Fire av oppdragene har et bilde som seed tegner selv (FR-27): «Måke snø i innkjørselen» (Kari, Snømåking), «Mate katten i helgen» (Nora, Dyrepass), «Flytte sofa ned i kjelleren» (Nora, Bærehjelp/flytting) og «Klippe hekken» (Sofie, Hage). Bildene vises i detaljene og øverst på kortet i oversikten, men ikke under «Mine oppdrag». `bilde.js` skalerer et valgt bilde ned i nettleseren (høyst 1 600 px, JPEG) før det sendes. Uten JavaScript sendes fila som den er, og i produksjon avviser Vercel bilder over cirka 4,5 MB (kjent begrensning, FR-27).
+Alle 15 oppdragene har et bilde (FR-27): «Måke snø i innkjørselen», «Raking av løv i hagen», «Hjelp med nytt nettbrett», «Bære ved opp til tredje etasje», «Lufte hunden mens jeg er bortreist», «Mate katten i helgen», «Flytte sofa ned i kjelleren», «Henge opp gardiner», «Måke trappa før helgen», «Klippe hekken», «Sette opp skriver», «Handle og bære opp varer», «Bytte lyspære i taket», «Sette sammen bokhylle» og «Bære ut gammelt kjøleskap». Bildene er KI-genererte illustrasjoner som Jenny laget med Gemini etter sin egen stilmal, og de erstatter de enkle tegningene seed lagde med Pillow i story 2.7. De viser ingen mennesker, ansikter, kroppsdeler, tekst, husnummer eller bilskilt (NFR-9). De ligger i `data/eksempelbilder/`, skalert ned til høyst 1024 × 576 px (cirka 1,3 MB til sammen), og seed sender dem gjennom den samme bildebehandlingen som en opplasting. Bildene vises i detaljene og øverst på kortet i oversikten, men ikke under «Mine oppdrag». `bilde.js` skalerer et valgt bilde ned i nettleseren (høyst 1 600 px, JPEG) før det sendes. Uten JavaScript sendes fila som den er, og i produksjon avviser Vercel bilder over cirka 4,5 MB (kjent begrensning, FR-27).
 
 | Tittel | Lagt ut av | Kategori | Postnummer | Når | Godtgjørelse | Status |
 |---|---|---|---|---|---|---|
@@ -116,7 +141,7 @@ Fire av oppdragene har et bilde som seed tegner selv (FR-27): «Måke snø i inn
 | Sette sammen bokhylle | Nora | Annet | 0572 Oslo | +2 dager kl. 14 | 300 kr | Hjelper valgt, med Jonas som hjelper |
 | Bære ut gammelt kjøleskap | Sofie | Bærehjelp/flytting | 5006 Bergen | −1 dag kl. 15 | 300 kr | Hjelper valgt, med Jonas som hjelper, tidspunktet er passert |
 
-Oversikten viser åpne oppdrag som ikke er passert, i ditt postnummer og uten dine egne, sortert etter tidspunkt (FR-10). Logg inn som Ola for å se fire oppdrag i 0571 Oslo, der to av kortene har bilde. Tidspunktene er regnet fra da eksempeldataene ble lagt inn, så antallet kan endre seg etter noen dager. Kjør `uv run python -m app.seed` på nytt hvis det ikke stemmer. Du kan filtrere på kategori og skrive et annet postnummer, for eksempel 5006 (FR-11). Dine egne oppdrag finner du under «Mine oppdrag», og du kan legge ut nye med «+ Legg ut oppdrag» på oversikten (FR-5). Logg inn som Kari for å se seks oppdrag under «Mine oppdrag», delt i gruppene «Trenger handling», «Pågår» og «Ferdige» (se [«Trenger handling» og tallet i menyen](#trenger-handling-og-tallet-i-menyen-bare-for-lokal-testing)). På «Bære ved opp til tredje etasje» kan Kari prøve «Endre tidspunkt» (skjemaet åpnes med fokus i «Dato») og «Avbryt oppdrag» (en bekreftelsesdialog, eller en egen bekreftelsesside uten JavaScript). Får oppdraget et tidspunkt fram i tid, forsvinner «Tidspunktet er passert» og snarveiene, og Ola ser det i oversikten (FR-6, FR-7, FR-8). Fordi Ola er interessert, får oppdraget i stedet merket «Velg hjelper», så tallet i menyen er fortsatt 3. Åpne oppdrag kan også endres med «Rediger» i detaljene. På «Måke snø i innkjørselen» kan Kari prøve «Bytt bilde» og «Fjern bildet», og et nytt oppdrag kan få et bilde med «Bilde (valgfritt)» (JPEG, PNG eller WebP, høyst 4 MB). Kjør seed på nytt for å få eksempeloppdragene tilbake slik de var.
+Oversikten viser åpne oppdrag som ikke er passert, i ditt postnummer og uten dine egne, sortert etter tidspunkt (FR-10). Logg inn som Ola for å se fire oppdrag i 0571 Oslo, alle med bilde. Tidspunktene er regnet fra da eksempeldataene ble lagt inn, så antallet kan endre seg etter noen dager. Kjør `uv run python -m app.seed` på nytt hvis det ikke stemmer. Du kan filtrere på kategori og skrive et annet postnummer, for eksempel 5006 (FR-11). Dine egne oppdrag finner du under «Mine oppdrag», og du kan legge ut nye med «+ Legg ut oppdrag» på oversikten (FR-5). Logg inn som Kari for å se seks oppdrag under «Mine oppdrag», delt i gruppene «Trenger handling», «Pågår» og «Ferdige» (se [«Trenger handling» og tallet i menyen](#trenger-handling-og-tallet-i-menyen-bare-for-lokal-testing)). På «Bære ved opp til tredje etasje» kan Kari prøve «Endre tidspunkt» (skjemaet åpnes med fokus i «Dato») og «Avbryt oppdrag» (en bekreftelsesdialog, eller en egen bekreftelsesside uten JavaScript). Får oppdraget et tidspunkt fram i tid, forsvinner «Tidspunktet er passert» og snarveiene, og Ola ser det i oversikten (FR-6, FR-7, FR-8). Fordi Ola er interessert, får oppdraget i stedet merket «Velg hjelper», så tallet i menyen er fortsatt 3. Åpne oppdrag kan også endres med «Rediger» i detaljene. På «Måke snø i innkjørselen» kan Kari prøve «Bytt bilde» og «Fjern bildet», og et nytt oppdrag kan få et bilde med «Bilde (valgfritt)» (JPEG, PNG eller WebP, høyst 4 MB). Kjør seed på nytt for å få eksempeloppdragene tilbake slik de var.
 
 ### Interesser (bare for lokal testing)
 
@@ -208,6 +233,14 @@ Testene bruker en midlertidig SQLite-fil som slettes etterpå. Med miljøvariabe
 
 Vanlig `uv run pytest` hopper over T1 (testene er valgt bort, ikke feilet), så kommandoen virker uten nettleser.
 
+#### Linter (ruff)
+
+```bash
+uv run ruff check .
+```
+
+Ruff finner ubrukte og doble importer, udefinerte navn, syntaksfeil og to tester med samme navn (da kjøres bare den siste). Regelsettet står under `[tool.ruff]` i [`pyproject.toml`](pyproject.toml). Det er bevisst lite, så det ikke krever omformatering av eksisterende kode. CI kjører samme kommando.
+
 #### T1: universell utforming i nettleser
 
 T1 åpner sidene i en ekte nettleser (Chromium) med Playwright og sjekker dem med axe (SM-5, NFR-6, NFR-7). Alt installeres med uv, uten npm:
@@ -231,7 +264,7 @@ uv run pytest -m e2e
 - [T4 – Bredder, zoom og stor tekst](docs/tester/T4-bredder-og-zoom.md)
 - [T5 – Kontrast og farge](docs/tester/T5-kontrast-og-farge.md)
 
-T2–T5 er bestått (3. desember 2026). Testene ble kjørt med tastatur, NVDA i Chrome på Windows, 200 % nettleserzoom og skjermskalering, liggende Android-telefon med skjermtastatur og Windows' kontrasttema. De ble supplert med målinger i Chromium. Det ene funnet, vannrett rulling ved 320 px med forstørret tekst, er rettet og testet på nytt. Ingen alvorlige funn står åpne. Forstørring av bare tekst i operativsystemet er ikke prøvd, se [Kjente begrensninger](#kjente-begrensninger). Testene har to begrensninger i metoden: NVDAs eksakte ordlyd ble ikke skrevet ned, og versjonene av nettleser, NVDA og telefon ble ikke notert. Se protokollene.
+T2–T5 er bestått (3. desember 2026). Etter nytt utseende og eksempelbilder ble T2, T4 og T5 kjørt på nytt 8. desember 2026. T4 fant vannrett rulling i kategorifilteret ved 320 px og 200 % tekst, som er rettet. T3 ble tatt med NVDA 2026.3.2 i Edge 9. desember 2026, uten funn. Testene ble kjørt med tastatur, NVDA i Chrome på Windows, 200 % nettleserzoom og skjermskalering, liggende Android-telefon med skjermtastatur og Windows' kontrasttema. De ble supplert med målinger i Chromium. Det ene funnet, vannrett rulling ved 320 px med forstørret tekst, er rettet og testet på nytt. Ingen alvorlige funn står åpne. Forstørring av bare tekst i operativsystemet er ikke prøvd, se [Kjente begrensninger](#kjente-begrensninger). Testene har to begrensninger i metoden: NVDAs eksakte ordlyd ble ikke skrevet ned, og versjonene av nettleser, NVDA og telefon ble ikke notert. Se protokollene.
 
 #### T6 – Brukertest
 
@@ -243,7 +276,7 @@ Tre personer utenfor gruppen testet appen på mobil 2. og 3. desember 2026: én 
 
 - All kode går via pull request mot `main`, og en PR merges bare når CI er grønn. Logger (`.logs/`) og `sprint-status.yaml` kan pushes direkte til `main`.
 - Regelen er skrevet her fordi ingen i gruppen har admin-rettighet på repoet, så GitHub sin beskyttelse av `main` kan ikke slås på (avvik ført i PRD §9.2).
-- CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) kjører på hver PR og ved push til `main`: pytest mot SQLite og mot Postgres 17, sjekk av at Alembic har nøyaktig ett hode, T1 med Playwright og axe (SM-5), og gitleaks over hele historikken (NFR-3).
+- CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) kjører på hver PR og ved push til `main`: ruff (linter), pytest mot SQLite og mot Postgres 17, sjekk av at Alembic har nøyaktig ett hode, T1 med Playwright og axe (SM-5), og gitleaks over hele historikken (NFR-3).
 - Etter merge til `main` publiseres appen automatisk, se under.
 
 ### Publisering i produksjon
@@ -278,7 +311,6 @@ Verdiene legges inn i Vercels nettside og med `gh secret set <NAVN>` (verdien li
 Dette er de viktigste kjente punktene som ikke er rettet før innlevering. Alle åpne punkter, med begrunnelse og mulig retting, står i [utsatt arbeid](_bmad-output/implementation-artifacts/deferred-work.md).
 
 - **Store bilder uten JavaScript:** `bilde.js` skalerer bildet ned i nettleseren. Uten JavaScript sendes fila som den er. I produksjon stopper Vercel forespørsler over cirka 4,5 MB før appen ser dem, og da vises Vercels feilside i stedet for appens feilmelding (FR-27).
-- **CSRF-cookie uten `Max-Age`:** cookien forsvinner når nettleseren lukkes, mens innloggingen varer i 7 dager (FR-2). Sendes et skjema fra en side som ble gjenopprettet etter at nettleseren var lukket, gir det 403, og det som var fylt inn, går tapt.
 - **Seed etter sletting av en testkonto:** slettes en testkonto som eier utførte oppdrag (Kari eller Sofie), og seed kjøres på nytt, blir de gamle utførte oppdragene stående ved siden av de nye. Hjelperen får da dobbelt opp i profilen og under «Mine oppdrag». Slett `nabolagshelten.db` og kjør seed for å starte helt på nytt.
 - **Tekststørrelse i operativsystemet:** forstørring av bare tekst (største skriftstørrelse på Android eller «Tekststørrelse» i Windows) er ikke prøvd manuelt. T4 brukte nettleserzoom, skjermskalering og 200 % tekststørrelse i nettleseren.
 - **Publisering fra en annen branch:** den som kan pushe til repoet, kan endre `deploy.yml` på sin egen branch og starte den med `workflow_dispatch`. Jobben får da `MIGRATION_DATABASE_URL` og `VERCEL_TOKEN`. Ekte vern er et GitHub Environment som bare tillater `main`, men det krever admin-rettighet på repoet, som ingen i gruppen har (AR-7). Bare gruppemedlemmene kan pushe.

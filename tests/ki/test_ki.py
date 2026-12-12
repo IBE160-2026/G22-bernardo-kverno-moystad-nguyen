@@ -2,11 +2,12 @@
 
 import asyncio
 import json
+import logging
 
 import pytest
 
 from app.ki import service
-from app.ki.mock import Mock
+from app.ki.mock import FeilMock, Mock
 
 
 @pytest.mark.parametrize(
@@ -88,3 +89,41 @@ def test_tidsfrist(monkeypatch):
     assert asyncio.run(service.hent_forslag(TregMock(), "Testbeskrivelse")) is not None
     monkeypatch.setattr(service, "FRIST_SEKUNDER", 0.01)
     assert asyncio.run(service.hent_forslag(TregMock(), "Testbeskrivelse")) is None
+
+
+def _ki_advarsler(caplog):
+    return [
+        r.getMessage() for r in caplog.records
+        if r.name == "app.ki.service" and r.levelno == logging.WARNING
+    ]
+
+
+def test_feil_i_utgaven_logges_med_bare_feiltype(caplog):
+    """#49: feilen synes i loggen, men brukeren får samme fallback (None) som før."""
+    with caplog.at_level(logging.DEBUG):
+        assert asyncio.run(service.hent_forslag(FeilMock(), "Privat beskrivelse")) is None
+    assert _ki_advarsler(caplog) == ["KI-forslag feilet (FeilMock): RuntimeError"]
+    assert "Privat beskrivelse" not in caplog.text
+    assert "Simulert KI-feil" not in caplog.text
+
+
+def test_ugyldig_svar_logges_uten_svarteksten(caplog):
+    svar = json.dumps({**GYLDIG, "kategori": "HEMMELIG_KATEGORI"})
+    with caplog.at_level(logging.DEBUG):
+        assert asyncio.run(service.hent_forslag(Leverandordobbel(svar), "Testbeskrivelse")) is None
+    assert _ki_advarsler(caplog) == ["KI-forslag feilet (Leverandordobbel): ValueError"]
+    assert "HEMMELIG_KATEGORI" not in caplog.text
+
+
+def test_svar_etter_fristen_logges(monkeypatch, caplog):
+    tider = iter([0.0, service.FRIST_SEKUNDER + 1])
+    monkeypatch.setattr(service, "monotonic", lambda: next(tider))
+    with caplog.at_level(logging.DEBUG):
+        assert asyncio.run(service.hent_forslag(Mock(), "Testbeskrivelse")) is None
+    assert _ki_advarsler(caplog) == ["KI-forslag feilet (Mock): svaret kom etter fristen"]
+
+
+def test_mock_gir_ingen_advarsel(caplog):
+    with caplog.at_level(logging.DEBUG):
+        assert asyncio.run(service.hent_forslag(Mock(), "Testbeskrivelse")) is not None
+    assert _ki_advarsler(caplog) == []

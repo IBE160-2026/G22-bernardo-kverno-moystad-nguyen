@@ -41,6 +41,8 @@ from app.core.feil import feilside
 
 CSRF_COOKIE = "csrf"
 CSRF_FELT = "csrf_token"
+# Lengre enn sesjonen (7 dager, FR-2), så cookien overlever at nettleseren lukkes (#38).
+CSRF_SEKUNDER = 30 * 24 * 60 * 60  # 30 dager
 MAKS_KROPP = 1024 * 1024  # 1 MB, alle kropper unntatt multipart
 # Skjema med filfelt (AD-18): én fil og ett beholdt bilde som base64, begge på høyst 4 MB,
 # pluss 256 KiB til de andre feltene.
@@ -80,7 +82,7 @@ class CsrfMellomvare:
         return nokkel if isinstance(nokkel, str) and nokkel else None
 
     def _cookie_header(self, nokkel: str) -> tuple[bytes, bytes]:
-        verdi = f"{CSRF_COOKIE}={self.signerer.dumps(nokkel)}; Path=/; HttpOnly; SameSite=Lax"
+        verdi = f"{CSRF_COOKIE}={self.signerer.dumps(nokkel)}; Path=/; Max-Age={CSRF_SEKUNDER}; HttpOnly; SameSite=Lax"
         if self.secure_cookie:
             verdi += "; Secure"
         return (b"set-cookie", verdi.encode("latin-1"))

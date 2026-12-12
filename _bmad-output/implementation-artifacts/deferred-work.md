@@ -47,6 +47,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-6-utlopt-innlogging.md`
   summary: CSRF-cookien har ingen `Max-Age`, så etter at nettleseren har vært lukket, gir en innsending 403 før AD-7 slår inn, og det utfylte innholdet går tapt.
   evidence: Funnet ved planleggingen av 2.6. AD-7 beskytter bare mot utløpt sesjon, ikke mot manglende CSRF-cookie. Retten er en `Max-Age` på CSRF-cookien som er lengre enn sesjonen (7 dager, FR-2). Det er utenfor 2.6.
+  resolution: Løst 2026-12-06 (#38). CSRF-cookien har fått `Max-Age` på 30 dager (`CSRF_SEKUNDER` i `app/core/csrf.py`), lengre enn sesjonen på 7 dager. Testen `test_csrf_cookie_varer_lenger_enn_sesjonen` sjekker dette.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-6-utlopt-innlogging.md`
   summary: 401-siden og den gjenoppbygde kroppen i `SesjonMellomvare` beholder bare siste verdi per feltnavn og ingen filer, så et skjema med gjentatte feltnavn (avkrysningsgruppe, flervalg) mister verdier etter innlogging på 401-siden.
@@ -66,6 +67,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-5-slette-egen-konto.md`
   summary: Slettes en testkonto som eier utførte oppdrag i seed (for eksempel Kari eller Sofie), og `python -m app.seed` kjøres på nytt, blir gravsteinens utførte oppdrag stående ved siden av de nye kopiene. Hjelperen får da dobbelt opp i profil og «Mine oppdrag».
   evidence: Funnet i planleggingen av 4.5. `bytt_ut_eksempeloppdrag` finner testbrukerne på e-post, og gravsteinen har ikke lenger e-post. `seed=1` i T1 tømmer alle tabellene og påvirkes ikke. Mulig retting: la `bytt_ut_eksempeloppdrag` også slette oppdrag som en gravstein eier, når tittelen står i `EKSEMPELOPPDRAG`. Severity low.
+  resolution: Løst 2026-12-06 (#40). `bytt_ut_eksempeloppdrag` sletter nå også oppdrag som en gravstein eier, når tittelen står i `EKSEMPELOPPDRAG`. Testet i `tests/test_seed_og_admin.py::test_ny_seed_etter_slettet_testkonto_gir_ikke_doble_oppdrag`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-1-manuelle-tester-av-universell-utforming.md`
   summary: Forstørring av bare tekst gjennom operativsystemet (største skriftstørrelse på Android, eller «Tekststørrelse» i Windows) er ikke prøvd manuelt. T4 brukte skjermskalering i Windows, og forstørring av bare tekst er emulert med 200 % CSS-rotstørrelse.
