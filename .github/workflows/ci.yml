@@ -1,5 +1,5 @@
 # CI for Nabolagshelten (AR-7, NFR-3, AD-13).
-# Kjører på hver PR og på push til main: pytest mot SQLite og Postgres,
+# Kjører på hver PR og på push til main: ruff (linter), pytest mot SQLite og Postgres,
 # ett Alembic-hode, T1 (Playwright og axe, SM-5) og gitleaks over hele historikken. deploy.yml kaller den
 # også (workflow_call) før publisering, så bare testet kode når produksjon.
 # Bruker aldri pull_request_target, og jobbene trenger ingen hemmeligheter.
@@ -19,6 +19,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  ruff:
+    # Linter med et avgrenset regelsett, se [tool.ruff] i pyproject.toml (AR-7).
+    name: ruff (linter)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: "0.12.13"
+          enable-cache: true
+      - name: Installer avhengigheter
+        run: uv sync --locked --only-dev
+      - name: Kjør ruff
+        run: uv run --no-sync ruff check --output-format=github .
+
   test-sqlite:
     name: pytest (SQLite) og alembic heads
     runs-on: ubuntu-latest

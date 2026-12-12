@@ -2,7 +2,7 @@
 
 **Dato** 8. desember 2026, to runder. **Krav** SM-3, NFR-1 og NFR-2. **Issue** [#36](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/issues/36), oppfølging i [#52](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/issues/52).
 
-**Miljø** Runde 1 brukte README på `main` før rettingene i #52. Testpersonen fikk en skriftlig testinstruks og et skjema på e-post og fulgte README fra «Forutsetninger» til «Start appen» på egen maskin, uten hjelp fra gruppen. Akseptansekriteriet er innlogget som Ola med oversikten over oppdrag innen 15 minutter, uten hjelp.
+**Miljø** Runde 1 brukte README på `main` før rettingene i #52. Testpersonen fikk en skriftlig [testinstruks og et skjema](readme-testinstruks.md) på e-post og fulgte README fra «Forutsetninger» til «Start appen» på egen maskin, uten hjelp fra gruppen. Akseptansekriteriet er innlogget som Ola med oversikten over oppdrag innen 15 minutter, uten hjelp.
 
 ## Runde 1: testperson og resultat
 

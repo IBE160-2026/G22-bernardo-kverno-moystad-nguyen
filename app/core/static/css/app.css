@@ -399,6 +399,23 @@ main[tabindex="-1"]:focus-visible {
   border-top-color: var(--color-nav-indicator);
 }
 
+/* Stor tekst på smal skjerm (T4, 8.12.2026): to rader med to valg, så ordene får plass uten å
+ * brytes midt i. Grensen er i em av menyens egen tekststørrelse, så den slår inn når teksten er
+ * stor i forhold til bredden (f.eks. 200 % tekst ved 320 px), men ikke ved vanlig tekst. */
+.meny--bunn {
+  container-type: inline-size;
+}
+
+@container (max-width: 17em) {
+  .meny--bunn .meny__liste {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .meny--bunn .meny__valg {
+    overflow-wrap: normal;
+  }
+}
+
 .meny--bunn :focus-visible {
   outline-offset: calc(-1 * var(--focus-width));
 }
@@ -1715,6 +1732,21 @@ input[type="file"]::file-selector-button {
   border-radius: var(--rounded-full);
   text-align: left;
   text-decoration: none;
+  overflow-wrap: anywhere; /* «Bærehjelp/flytting» brytes ved 320 px og 200 % tekst (T4, WCAG 1.4.10) */
+}
+
+/* Stor tekst på smal skjerm (T4, 8.12.2026): mindre luft i pillen, så «Bærehjelp/» får plass på
+ * én linje og ordet brytes etter skråstreken. */
+.kategorifilter__valg {
+  container-type: inline-size;
+}
+
+@container (max-width: 17em) {
+  .kategoriknapp--filter,
+  .kategoriknapp--filter[aria-current="true"] {
+    gap: var(--spacing-1);
+    padding-inline: var(--spacing-2);
+  }
 }
 
 /* Valgt filter: fylt grønn pille (Varm glød). Haken og fet tekst viser valget også uten farge. */

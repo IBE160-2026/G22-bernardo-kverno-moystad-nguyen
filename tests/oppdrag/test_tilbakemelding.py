@@ -14,7 +14,7 @@ from .test_interesse import csrf, feilmelding, hjelper_rader, post
 from .test_mine_oppdrag import menytall, rader as lagt_ut_rader
 from .test_redigere import KONFLIKT, hent_testbruker, oppdrag_med_tittel
 from .test_trenger_handling import grupper
-from .test_utfort import BOKHYLLE, LUFTE, LYSPAERE, eksempeldata, som
+from .test_utfort import BOKHYLLE, LUFTE, LYSPAERE, eksempeldata, som  # noqa: F401  (fiksturer)
 from .test_velge import kvittering
 
 SKRIVER = "Sette opp skriver"

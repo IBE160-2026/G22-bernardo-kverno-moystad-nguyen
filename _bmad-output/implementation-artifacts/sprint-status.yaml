@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-24-2026 00:00
-last_updated: 12-08-2026 00:00
+last_updated: 12-12-2026 00:00
 project: G22-bernardo-kverno-moystad-nguyen
 project_key: NOKEY
 tracking_system: file-system
@@ -127,21 +127,21 @@ action_items:
     action: "DoD: ta tastatursjekken for 1.2 og 1.4 nå; senere stories settes ikke
       done før sjekken er gjort eller eksplisitt utsatt til 6.1"
     owner: "Heidi"
-    status: in-progress
+    status: done  # 6.12. (#41): utsatt til 6.1, T2–T5 bestått 3.12.
     ref: "_bmad-output/implementation-artifacts/epic-1-retro-2026-11-26.md"
   - id: "epic-1-retro-T6-sommer-i-spec"
     epic: 1
     action: "Spec for story som endrer en flyt en tidligere story eide, lister den
       tidligere storyens invarianter i I/O-matrisen"
     owner: "Heidi"
-    status: in-progress
+    status: done  # lukket 6.12. (#41): ingen nye stories; fulgt delvis, se .logs/heidi/issues.md
     ref: "_bmad-output/implementation-artifacts/epic-1-retro-2026-11-26.md"
   - id: "epic-1-retro-T7-vercel-bunt"
     epic: 1
     action: "Sjekk i Vercel-byggloggen at dev-gruppen (Playwright, axe) ikke er med
       i funksjonen"
     owner: "Heidi"
-    status: open
+    status: open  # bevisst utsatt 6.12. (#41): krever Vercel-byggloggen, tas i sluttsjekken #37
     ref: "_bmad-output/implementation-artifacts/epic-1-retro-2026-11-26.md"
   - id: "epic-2-4-retro-T8-herding"
     epic: 2
@@ -158,7 +158,7 @@ action_items:
     action: "Før R4 (kappløp velg_hjelper/meld_interesse mot sletting) og R8 (forklaring
       når motparten er slettet) i deferred-work.md"
     owner: "Heidi"
-    status: open
+    status: done  # 6.12. (#41): R4 og R8 ført i deferred-work.md
     ref: "_bmad-output/implementation-artifacts/epic-2-3-4-retro-2026-12-03.md"
   - id: "epic-2-4-retro-T10-review-for-done"
     epic: 2
@@ -166,14 +166,14 @@ action_items:
       har innhold eller sier eksplisitt «review hoppet over: grunn», særlig ved bytte
       av verktøy eller økt"
     owner: "Heidi"
-    status: open
+    status: done  # 6.12. (#41): alle specene for Epic 5–7 har triage-logg
     ref: "_bmad-output/implementation-artifacts/epic-2-3-4-retro-2026-12-03.md"
   - id: "epic-2-4-retro-T11-sma-commits"
     epic: 2
     action: "Epic 5 og 6: én commit per oppgave i specen, med krav-ID-er i emnet (ikke
       én storycommit som i 4.2–4.5)"
     owner: "Heidi"
-    status: open
+    status: done  # lukket 6.12. (#41): ingen nye stories; fulgt delvis, i 5.2, 6.1 og 6.3, men ikke i 5.1, 7.1 og 7.2 (S5 i retroen for Epic 5–7)
     ref: "_bmad-output/implementation-artifacts/epic-2-3-4-retro-2026-12-03.md"
   - id: "epic-2-4-retro-T12-samtidighet-postgres"
     epic: 2
@@ -181,14 +181,14 @@ action_items:
       for samtidighet mot Postgres i I/O-matrisen, og den storyens invarianter listet
       (T-6)"
     owner: "Heidi"
-    status: open
+    status: done  # lukket 6.12. (#41): ingen nye stories; samme vurdering som T-6
     ref: "_bmad-output/implementation-artifacts/epic-2-3-4-retro-2026-12-03.md"
   - id: "epic-2-4-retro-T13-testpersoner"
     epic: 2
     action: "Avtal testpersoner nå: to utenfor gruppen (minst én over 60) til 6.2,
       og én til README-testen på ren maskin i 6.3"
     owner: "Heidi"
-    status: open
+    status: done  # 6.12. (#41): testpersonene til 6.2 er brukt (T6); 12.12.: README-testen med ekstern testperson gjort 8.12. (#36)
     ref: "_bmad-output/implementation-artifacts/epic-2-3-4-retro-2026-12-03.md"
   - id: "epic-5-7-retro-T14-flett-jennys-rettinger"
     epic: 6

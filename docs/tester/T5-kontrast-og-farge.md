@@ -47,3 +47,31 @@ Den sammenhengende testen ble også kjørt ved 361 px i tvungne farger. Kari la 
 **Funn** Ingen feil. **Retting** Ikke nødvendig.
 
 **Konklusjon** T5 er bestått.
+
+## Tilleggsrunde Varm glød (8. desember 2026)
+
+**Dato** 8. desember 2026. **Utført av** Claude (KI-assistent) for Jenny. **Miljø** `main` etter #51 (Varm glød), #55 (eksempelbilder), #59 og #61. Lokal app med oppdiktede seeddata i en egen midlertidig SQLite-fil, Google Chrome for Testing 158.0.8127.107 via Playwright på Linux. T1 (Playwright og axe) var grønn i CI på `main` (`f7a7efa`). **Krav** NFR-7, NFR-8, UX-DR1 og UX-DR2.
+
+#51 innførte nye flater: lys sandbunn med glød av blush og salvie, varmt hvite kort og felt, en topplinje med gradient og nye filterpiller. Fargene ble lest som beregnede CSS-variabler i appen, og forholdstallene ble regnet ut med relativ luminans. For gløden er de to glødfargene regnet som verste tilfelle, siden de er mørkere enn sandbunnen.
+
+| Kontrollert element | Forgrunn eller kant | Bakgrunn | Kontrast |
+| --- | --- | --- | --- |
+| Brødtekst og fokusring | #2F302D | sandbunn #F7F1E8 / blush #F2D6CB / salvie #CFE1C6 / kort #FFFDF9 / filterpille #F6EEE4 | 11,83 / 9,65 / 9,64 / 13,07 / 11,55:1 |
+| Dempet tekst | #6E4E3A | sandbunn / blush / salvie / kort / filterpille | 6,65 / 5,42 / 5,42 / 7,35 / 6,49:1 |
+| Feltkant og kant på filterpille | #7B6C5D | sandbunn / blush / salvie / kort / filterpille | 4,51 / 3,68 / 3,68 / 4,99 / 4,41:1 |
+| Primærfarge (valgt filter, valgt stjerne) | #47553F | sandbunn / blush / salvie / kort / filterpille | 7,09 / 5,78 / 5,77 / 7,83 / 6,92:1 |
+| Topplinjetekst | #F4E8CF | gradient #47553F → #56684B | 6,55 → 4,97:1 |
+| Fokusring i menyene | #EBC7BC | gradient #47553F → #56684B | 5,09 → 3,86:1 |
+| Tekst i valgt filter og primærknapp | #F4E8CF | #47553F | 6,55:1 |
+| Tekst i filterpille | #4B3324 | #F6EEE4 | 10,16:1 |
+| Tall i menyen | #4B3324 | #EBC7BC | 7,47:1 |
+| Feiloppsummering og feiltekst | #81432C | kort / sandbunn / blush / salvie | 7,45 / 6,75 / 5,50 / 5,50:1 |
+| Kvittering, tekst og venstrekant | #47553F | kort #FFFDF9 | 7,83:1 |
+
+Alle tekstpar er over 4,5:1, og alle kanter og fokusringer er over 3:1. Statusmerkene har de samme fargeparene som i hovedrunden.
+
+**Funn** Ingen. **Retting** Ikke nødvendig.
+
+**Begrensning** Windows' kontrasttema (tvungne farger) ble ikke prøvd på nytt i denne runden.
+
+**Konklusjon** Tilleggsrunden for T5 er bestått.
