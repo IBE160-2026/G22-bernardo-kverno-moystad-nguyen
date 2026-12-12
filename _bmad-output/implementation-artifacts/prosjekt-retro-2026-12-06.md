@@ -3,12 +3,12 @@ type: prosjekt-retro
 date: 2026-12-06
 headless: true
 status: foreløpig
-updated: 2026-12-08
+updated: 2026-12-12
 ---
 
 # Sluttretro: Nabolagshelten
 
-Retroen ser på hele prosjektet, fra product brief til leveransen, og ikke på én epic. Den er skrevet av Claude for Jenny 6.12.2026, ni dager før fristen, og oppdatert 8.12.2026 etter README-testen. Den bygger bare på sporene i repoet: planleggingsdokumentene, de fire epic-retroene, sprint-status, git-historikken, PR-er og issues på GitHub, testprotokollene og sesjonsloggene. Den er **foreløpig** til sluttkontrollen (#37) er gjort, og bør oppdateres da.
+Retroen ser på hele prosjektet, fra product brief til leveransen, og ikke på én epic. Den er skrevet av Claude for Jenny 6.12.2026, ni dager før fristen, og oppdatert 8.12.2026 etter README-testen og 12.12.2026 med review-historikken og den delvise sluttkontrollen. Den bygger bare på sporene i repoet: planleggingsdokumentene, de fire epic-retroene, sprint-status, git-historikken, PR-er og issues på GitHub, testprotokollene og sesjonsloggene. Den er **foreløpig** til sluttkontrollen (#37) er gjort, og bør oppdateres da.
 
 Gruppens egne opplevelser står ikke i repoet. De står derfor som spørsmål til slutt, til bruk i refleksjonsrapporten (del 2, 30 %), og retroen gjetter ikke på dem.
 
@@ -44,11 +44,11 @@ En grov selvvurdering per kriterium ut fra sporene i repoet. Den er ikke en kara
 
 | # | Kriterium (vekt) | Sterkt | Svakt eller gjenstår |
 |---|---|---|---|
-| 1 | Prosess og KI-styring (30 %) | Krav-ID-er går fra PRD via stories og specer til commit-emner. Dokumentene er oppdatert underveis (PRD v1.0–v1.5.1, to endringsforslag). Sesjonslogger knytter KI-økter til commits, nå også i `.logs/jenny/` | Nesten alle commits på `main` er gjort under ett navn (Heidi). Store enkeltcommits i 4.2–4.5, 5.1, 7.1 og 7.2 |
+| 1 | Prosess og KI-styring (30 %) | Krav-ID-er går fra PRD via stories og specer til commit-emner. Dokumentene er oppdatert underveis (PRD v1.0–v1.5.2, to endringsforslag). Sesjonslogger knytter KI-økter til commits, nå også i `.logs/jenny/` | Nesten alle commits på `main` er gjort under ett navn (Heidi). Store enkeltcommits i 4.2–4.5, 5.1, 7.1 og 7.2, se [Review på GitHub og store commits](#review-på-github-og-store-commits) |
 | 2 | Funksjonalitet og omfang (20 %) | Alle 29 FR levert, med roller, flere tilstander og ikke-trivielle regler (R1–R13). Avvik står i §9.2 | Ingen kjente brudd på kjerneflyten |
-| 3 | Kvalitetssikring og testing (15 %) | Over 2 000 automatiske tester, manuelle protokoller T2–T6, review med tre linser i alle specer, og triage-logger som viser hva som ble rettet og avvist PR #1–#42 ble flettet uten review eller kommentar på GitHub, så sporene av kodegjennomgang fram til 6.12. finnes i specene. Jenny la review-kommentarer på #24, #33 og #34 6.12., og #43–#48 venter på review |
+| 3 | Kvalitetssikring og testing (15 %) | Over 2 000 automatiske tester, manuelle protokoller T2–T6, review med tre linser i alle specer, og triage-logger som viser hva som ble rettet og avvist PR #1–#42 ble flettet uten review på GitHub, så sporene av kodegjennomgang fram til 6.12. finnes i specene. Fra PR #43 fikk ti PR-er review og godkjenning på GitHub, men ni andre ble flettet uten, se [Review på GitHub og store commits](#review-på-github-og-store-commits) |
 | 4 | Design og UX (10 %) | UX-spinene, skisser, T2–T5 bestått, axe i CI | – |
-| 5 | Kodekvalitet og arkitektur (10 %) | Mappene følger AD-1, og en test håndhever importretningen | Ingen linter i CI fram til 6.12. Under arbeid: ruff i CI i PR #48. `app/oppdrag/service.py` er 2 444 linjer |
+| 5 | Kodekvalitet og arkitektur (10 %) | Mappene følger AD-1, og en test håndhever importretningen | Ingen linter i CI fram til 6.12., da ruff kom med PR #48. `app/oppdrag/service.py` er 2 444 linjer |
 | 6 | README og kjørbarhet (10 %) | README med status, kommandoer, testbrukere og lenker. README-testen med en person utenfor gruppen fant tre hindringer, README ble rettet, og runde 2 gikk uten hjelp (#36, #52) | Installasjonen av Git og uv etter den rettede teksten er ikke prøvd på en ren maskin |
 | 7 | Ryddighet (5 %) | gitleaks i CI og på hele historikken, `.env.example` uten nøkler | Sluttkontroll av rotmappen før innlevering (#37) |
 
@@ -66,8 +66,22 @@ En grov selvvurdering per kriterium ut fra sporene i repoet. Den er ikke en kara
 - **Tempoet økte mot slutten.** Byggingen tok elleve dager. 3.12. alene har 75 commits, og fire agentøkter jobbet samtidig. Det ga flettekonflikter i `sprint-status.yaml`, like loggnumre og store commits der en agent bygget en hel story i én økt.
 - **Scope vokste før SM-3 var nådd.** Både bildet (FR-27) og Meldinger (FR-28/29) kom fra produkteierens egne tester og var godt begrunnet. Men README-testen, som sensor vekter direkte, ble gjort først 8.12., og første runde viste at README var for vanskelig for en nybegynner.
 - **Arbeidet er lite synlig fordelt i git.** Sensorveiledningen sier at ujevn commit-statistikk alene ikke gir trekk, men refleksjonsrapporten bør forklare hvem som gjorde hva, også det som ikke synes i git.
-- **Lite menneskelig review på GitHub.** Fram til 6.12. ble all kodegjennomgang gjort med KI-linser i BMAD, og PR #1–#42 ble flettet uten kommentarer. Jenny la synlige review-kommentarer på Heidis PR-er 6.12. ([#24](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/24#issuecomment-7466741845), [#33](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/33#issuecomment-7466735011) og [#34](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/34#issuecomment-7466727547)), og Jennys PR-er #43–#48 venter på review fra Heidi.
+- **Lite menneskelig review på GitHub, og store commits.** Se eget avsnitt under.
 - **Noen tiltak ble aldri fulgt opp:** T-7 (sjekk av Vercel-bunten) og T-9 (føre R4 og R8 i `deferred-work.md`).
+
+## Review på GitHub og store commits
+
+**Hva som skjedde.** PR #1–#42 ble flettet uten menneskelig review eller kommentar på GitHub. Kodegjennomgangen ble gjort med KI-linser i BMAD (adversarial, edge-case og verification-gap) og står i triage-loggen i hver spec, men ingen i gruppen godkjente endringene på GitHub før fletting. Samtidig ble noen commits svært store. Story 7.1 er én commit på 2 313 innsatte linjer, og det er store enkeltcommits også i 4.2–4.5, 5.1 og 7.2. De to største commitene i historikken, BMAD-oppsettet (24 344 linjer) og Codex-integrasjonen (22 878 linjer), er rammeverksfiler og ikke appkode.
+
+**Hva som ble endret.** 6. desember la Jenny synlige review-kommentarer på Heidis PR-er [#24](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/24#issuecomment-7466741845), [#33](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/33#issuecomment-7466735011) og [#34](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/34#issuecomment-7466727547). Kommentaren på #34 førte til issue #49 og retting i [#50](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/50). Fra PR #43 er review på GitHub tatt i bruk. Heidi godkjente ti PR-er før fletting: [#43](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/43) (først med forespurte endringer), [#44](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/44), [#45](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/45), [#46](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/46), [#47](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/47), [#48](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/48), [#50](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/50), [#58](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/58), [#60](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/60) og [#63](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/63).
+
+**Det som fortsatt ikke er godt nok.** Ni PR-er etter #42 ble flettet uten review: [#51](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/51), [#53](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/53), [#54](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/54), [#55](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/55), [#56](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/56), [#57](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/57), [#59](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/59), [#61](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/61) og [#62](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/62), i tillegg til [#42](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/42). De fleste gjelder dokumentasjon og testprotokoller, men #51 endret utseendet på hele appen. Regelen om review ble altså innført sent og ikke fulgt for alle PR-er.
+
+**Hva vi lærte.**
+
+- Review med KI-linser fant ekte feil, men erstatter ikke at et annet gruppemedlem leser og godkjenner endringen. Godkjenningen på GitHub er også det synlige beviset på at gruppen samarbeidet om koden.
+- Små commits må bestilles. En agent som bygger en hel story alene, lager én stor commit (L1). Der stegene ble styrt ett og ett (5.2, 6.1, 6.3), ble commitene små.
+- Review bør være en del av Definition of Done fra første story, og gjelde alle PR-er, også dokumentasjon.
 
 ## Lærdommer
 
@@ -79,15 +93,13 @@ En grov selvvurdering per kriterium ut fra sporene i repoet. Den er ikke en kara
 | L4 | Mål det kravet faktisk sier. Brukertesten målte hele runden, ikke tiden SM-4 ber om | T6 |
 | L5 | Det sensor vekter tyngst (README-testen, synlig review), bør gjøres før nye funksjoner | SM-C2; Epic 5–7 P3 |
 | L6 | Parallelle agenter trenger hver sin worktree og én eier av sprint-status | Epic 5–7 S6 |
+| L7 | Et annet gruppemedlem bør godkjenne hver PR på GitHub før fletting, fra første story og også for dokumentasjon. KI-review i specen erstatter ikke det | [Review på GitHub og store commits](#review-på-github-og-store-commits) |
 
 ## Gjenstår før fristen
 
+- #37 Sluttkontroll (Heidi, som har tilgang til Vercel og Supabase). Jenny gjorde de delene som ikke krever tilgang 12.12., se [leveransekontrollen](../../docs/tester/leveransekontroll.md#delvis-sluttkontroll-12-desember-2026-37). Den fant at produksjonen bruker mock i stedet for OpenRouter. Igjen er å rette eller avklare det, sjekke Vercel-byggloggen (T-7) og slette testkontoen i produksjon (AR-10).
 - Valgfritt: prøv installasjonen av Git og uv etter den nye README-teksten på en ren maskin (oppfølging av #36).
-- #37 Sluttkontroll av `main`, Vercel og Supabase, og sletting av testkontoen (story 6.3).
-- PR #43–#47, #50 og #55 (Jennys rettinger, logger og forbedringer) til review og fletting.
-- Flett ruff i CI (PR #48).
-- Heidis review av Jennys PR-er på GitHub.
-- Oppdater denne retroen etter sluttkontrollen.
+- Oppdater denne retroen etter sluttkontrollen: sett status til ferdig, og T-7 og T-15 i `sprint-status.yaml`.
 
 ## Spørsmål til gruppen
 
