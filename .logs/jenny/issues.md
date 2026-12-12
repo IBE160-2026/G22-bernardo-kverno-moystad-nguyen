@@ -13,3 +13,4 @@
 - [ ] 2026-12-08 [retro-epic-5-7-og-sluttretro](989-2026-12-06-23-48-00-retro-epic-5-7-og-sluttretro.md) — gruppen svarer på spørsmålene i retroene for Epic 5–7 og sluttretroen, og bekrefter vurderingene og de foreslåtte overgangene for tiltakene
 - [ ] 2026-12-12 [sensorvurdering](984-2026-12-12-22-15-00-sensorvurdering.md) — etter sluttsjekken (#37): sett sluttretroen til ferdig, oppdater T-7 og T-15 i `sprint-status.yaml` og README-statusen
 - [ ] 2026-12-12 [sensorvurdering](984-2026-12-12-22-15-00-sensorvurdering.md) — refleksjonsrapporten: fyll inn plassholderne, Heidis 7.4, rett gamle tall og kort til høyst 5 000 ord
+- [ ] 2026-12-12 [sensorvurdering](984-2026-12-12-22-15-00-sensorvurdering.md) — produksjonen bruker mock i stedet for OpenRouter: Heidi sjekker `OPENROUTER_API_KEY` og `OPENROUTER_MODEL` i Vercel, eller README endres (#37)
