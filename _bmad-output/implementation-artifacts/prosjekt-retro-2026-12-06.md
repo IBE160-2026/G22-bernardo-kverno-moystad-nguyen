@@ -60,6 +60,7 @@ En grov selvvurdering per kriterium ut fra sporene i repoet. Den er ikke en kara
 - **Testene ble skrevet sammen med koden.** Antallet tester vokste jevnt med hver epic, og CI kjører både SQLite og Postgres. Det fanget forskjeller mellom databasene som SQLite skjuler.
 - **README-testen fant det KI-prøvekjøringen ikke fant.** Prøvekjøringen med KI 6.12. gikk uten problemer, men en ekte nybegynner sto fast på installasjonen av Git og uv. Etter rettingen i #52 klarte hun oppstarten bare med README.
 - **Universell utforming var med fra starten.** axe i CI fra story 1.5, og de manuelle testene T2–T5 bestod på første runde etter små rettinger.
+- **service.py ble delt før innlevering, routes.py ble bevisst ikke delt.** 12.12. ble `app/oppdrag/service.py` (2 444 linjer) delt i mindre moduler uten at selve koden ble endret, med sikkerhetskopi først og alle tester grønne ([PR #65](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/pull/65)). Vi delte service.py fordi den var den største svakheten i kodestrukturen, og risikoen kunne kontrolleres med sikkerhetskopi og ren flytting av kode. Gevinsten ved å dele `app/oppdrag/routes.py` (1 510 linjer) var mindre, så der valgte vi å ikke ta risikoen så nær fristen.
 
 ## Hva fungerte mindre bra
 
