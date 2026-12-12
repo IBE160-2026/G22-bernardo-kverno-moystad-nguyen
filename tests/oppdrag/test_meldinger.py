@@ -110,8 +110,8 @@ def test_uten_melding_lages_samtalen_uten_meldinger(som, db: Session) -> None:
 
 def test_lista_for_kari(som, db: Session) -> None:
     """FR-29, FR-27, UX-DR3: «Meldinger» er aktiv med `aria-current="page"`. Hver rad har tittelen som
-    lenke i `h2` med `aria-describedby` til linjene, og miniatyren (`alt=""`, 72 × 72, lazy) bare på
-    oppdraget med bilde, altså på de to samtalene om «Måke snø i innkjørselen»."""
+    lenke i `h2` med `aria-describedby` til linjene, og miniatyren (`alt=""`, 72 × 72, lazy) til
+    oppdraget i hver rad, fordi alle eksempeloppdragene har bilde (2026-12-08)."""
     html = som("kari").get("/meldinger").text
     assert "<title>Meldinger – Nabolagshelten</title>" in html
     assert "<h1>Meldinger</h1>" in html
@@ -122,14 +122,15 @@ def test_lista_for_kari(som, db: Session) -> None:
         rf'<h2 class="listerad__tittel samtale-rad__tittel"><a class="listerad__lenke" href="/meldinger/{make}" '
         rf'aria-describedby="samtale-{make}-linjer">{MAKE}</a></h2>', html)
     bilder = re.findall(r"<img [^>]*>", html)
-    assert len(bilder) == 2
+    rader = db.scalar(
+        select(func.count()).select_from(Samtale).join(Oppdrag)
+        .where(Oppdrag.oppdragsgiver_id == hent_testbruker(db, "kari").id))
+    assert html.count('class="listerad listerad--lenke samtale-rad"') == rader == len(bilder)
     for img in bilder:
         bilde = les_side(img).tagger[0][1]
         assert (bilde["alt"], bilde["width"], bilde["height"], bilde["loading"]) == ("", "72", "72", "lazy")
-        assert bilde["src"].startswith(f"/oppdrag/{oppdrag_med_tittel(db, MAKE).id}/bilde/liten?v=")
-    assert html.count('class="listerad listerad--lenke samtale-rad"') == db.scalar(
-        select(func.count()).select_from(Samtale).join(Oppdrag)
-        .where(Oppdrag.oppdragsgiver_id == hent_testbruker(db, "kari").id))
+        assert re.fullmatch(r"/oppdrag/\d+/bilde/liten\?v=\d+-\d+", bilde["src"])
+    assert any(b.count(f"/oppdrag/{oppdrag_med_tittel(db, MAKE).id}/bilde/liten") for b in bilder)
 
 
 def rekkefolge(html: str) -> list[int]:

@@ -243,13 +243,17 @@ def lag_bilde(db: Session) -> Callable[..., Oppdragsbilde]:
     """Gir et oppdrag et bilde, behandlet av `oppdrag/bilde.py` (FR-27, story 2.7).
 
     Standard: en JPEG på 800 × 600 fra `tests/bilder.py` og bildeteksten
-    «Snødekt innkjørsel med en spade». Committer bare sin egen SAVEPOINT.
+    «Snødekt innkjørsel med en spade». Et bilde oppdraget har fra før, byttes ut.
+    Committer bare sin egen SAVEPOINT.
     """
     from tests import bilder
 
     def _lag(oppdrag: Oppdrag, *, bildetekst: str = "Snødekt innkjørsel med en spade",
              data: bytes | None = None) -> Oppdragsbilde:
         bilde = behandle(data if data is not None else bilder.jpeg())
+        if (gammel := db.get(Oppdragsbilde, oppdrag.id)) is not None:
+            db.delete(gammel)  # alle eksempeloppdragene har bilde fra seed (2026-12-08)
+            db.flush()
         rad = Oppdragsbilde(
             oppdrag_id=oppdrag.id,
             bilde=bilde.bilde,

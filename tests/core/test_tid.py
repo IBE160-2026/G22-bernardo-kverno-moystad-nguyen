@@ -251,7 +251,7 @@ def test_dato_med_feil_format(dato: str) -> None:
 
 
 @pytest.mark.parametrize("dato", ["31.11.2026", "29.02.2027", "00.12.2026", "14.13.2026", "32.12.2026"])
-def test_dato_som_ikke_finnes(dato: str) -> None:
+def test_oppdragsdato_som_ikke_finnes(dato: str) -> None:
     assert tidsfeil(dato, "12:00") == [("dato", DATO_FINNES_IKKE)]
 
 
