@@ -2,9 +2,9 @@
 title: DESIGN – Nabolagshelten
 status: final
 created: 2026-11-07
-updated: 2026-12-03
+updated: 2026-12-07
 name: Nabolagshelten
-description: Responsiv webapp for småjobber i nabolaget. Ett lyst fargetema «Salvie og sand», ingen mørk modus. Bygget for Kari (72) og Amir (21).
+description: Responsiv webapp for småjobber i nabolaget. Ett lyst fargetema «Salvie og sand» med uttrykket «Varm glød» (2026-12-07), ingen mørk modus. Bygget for Kari (72) og Amir (21).
 sources:
   - ../../prds/prd-G22-bernardo-kverno-moystad-nguyen-2026-11-05/prd.md
   - ../../product-brief-nabolagshelten.md
@@ -14,13 +14,17 @@ sources:
 colors:
   # Flater og tekst
   surface-page: '#E3D3B3'        # sand
-  surface-card: '#EEE5D3'        # beige
-  surface-input: '#F4E8CF'       # champagne
+  surface-card: '#FFFDF9'        # varm hvit (Varm glød, 2026-12-07; var beige #EEE5D3)
+  surface-input: '#FFFDF9'       # varm hvit (Varm glød, 2026-12-07; var champagne #F4E8CF)
   ink: '#2F302D'                 # antrasitt
   ink-muted: '#6E4E3A'           # mokka
   border: '#7B6C5D'              # taupe, mørkere (nyanse)
   focus: '#2F302D'               # antrasitt
   scrim: '#2F302D'               # antrasitt, brukes med 55 % opasitet bak dialog
+  # Glød i bakgrunnen (Varm glød, 2026-12-07): to radielle gradienter over page-base
+  glow-blush: '#F2D6CB'          # blush, lys
+  glow-sage: '#CFE1C6'           # salvie, lys
+  page-base: '#F7F1E8'           # lys sand
   # Handling
   primary: '#47553F'             # salviegrønn, mørk (nyanse)
   on-primary: '#F4E8CF'          # champagne
@@ -28,7 +32,8 @@ colors:
   disabled-bg: '#D2CABD'         # greige
   disabled-fg: '#5E5347'         # taupe, mørk (nyanse)
   # Topplinje og meny
-  topbar: '#47553F'              # salviegrønn, mørk
+  topbar: '#47553F'              # salviegrønn, mørk – start på gradienten
+  topbar-end: '#56684B'          # salviegrønn – slutt på gradienten (topbar-text 4,8:1, topbar-focus 3,8:1)
   topbar-text: '#F4E8CF'         # champagne
   topbar-focus: '#EBC7BC'        # blush
   brand-icon: '#EBC7BC'          # blush
@@ -37,7 +42,7 @@ colors:
   badge-bg: '#EBC7BC'            # blush
   badge-fg: '#4B3324'            # mørkebrun
   # Kategori
-  chip-bg: '#EEE5D3'             # beige
+  chip-bg: '#F6EEE4'             # lys beige (Varm glød, 2026-12-07; var #EEE5D3)
   chip-fg: '#4B3324'             # mørkebrun
   chip-border: '#7B6C5D'         # taupe, mørkere (nyanse) – samme som border
   # Status (kant = tekstfarge)
@@ -59,9 +64,10 @@ colors:
 typography:
   heading-1:
     fontFamily: 'ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif'
-    fontSize: 28px
-    fontWeight: '700'
-    lineHeight: '1.25'
+    fontSize: 36px
+    fontWeight: '800'
+    lineHeight: '1.15'
+    letterSpacing: -0.03em
   heading-2:
     fontFamily: 'ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif'
     fontSize: 24px
@@ -113,6 +119,7 @@ rounded:
   md: 12px
   lg: 14px
   xl: 20px
+  2xl: 28px
   full: 9999px
 spacing:
   '1': 4px
@@ -131,23 +138,23 @@ spacing:
   reading-max: 760px
   form-max: 640px
 components:
-  button-primary: { backgroundColor: '{colors.primary}', textColor: '{colors.on-primary}', borderColor: '{colors.primary}', borderWidth: 2px, typography: '{typography.label}', rounded: '{rounded.md}', height: '{spacing.touch-target}', padding: 0 22px }
-  button-secondary: { backgroundColor: transparent, textColor: '{colors.link}', borderColor: '{colors.link}', borderWidth: 1.5px, typography: '{typography.label}', rounded: '{rounded.md}', height: '{spacing.touch-target}', padding: 0 22px }
+  button-primary: { backgroundColor: 'gradient 135deg {colors.primary} → #36432F', textColor: '{colors.on-primary}', borderColor: '{colors.primary}', borderWidth: 2px, typography: '{typography.label}', rounded: '{rounded.full}', height: '{spacing.touch-target}', padding: 0 24px, shadow: '0 8px 20px rgba(71,85,63,.35)' }
+  button-secondary: { backgroundColor: transparent, textColor: '{colors.link}', borderColor: '{colors.link}', borderWidth: 1.5px, typography: '{typography.label}', rounded: '{rounded.full}', height: '{spacing.touch-target}', padding: 0 24px }
   button-text: { backgroundColor: transparent, textColor: '{colors.link}', textDecoration: underline (offset 3px), typography: '{typography.label}', height: '{spacing.touch-target}', padding: 0 14px }
   button-disabled: { backgroundColor: '{colors.disabled-bg}', textColor: '{colors.disabled-fg}', borderColor: '{colors.disabled-fg}', borderWidth: 1.5px }
-  card: { backgroundColor: '{colors.surface-card}', borderColor: '{colors.border}', borderWidth: 1px, rounded: '{rounded.lg}', padding: '{spacing.card-padding}', shadow: '0 1px 2px rgba(47,48,45,.06), 0 4px 14px rgba(47,48,45,.07)' }
+  card: { backgroundColor: '{colors.surface-card}', borderColor: 'rgba(123,108,93,.18)', borderWidth: 1px, rounded: '{rounded.2xl}', padding: '{spacing.card-padding}', shadow: '0 2px 6px rgba(47,48,45,.05), 0 16px 40px rgba(71,60,45,.12)', hoverShadow: '0 4px 10px rgba(47,48,45,.06), 0 22px 48px rgba(71,60,45,.16)', hoverLift: '2px (ikke ved prefers-reduced-motion)' }
   status-badge: { typography: '{typography.meta}', rounded: '{rounded.full}', borderWidth: 1.5px, padding: 3px 12px, variants: 'open | chosen | done | cancelled → {colors.status-<variant>-bg/-fg/-border}' }
   action-tag: { backgroundColor: '{colors.badge-bg}', textColor: '{colors.badge-fg}', typography: '{typography.meta}', rounded: '{rounded.full}', padding: 4px 16px, wrap: 'brytes så mange linjer som trengs; aldri line-clamp, ellipse eller overflow hidden', maxWidth: 100% }
   situation-label: { textColor: '{colors.ink}', typography: '{typography.body-strong}' }
   category-chip: { backgroundColor: '{colors.chip-bg}', textColor: '{colors.chip-fg}', borderColor: '{colors.chip-border}', borderWidth: 1px, typography: '{typography.meta}', rounded: '{rounded.full}', padding: 3px 12px }
   category-button: { backgroundColor: '{colors.surface-card}', textColor: '{colors.ink}', borderColor: '{colors.border}', borderWidth: 1px, borderWidthSelected: 3px, borderColorSelected: '{colors.primary}', typography: '{typography.option}', typographySelected: '{typography.label}', rounded: '{rounded.md}', minHeight: '{spacing.touch-target}', hyphens: auto }
-  list-row: { backgroundColor: '{colors.surface-card}', borderColor: '{colors.border}', borderWidth: 1px, rounded: '{rounded.lg}', padding: '{spacing.5}', gap: '{spacing.3}', shadow: '0 1px 2px rgba(47,48,45,.06), 0 4px 14px rgba(47,48,45,.07)', titleTypography: '{typography.body-strong}', chevron: '› strekikon 24 px, {colors.link}, på tittellinja, 16 px fra høyre kant', titlePaddingRight: 40px, actionsDivider: '1px {colors.border}', actionsPadding: '{spacing.4} {spacing.5}', hoverBorder: '2px {colors.primary}' }
+  list-row: { backgroundColor: '{colors.surface-card}', borderColor: 'rgba(123,108,93,.18)', borderWidth: 1px, rounded: '{rounded.2xl}', padding: '{spacing.5}', gap: '{spacing.3}', shadow: '0 2px 6px rgba(47,48,45,.05), 0 16px 40px rgba(71,60,45,.12)', titleTypography: '{typography.body-strong}', chevron: '› strekikon 24 px, {colors.link}, på tittellinja, 16 px fra høyre kant', titlePaddingRight: 40px, actionsDivider: '1px {colors.border}', actionsPadding: '{spacing.4} {spacing.5}', hoverBorder: '2px {colors.primary}' }
   input: { backgroundColor: '{colors.surface-input}', textColor: '{colors.ink}', borderColor: '{colors.border}', borderWidth: 1.5px, borderColorError: '{colors.error}', borderWidthError: 2px, typography: '{typography.body}', rounded: '{rounded.sm}', height: '{spacing.touch-target}', padding: 0 14px }
   field-error: { textColor: '{colors.error}', typography: '{typography.body-strong}' }
   message-error: { backgroundColor: '{colors.surface-card}', textColor: '{colors.error}', borderColor: '{colors.border}', stripeColor: '{colors.error}', stripeWidth: 6px, rounded: '{rounded.sm}', padding: 12px 16px }
   message-success: { backgroundColor: '{colors.surface-card}', textColor: '{colors.success}', borderColor: '{colors.border}', stripeColor: '{colors.success}', stripeWidth: 6px, rounded: '{rounded.sm}', padding: 12px 16px }
-  topbar: { backgroundColor: '{colors.topbar}', textColor: '{colors.topbar-text}', brandColor: '{colors.brand-icon}', typography: '{typography.option}', typographyActive: '{typography.label}', activeIndicator: '3px {colors.nav-indicator} (underkant)', focusRing: '3px {colors.topbar-focus}, offset 2px', padding: 8px 16px }
-  bottom-nav: { backgroundColor: '{colors.topbar}', textColor: '{colors.topbar-text}', typography: '{typography.option}', typographyActive: '{typography.label}', activeIndicator: '3px {colors.nav-indicator} (overkant)', focusRing: '3px {colors.topbar-focus}, offset -3px', minItemHeight: 56px, columns: 'repeat(4, minmax(0, 1fr))', whiteSpace: normal }
+  topbar: { backgroundColor: 'gradient 135deg {colors.topbar} → {colors.topbar-end}', floating: 'avrundet {rounded.2xl}, 12 px luft rundt, skygge 0 10px 30px rgba(47,48,45,.22)', textColor: '{colors.topbar-text}', brandColor: '{colors.brand-icon}', typography: '{typography.option}', typographyActive: '{typography.label}', activeIndicator: '3px {colors.nav-indicator} (underkant)', focusRing: '3px {colors.topbar-focus}, offset 2px', padding: 8px 16px }
+  bottom-nav: { backgroundColor: 'gradient 135deg {colors.topbar} → {colors.topbar-end}', rounded: '{rounded.xl} {rounded.xl} 0 0', textColor: '{colors.topbar-text}', typography: '{typography.option}', typographyActive: '{typography.label}', activeIndicator: '3px {colors.nav-indicator} (overkant)', focusRing: '3px {colors.topbar-focus}, offset -3px', minItemHeight: 56px, columns: 'repeat(4, minmax(0, 1fr))', whiteSpace: normal }
   nav-badge: { backgroundColor: '{colors.badge-bg}', textColor: '{colors.badge-fg}', typography: '{typography.meta}', rounded: '{rounded.full}', padding: 1px 9px }
   tabs: { textColor: '{colors.ink}', activeIndicator: '4px {colors.primary} (underkant)', borderColor: '{colors.border}', typography: '{typography.option}', typographyActive: '{typography.label}', height: '{spacing.touch-target}' }
   star-rating: { starSize: 48px, starSelected: '{colors.primary}', starUnselected: '{colors.border} (omriss)', gap: '{spacing.2}', variants: 'input | display', displayStarSize: 20px, displayGap: '{spacing.1}', displayText: '{typography.body-strong}' }
@@ -166,6 +173,8 @@ Visuell identitet. Atferd, tekster og tilstander står i [EXPERIENCE.md](EXPERIE
 Nabolagshelten skal føles som en hyggelig oppslagstavle i nabolaget, ikke som en offentlig etat eller en legeside. Uttrykket er varmt og jordnært: sand og beige som flater, mørk salviegrønn som bærer handlingene, blush og terrakotta som en liten varm aksent. Litt personlighet gjennom avrundede overskrifter, myke hjørner og enkle strekikoner, men aldri barnslig. Det skal se profesjonelt og troverdig ut, fordi tillit mellom fremmede er hele poenget (PRD §1, §4.7).
 
 Designet er laget for Kari, 72, som «gir opp hvis noe er uoversiktlig», og for Amir, 21, som vil ha en rask liste (PRD §2.1). Det gir tre faste grep: stor tekst og store trykkflater, knapper med tekst, og ingenting skjult bak menyer eller ikoner (NFR-7, NFR-11).
+
+**Varm glød (2026-12-07).** Jenny ba om et mer moderne og profesjonelt uttrykk. Paletten er den samme, men siden har en myk glød av blush og salvie over lys sand (`{colors.page-base}`), kortene er varmt hvite med store hjørner og dyp, myk skygge, menyen svever som en avrundet grønn flate med gradient, og hovedoverskriften er større og tettere. Valgt filter er en fylt grønn pille. Alle tekstpar har samme eller bedre kontrast enn før.
 
 **Ett tema.** Appen har ett lyst fargetema og ingen mørk modus. Mørk modus ble vurdert og tatt ut igjen (se `.memlog.md`): ett tema halverer antall fargepar som må kontrasttestes (NFR-7, SM-5), og gruppen prioriterer kjerneflyten før fristen. Appen setter `color-scheme: light` og følger ikke `prefers-color-scheme`.
 
@@ -256,11 +265,11 @@ Skala på 4 px-trinn: 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 (`{spacing.1}`–`{spa
 
 ## Elevation & Depth
 
-Dybde kommer først og fremst fra tone: sand side, beige kort, champagne felt. Skygge brukes lite:
+Dybde kommer fra tone og skygge: glødende sandside, varmt hvite kort og felt, og myke, dype skygger (Varm glød, 2026-12-07):
 
-- **Kort og rader:** én myk skygge, `{components.card.shadow}` (samme i `list-row`), antrasitt-tonet, aldri svart. Kortet har også 1 px kant, så det skilles fra siden selv uten skygge.
+- **Kort og rader:** én myk skygge, `{components.card.shadow}` (samme i `list-row`), antrasitt-tonet, aldri svart. Kortet har en svak 1 px kant. Ved hover over et kort som er en lenke blir skyggen dypere, kortet løfter seg 2 px og får kant i primærfargen (ikke bare skygge). Ved `prefers-reduced-motion: reduce` løfter kortet seg ikke.
 - **Dialog:** `{components.dialog.shadow}` over et slør av `{colors.scrim}` med 55 % opasitet.
-- **Topplinje og bunnmeny:** ingen skygge; mørk salvie skiller dem fra innholdet.
+- **Topplinje og bunnmeny:** svevende grønn flate med gradient og skygge; hovedknappen har en grønn skygge.
 - Ingen skygge ved hover som eneste tegn på at noe kan trykkes.
 
 ## Shapes
@@ -268,12 +277,13 @@ Dybde kommer først og fremst fra tone: sand side, beige kort, champagne felt. S
 Myke, vennlige hjørner som skiller seg fra skarpe skjemaer på offentlige nettsider:
 
 - `{rounded.sm}` 10 px – felt, meldinger, menyvalg.
-- `{rounded.md}` 12 px – knapper, kategoriknapper, KI-forslagsboks.
-- `{rounded.lg}` 14 px – kort, rader (`list-row`), telefonboks.
+- `{rounded.md}` 12 px – kategoriknapper i skjemaet, KI-forslagsboks.
+- `{rounded.lg}` 14 px – telefonboks.
+- `{rounded.2xl}` 28 px – kort, rader (`list-row`) og den svevende menyen.
 - `{rounded.xl}` 20 px – dialoger.
-- `{rounded.full}` – bare merker: status, kategori, antall i menyen, handlingsmerker (`action-tag`).
+- `{rounded.full}` – merker (status, kategori, antall i menyen, handlingsmerker) og kategorifilteret i oversikten, som er brikker man velger mellom.
 
-Knapper er aldri pilleformet; pilleform betyr «merke», ikke «trykk her».
+Knapper er pilleformet (Varm glød, 2026-12-07; før var regelen at bare merker var piller). Knapper skilles fortsatt fra merker: de er minst 48 px høye, har tekst i 18 px fet og kant eller fylt flate, mens merker er lave (16 px tekst) og aldri står alene som handling.
 
 **Ikoner:** enkle strekikoner (ca. 2 px strek, avrundede ender), 20–24 px i tekst og 14–18 px i merker. Alltid sammen med tekst, aldri alene som knapp. Ikoner ved siden av tekst er dekorative (`aria-hidden`). Ingen illustrasjoner i v1. Logoen er et hus med hjerte i `{colors.brand-icon}`.
 

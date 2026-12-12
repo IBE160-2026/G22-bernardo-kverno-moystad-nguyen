@@ -59,3 +59,21 @@ Kontrollpunktene er hentet fra EXPERIENCE.md (T2, tilleggsrunde Epic 7). Heidi g
 **Resultat** Heidi rapporterte at alt fungerte. Hun fant ingen feil eller hindringer. **Retting** Ikke nødvendig.
 
 **Konklusjon** Tilleggsrunden for T2 er bestått.
+
+## Tilleggsrunde Varm glød (8. desember 2026)
+
+**Dato** 8. desember 2026. **Utført av** Claude (KI-assistent) for Jenny. **Miljø** `main` etter #51 (Varm glød), #55 (eksempelbilder), #59 og #61. Lokal app med oppdiktede seeddata i en egen midlertidig SQLite-fil, Google Chrome for Testing 158.0.8127.107 via Playwright på Linux. T1 (Playwright og axe) var grønn i CI på `main` (`f7a7efa`). **Krav** NFR-7, NFR-8, NFR-11, UX-DR32 og UX-DR33.
+
+Tastetrykk ble sendt til nettleseren. Fra toppen av oversikten som Ola, ved 1280 px, ga Tab denne rekkefølgen: «Hopp til innholdet», logoen, «Oppdrag», «Mine oppdrag», «Meldinger», «Profil», «+ Legg ut oppdrag», de sju kategorifiltrene, postnummerfeltet, «Vis» og de fire kortene. Deretter startet rekkefølgen på nytt.
+
+| Kontroll | Observasjon |
+| --- | --- |
+| Synlig fokus | Alle elementene fikk en heltrukket fokusring på 3 px: #EBC7BC i menyen og #2F302D ellers. Kortene viser fokus som en ring rundt hele kortet. Kontrasten mot de nye flatene står i T5. |
+| Målstørrelse | Hoppelenken var 56 px høy. Menyvalg, «Legg ut oppdrag», filterpillene, postnummerfeltet og «Vis» var 48 px høye. |
+| Bunnmenyen i to rader (#59) | Ved 320 px og 200 % tekst står menyen i to rader med to valg. Rekkefølgen for Tab og skjermleser er den samme som før: «Oppdrag», «Mine oppdrag», «Meldinger», «Profil», lest fra venstre mot høyre og ovenfra og ned. |
+
+**Funn** Ingen. **Retting** Ikke nødvendig.
+
+**Begrensning** Runden er automatisert i Chromium. Dialoger, skjemaer og stjernevurdering er ikke kjørt manuelt på nytt, fordi #51 bare endret stilarket og #55 bare endret eksempeldataene. De dekkes av klienttestene i T1, som var grønne.
+
+**Konklusjon** Tilleggsrunden for T2 er bestått.

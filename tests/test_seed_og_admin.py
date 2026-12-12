@@ -20,6 +20,7 @@ from app.ki.models import KiBruk
 from app.identity.service import logg_inn, sjekk_passord
 from app.oppdrag.models import Interesse, Melding, Oppdrag, Oppdragsbilde, Samtale, TidligereHjelper, Tilbakemelding
 from app.oppdrag.service import KONFLIKT, erfaring
+from app.profil.service import slett_konto
 
 from .conftest import ROT, STANDARD_PASSORD
 
@@ -191,8 +192,6 @@ def test_eksempeloppdragene_har_to_utforte() -> None:
 def test_utfort_oppdrag_i_databasen(db, sett_na) -> None:
     """FR-9, AD-2: utført gjennom `endre_status` (apen → hjelper_valgt → utfort), med Nora som
     valgt hjelper, så `erfaring` gir Nora ett fullført oppdrag."""
-    from app.oppdrag.service import KONFLIKT, erfaring
-
     sett_na(T0)
     seed.last_eksempeldata(db)
     db.commit()
@@ -203,6 +202,34 @@ def test_utfort_oppdrag_i_databasen(db, sett_na) -> None:
     assert utfort.versjon == 3
     assert utfort.tidspunkt < T0
     assert erfaring(db, [nora])[nora].fullforte == 1
+
+
+def test_ny_seed_etter_slettet_testkonto_gir_ikke_doble_oppdrag(db, sett_na, lag_bruker, lag_oppdrag) -> None:
+    """#40, story 4.5, FR-4: slettes Kari og seed kjøres på nytt, står ikke gravsteinens utførte
+    «Bytte lyspære i taket» igjen ved siden av den nye kopien, så Nora har ett fullført oppdrag.
+    Andre oppdrag en gravstein eier, røres ikke."""
+    sett_na(T0)
+    seed.last_eksempeldata(db)
+    db.commit()
+    kari = db.scalar(select(Bruker.id).where(Bruker.epost == "kari@eksempel.no"))
+    slett_konto(db, kari)
+    annen = lag_bruker(epost="annen@eksempel.no")
+    eget = lag_oppdrag(oppdragsgiver=annen, tittel="Vaske vinduer", status="avbrutt").id
+    annen.slettet_tidspunkt = T0
+    db.commit()
+    assert db.scalar(select(func.count()).select_from(Oppdrag).where(Oppdrag.oppdragsgiver_id == kari)) > 0
+
+    seed.legg_inn_testbrukere(db)
+    seed.bytt_ut_eksempeloppdrag(db)
+    db.commit()
+
+    nora = db.scalar(select(Bruker.id).where(Bruker.epost == "nora@eksempel.no"))
+    lyspaerer = db.scalars(select(Oppdrag).where(Oppdrag.tittel == "Bytte lyspære i taket")).all()
+    assert len(lyspaerer) == 1
+    assert lyspaerer[0].oppdragsgiver_id != kari
+    assert db.scalar(select(func.count()).select_from(Oppdrag).where(Oppdrag.oppdragsgiver_id == kari)) == 0
+    assert erfaring(db, [nora])[nora].fullforte == 1
+    assert db.get(Oppdrag, eget) is not None
 
 
 def test_eksempeloppdragene_har_hjelper_valgt_etter_tidspunktet() -> None:
@@ -265,7 +292,7 @@ def test_seed_main_to_ganger_pa_ren_database(monkeypatch: pytest.MonkeyPatch, tm
     monkeypatch.setattr("app.core.config.hent_settings", lambda: settings)
     assert seed.main() == 0
     assert _tell(url) == {
-        "brukere": 6, "oppdrag": len(seed.EKSEMPELOPPDRAG), "bilder": 4, "interesser": 8, "tidligere": 2,
+        "brukere": 6, "oppdrag": len(seed.EKSEMPELOPPDRAG), "bilder": len(seed.EKSEMPELOPPDRAG), "interesser": 8, "tidligere": 2,
         "samtaler": ANTALL_SAMTALER_I_SEED,
     }
 
@@ -311,7 +338,7 @@ def test_seed_main_to_ganger_pa_ren_database(monkeypatch: pytest.MonkeyPatch, tm
     # `tidligere_hjelper` (story 2.7, 3.1 og 3.4, AD-2).
     assert seed.main() == 0
     assert _tell(url) == {
-        "brukere": 7, "oppdrag": len(seed.EKSEMPELOPPDRAG) + 1, "bilder": 4, "interesser": 9, "tidligere": 2,
+        "brukere": 7, "oppdrag": len(seed.EKSEMPELOPPDRAG) + 1, "bilder": len(seed.EKSEMPELOPPDRAG), "interesser": 9, "tidligere": 2,
         "samtaler": ANTALL_SAMTALER_I_SEED,
     }
     motor = lag_motor(url)
@@ -535,7 +562,7 @@ def test_last_eksempeldata_gir_bare_testbrukerne_og_eksempeloppdragene(
     assert fremmed.skjema_id not in skjema_ider
     assert len(skjema_ider) == len(seed.EKSEMPELOPPDRAG)
     assert db.scalar(select(func.count()).select_from(Oppdrag)) == len(seed.EKSEMPELOPPDRAG)
-    assert db.scalar(select(func.count()).select_from(Oppdragsbilde)) == 4  # bare seed-bildene
+    assert db.scalar(select(func.count()).select_from(Oppdragsbilde)) == len(seed.EKSEMPELOPPDRAG)  # bare seed-bildene
     meldinger = set(db.scalars(select(Interesse.melding)).all())
     assert "Fremmed interesse" not in meldinger
     assert db.scalar(select(func.count()).select_from(Interesse)) == len(seed.EKSEMPELINTERESSER)
@@ -548,29 +575,31 @@ def test_last_eksempeldata_gir_bare_testbrukerne_og_eksempeloppdragene(
 
 # ---------- bilder i seed (story 2.7, FR-27, NFR-2) ----------
 
-BILDER_I_SEED = {
-    "Måke snø i innkjørselen": "kari@eksempel.no",
-    "Mate katten i helgen": "nora@eksempel.no",
-    "Flytte sofa ned i kjelleren": "nora@eksempel.no",
-    "Klippe hekken": "sofie@eksempel.no",
-}
+BILDER_I_SEED = {e.tittel for e in seed.EKSEMPELOPPDRAG}  # alle 15 har bilde (endret 2026-12-08)
+MAKS_BILDEFIL = 200 * 1024  # små filer i repoet
 
 
-def test_fire_eksempeloppdrag_har_bilde_i_fire_kategorier() -> None:
-    """FR-27, NFR-2: fire oppdrag med motiv og bildetekst på 3–120 tegn, i fire kategorier."""
-    med_bilde = [e for e in seed.EKSEMPELOPPDRAG if e.bilde]
-    assert {e.tittel: e.eier for e in med_bilde} == BILDER_I_SEED
-    assert len({e.kategori for e in med_bilde}) == 4
-    assert {e.bilde for e in med_bilde} == set(seed.MOTIVER)
-    for e in med_bilde:
+def test_alle_eksempeloppdrag_har_bilde_og_bildetekst() -> None:
+    """FR-27, NFR-2: alle 15 har hvert sitt motiv og en bildetekst på 3–120 tegn."""
+    motiver = [e.bilde for e in seed.EKSEMPELOPPDRAG]
+    assert all(motiver) and len(set(motiver)) == len(seed.EKSEMPELOPPDRAG) == 15
+    for e in seed.EKSEMPELOPPDRAG:
         assert e.bildetekst and 3 <= len(e.bildetekst) <= 120, e.tittel
-        assert not e.avbrutt and e.dager > 0, e.tittel  # åpne, så de vises i oversikten
-    # Ola i 0571 ser to kort med bilde (Karis «Måke snø» og Noras «Mate katten»).
-    i_0571 = [e for e in med_bilde if e.postnummer == "0571"]
-    assert len(i_0571) == 2
 
 
-def test_bildene_i_seed_er_tegnet_og_behandlet(db, sett_na) -> None:
+def test_bildefilene_finnes_og_er_sma() -> None:
+    """FR-27: én JPEG per motiv i `data/eksempelbilder/`, ingen ekstra filer, høyst 1024 × 576 px og 200 KB."""
+    from tests.bilder import apne
+
+    filer = {f.stem: f for f in seed.EKSEMPELBILDER.iterdir()}
+    assert set(filer) == {e.bilde for e in seed.EKSEMPELOPPDRAG}
+    for motiv, fil in filer.items():
+        assert fil.suffix == ".jpg" and fil.stat().st_size <= MAKS_BILDEFIL, motiv
+        bilde = apne(fil.read_bytes())
+        assert bilde.format == "JPEG" and bilde.width <= 1024 and bilde.height <= 576, motiv
+
+
+def test_bildene_i_seed_er_behandlet(db, sett_na) -> None:
     """FR-27, AD-18: bildene i databasen er JPEG-er uten EXIF fra `oppdrag/bilde.py`."""
     from tests.bilder import apne
 
@@ -582,7 +611,7 @@ def test_bildene_i_seed_er_tegnet_og_behandlet(db, sett_na) -> None:
                Oppdragsbilde.bredde, Oppdragsbilde.hoyde)
         .join(Oppdragsbilde, Oppdragsbilde.oppdrag_id == Oppdrag.id)
     ).all()
-    assert {r.tittel for r in rader} == set(BILDER_I_SEED)
+    assert {r.tittel for r in rader} == BILDER_I_SEED
     for rad in rader:
         stor, liten = apne(rad.bilde), apne(rad.miniatyr)
         assert stor.format == liten.format == "JPEG"
@@ -592,7 +621,7 @@ def test_bildene_i_seed_er_tegnet_og_behandlet(db, sett_na) -> None:
 
 
 def test_readme_forteller_om_bildene() -> None:
-    """FR-27, NFR-2: README sier hvilke fire som har bilde, og at Kari kan bytte og fjerne det."""
+    """FR-27, NFR-2: README nevner alle oppdragene med bilde, og at Kari kan bytte og fjerne det."""
     readme = (ROT / "README.md").read_text(encoding="utf-8")
     for tittel in BILDER_I_SEED:
         assert f"«{tittel}»" in readme, tittel

@@ -31,3 +31,24 @@ Heidi rapporterte 3. desember 2026 at hun i Chrome opprettet to fiktive brukere 
 **Funn** Vannrett rulling ved 320 px med forstørret tekst (logo, kvittering og kategorimerke) ble rettet og testet på nytt (se tabellen over). De manuelle kontrollene 3. desember 2026 ga ingen nye funn. **Retting** Ikke nødvendig utover tekstbrytingen.
 
 T4 er bestått.
+
+## Tilleggsrunde Varm glød (8. desember 2026)
+
+**Dato** 8. desember 2026. **Utført av** Claude (KI-assistent) for Jenny. **Miljø** `main` etter #51 (Varm glød), #55 (eksempelbilder), #59 og #61. Lokal app med oppdiktede seeddata i en egen midlertidig SQLite-fil, Google Chrome for Testing 158.0.8127.107 via Playwright på Linux. T1 (Playwright og axe) var grønn i CI på `main` (`f7a7efa`). **Krav** NFR-6, NFR-7, FR-27, UX-DR32 og UX-DR33.
+
+| Kontroll | Resultat |
+| --- | --- |
+| 360, 768 og 1280 px, høyde 800 px | Oversikten som Ola med fire kort, alle med bilde (#55), og detaljsiden «Måke snø i innkjørselen». Dokumentbredden var lik visningsbredden på alle tre bredder. |
+| 320 px med 200 % CSS-rotstørrelse, med og uten tekstavstand (WCAG 1.4.12) | Oversikten, detaljsiden, «Profil» og «Meldinger». **Før retting** var oversikten 437 px bred, og 515 px med tekstavstand. Filterpillen «Bærehjelp/flytting» var 405 px bred. Funnet fantes også før #51. Hovedrunden kontrollerte detaljsiden, men ikke kategorifilteret. **Etter retting** var alle fire sidene 320 px brede. |
+
+**Funn** Vannrett rulling på oversikten ved 320 px og 200 % tekst, fra kategorifilteret. I tillegg ble ordene i bunnmenyen brutt midt i («Opp / dra / g»), uten vannrett rulling.
+
+**Retting** (#59 og #61)
+
+- «Bærehjelp/flytting» har et mulig brudd ved skråstreken (`<wbr>`). Filterpillene har mindre luft når teksten er stor i forhold til bredden, og teksten kan brytes som siste utvei (`overflow-wrap: anywhere`).
+- Bunnmenyen står i to rader med to valg når teksten er stor i forhold til bredden. Teksten beholder full størrelse og krympes ikke (WCAG 1.4.4). Grensen er i em av menyens egen tekststørrelse (`@container (max-width: 17em)`), så menyen er uendret med vanlig tekst.
+- T1 har fått oversikten i `test_stor_tekst_og_tekstavstand_ved_320` og to nye tester: `test_bunnmenyen_far_to_rader_ved_stor_tekst` og `test_kategorifilteret_brytes_etter_skrastreken`. Den første feilet før rettingen.
+
+**Begrensning** 200 % og 400 % nettleserzoom, liggende telefon og skjermtastatur ble ikke prøvd på nytt i denne runden.
+
+**Konklusjon** Tilleggsrunden for T4 er bestått etter rettingen.

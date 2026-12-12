@@ -13,7 +13,8 @@
   {%- if valgt %} aria-current="true" aria-describedby="{{ beskrevet_av }}"{% if fokusmal == "kategori" %} autofocus{% endif %}{% endif %}>
   {%- if valgt %}<svg class="ikon" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{% endif %}
   {%- if kode != "alle" %}{{ m.kategoriikon(kode, 20) }}{% endif %}
-  <span>{{ tekst }}</span>
+  {#- «Bærehjelp/flytting» kan brytes etter skråstreken (<wbr>) ved stor tekst (T4). #}
+  <span>{% for del_ in tekst.split("/") %}{% if not loop.first %}/<wbr>{% endif %}{{ del_ }}{% endfor %}</span>
 </a>
 {%- endmacro %}
 {% block innhold %}
