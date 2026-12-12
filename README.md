@@ -233,6 +233,14 @@ Testene bruker en midlertidig SQLite-fil som slettes etterpå. Med miljøvariabe
 
 Vanlig `uv run pytest` hopper over T1 (testene er valgt bort, ikke feilet), så kommandoen virker uten nettleser.
 
+#### Linter (ruff)
+
+```bash
+uv run ruff check .
+```
+
+Ruff finner ubrukte og doble importer, udefinerte navn, syntaksfeil og to tester med samme navn (da kjøres bare den siste). Regelsettet står under `[tool.ruff]` i [`pyproject.toml`](pyproject.toml). Det er bevisst lite, så det ikke krever omformatering av eksisterende kode. CI kjører samme kommando.
+
 #### T1: universell utforming i nettleser
 
 T1 åpner sidene i en ekte nettleser (Chromium) med Playwright og sjekker dem med axe (SM-5, NFR-6, NFR-7). Alt installeres med uv, uten npm:
@@ -268,7 +276,7 @@ Tre personer utenfor gruppen testet appen på mobil 2. og 3. desember 2026: én 
 
 - All kode går via pull request mot `main`, og en PR merges bare når CI er grønn. Logger (`.logs/`) og `sprint-status.yaml` kan pushes direkte til `main`.
 - Regelen er skrevet her fordi ingen i gruppen har admin-rettighet på repoet, så GitHub sin beskyttelse av `main` kan ikke slås på (avvik ført i PRD §9.2).
-- CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) kjører på hver PR og ved push til `main`: pytest mot SQLite og mot Postgres 17, sjekk av at Alembic har nøyaktig ett hode, T1 med Playwright og axe (SM-5), og gitleaks over hele historikken (NFR-3).
+- CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) kjører på hver PR og ved push til `main`: ruff (linter), pytest mot SQLite og mot Postgres 17, sjekk av at Alembic har nøyaktig ett hode, T1 med Playwright og axe (SM-5), og gitleaks over hele historikken (NFR-3).
 - Etter merge til `main` publiseres appen automatisk, se under.
 
 ### Publisering i produksjon

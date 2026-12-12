@@ -191,8 +191,6 @@ def test_eksempeloppdragene_har_to_utforte() -> None:
 def test_utfort_oppdrag_i_databasen(db, sett_na) -> None:
     """FR-9, AD-2: utført gjennom `endre_status` (apen → hjelper_valgt → utfort), med Nora som
     valgt hjelper, så `erfaring` gir Nora ett fullført oppdrag."""
-    from app.oppdrag.service import KONFLIKT, erfaring
-
     sett_na(T0)
     seed.last_eksempeldata(db)
     db.commit()
