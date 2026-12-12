@@ -76,3 +76,18 @@ Den lokale arbeidskopien for 6.3 ga 2079 bestått 4. desember 2026, etter at mai
 ## Produksjon og sluttkontroll
 
 En GET mot forsiden 3. desember ga HTTP 200 på innloggingssiden etter omdirigering. Tilstanden til Supabase er ennå ikke bekreftet for innleveringen. Før innlevering registreres leveransens fulle Git-hash, testresultater på `main`, gitleaks, produksjonskontroll og bekreftelse på at Supabase er aktiv. README, PRD v1.5.1 (§6.1, §9.2 og endringsloggen) og epics ble avstemt 3. og 4. desember mot leveransen med Epic 7 og story 5.2, uten kutt. Kontroller på nytt hvis noe endres før innlevering. Heidi besluttet 4. desember at OpenRouter skal være på i produksjon, og README sier det. Ved produksjonskontrollen bekreftes det at «Nytt oppdrag» i produksjon viser teksten om ekstern KI-tjeneste, uten å endre konfigurasjonen.
+
+### Delvis sluttkontroll 12. desember 2026 (#37)
+
+Jenny tok de delene av #37 som ikke krever tilgang til Vercel eller Supabase, med Claude i den innebygde nettleseren og med `gh api`. Kontrollen gjelder `main` på `7fdb2e1`.
+
+| Sjekk | Resultat |
+|---|---|
+| CI på `main` | Alle fem jobbene grønne: ruff, pytest mot SQLite og Alembic-hoder, pytest mot Postgres, T1 med Playwright og axe, gitleaks over hele historikken. |
+| README på ren klone | `uv sync`, seed og `uvicorn` virket i en tom Linux-container. `uv run pytest`: 2 101 bestått, 1 hoppet over. `uv run ruff check .`: ingen funn. |
+| Publisering | Siste Deploy-kjøring 12. desember kl. 13.40 (commit `f3da042`) var grønn, med migrering og røyktest. Senere commits på `main` endret bare logger og dokumenter, som ikke publiseres. |
+| Keepalive | Siste kjøring 10. desember var grønn. Neste er ventet rundt 13. desember. |
+| Produksjonen svarer | <https://nabolagshelten.vercel.app/> svarte, og en innlogget konto fikk oversikten. Databasen svarer, så Supabase er ikke satt på pause. |
+| KI-forslag i produksjon | **Avvik.** «Nytt oppdrag» viste «Forslagene lages i appen. Teksten sendes ikke ut.», og «Få forslag» ga mock-forslag. Produksjonen bruker altså mock, ikke OpenRouter som README og Heidis beslutning 4. desember sier. Årsaken er ikke undersøkt. Appen logger valget ved oppstart (PR #50), så Vercel-loggen bør vise om nøkkelen eller modellnavnet mangler eller har feil format. |
+
+Gjenstår for Heidi, som har tilgang til Vercel og Supabase: rette eller avklare KI-avviket (og da enten rette `OPENROUTER_API_KEY` og `OPENROUTER_MODEL` i Vercel eller endre README), sjekke byggloggen for T-7, og slette testkontoen i produksjon (AR-10). Deretter lukkes #37.
