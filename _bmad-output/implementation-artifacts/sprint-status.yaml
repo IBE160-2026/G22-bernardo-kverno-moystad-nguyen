@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-24-2026 00:00
-last_updated: 12-08-2026 00:00
+last_updated: 12-12-2026 00:00
 project: G22-bernardo-kverno-moystad-nguyen
 project_key: NOKEY
 tracking_system: file-system
@@ -173,7 +173,7 @@ action_items:
     action: "Epic 5 og 6: én commit per oppgave i specen, med krav-ID-er i emnet (ikke
       én storycommit som i 4.2–4.5)"
     owner: "Heidi"
-    status: done  # 6.12. (#41): fulgt i Epic 5–7
+    status: done  # lukket 6.12. (#41): ingen nye stories; fulgt delvis, i 5.2, 6.1 og 6.3, men ikke i 5.1, 7.1 og 7.2 (S5 i retroen for Epic 5–7)
     ref: "_bmad-output/implementation-artifacts/epic-2-3-4-retro-2026-12-03.md"
   - id: "epic-2-4-retro-T12-samtidighet-postgres"
     epic: 2
@@ -188,5 +188,5 @@ action_items:
     action: "Avtal testpersoner nå: to utenfor gruppen (minst én over 60) til 6.2,
       og én til README-testen på ren maskin i 6.3"
     owner: "Heidi"
-    status: in-progress  # 6.12. (#41): testpersonene til 6.2 er brukt (T6); README-testen er #36
+    status: done  # 6.12. (#41): testpersonene til 6.2 er brukt (T6); 12.12.: README-testen med ekstern testperson gjort 8.12. (#36)
     ref: "_bmad-output/implementation-artifacts/epic-2-3-4-retro-2026-12-03.md"
