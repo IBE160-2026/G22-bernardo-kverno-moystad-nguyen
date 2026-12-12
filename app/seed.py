@@ -76,7 +76,7 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import delete, select, update
+from sqlalchemy import and_, delete, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core import klokke, tid
@@ -562,15 +562,25 @@ def bytt_ut_eksempeloppdrag(db: Session) -> int:
     Samtalene med meldingene, interessene, radene i `tidligere_hjelper`, tilbakemeldingene og bildene til
     testbrukernes oppdrag slettes eksplisitt før oppdragene, fordi fremmednøklene ikke har
     `ON DELETE CASCADE` (AD-2, story 3.1, 3.4 og 7.1). Oppdrag som er laget for hånd på testkontoene, forsvinner derfor også.
+
+    Oppdrag med en tittel fra `EKSEMPELOPPDRAG` som eies av en gravstein, slettes også (#40, story 4.5).
+    En slettet testkonto har ikke lenger e-post og finnes ikke med `_testbruker_ider`, men de utførte
+    oppdragene den eide, er igjen etter FR-4. Uten dette får hjelperen dem dobbelt etter ny seed.
     """
     ider = list(_testbruker_ider(db).values())
-    egne = select(Oppdrag.id).where(Oppdrag.oppdragsgiver_id.in_(ider))
+    gravsteiner = select(Bruker.id).where(Bruker.slettet_tidspunkt.is_not(None))
+    titler = [eksempel.tittel for eksempel in EKSEMPELOPPDRAG]
+    slettes = or_(
+        Oppdrag.oppdragsgiver_id.in_(ider),
+        and_(Oppdrag.oppdragsgiver_id.in_(gravsteiner), Oppdrag.tittel.in_(titler)),
+    )
+    egne = select(Oppdrag.id).where(slettes)
     db.execute(delete(Tilbakemelding).where(Tilbakemelding.oppdrag_id.in_(egne)))
     slett_samtaler_for_oppdrag(db, egne)
     db.execute(delete(Interesse).where(Interesse.oppdrag_id.in_(egne)))
     db.execute(delete(TidligereHjelper).where(TidligereHjelper.oppdrag_id.in_(egne)))
     db.execute(delete(Oppdragsbilde).where(Oppdragsbilde.oppdrag_id.in_(egne)))
-    db.execute(delete(Oppdrag).where(Oppdrag.oppdragsgiver_id.in_(ider)))
+    db.execute(delete(Oppdrag).where(slettes))
     return legg_inn_eksempeloppdrag(db)
 
 
