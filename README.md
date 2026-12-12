@@ -18,7 +18,7 @@ Frist for innlevering er 15. desember 2026. Tabellen viser status 8. desember 20
 
 | Område | Status |
 |---|---|
-| Planlegging | Ferdig: product brief v2.2, PRD v1.5.1, UX-design, arkitektur (AD-1–AD-19) og epics. PRD og epics er avstemt mot det som er levert. |
+| Planlegging | Ferdig: product brief v2.2, PRD v1.5.2, UX-design, arkitektur (AD-1–AD-19) og epics. PRD og epics er avstemt mot det som er levert. |
 | Kjerneflyt og profiler (Epic 1–4) | Ferdig, inkludert bilder, tilbakemeldinger og kontosletting |
 | KI-forslag (Epic 5) | Ferdig. Mock-modus (5.1) er standard lokalt og i testene. Produksjon bruker OpenRouter (5.2) med den faste gratismodellen, se [Forslag i «Nytt oppdrag»](#forslag-i-nytt-oppdrag). |
 | Meldinger (Epic 7) | Ferdig: samtaler og fanen «Meldinger» (7.1), og uleste meldinger med tall i menyen (7.2), med tilleggsrunder i T2 og T3 |
