@@ -8,7 +8,9 @@ I en ny Git-arbeidskopi på Windows (bygg 26300) med uv 0.12.13 og Python 3.12.1
 
 Dette var en intern forhåndssjekk. En person utenfor gruppen skal følge README fra start på ren maskin eller i container. Mål hele runden fra første README-steg til appen starter og testpersonen har logget inn med eksempeldata. Før dato, operativsystem, forhåndsinstallert programvare, total tid og eventuelle hindringer her. Fristen i akseptansekriteriet er 15 minutter uten hjelp. Kjør på nytt etter betydelige rettelser.
 
-**Status 8. desember 2026:** README-testen er gjort med en person utenfor gruppen, på Windows uten Git, uv eller Python fra før. Hun kom fram til oversikten som Ola på ca. 7 minutter, men trengte ChatGPT for å installere Git og uv. SM-3 er derfor ikke bekreftet. README er rettet i [#52](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/issues/52), og testen gjentas. Se [protokollen](readme-test-ekstern.md).
+**Samlet status 12. desember 2026:** SM-3 er bekreftet i runde 2 under: testpersonen kom fra første README-steg til innlogget på 14 minutter, bare med README. Det som ikke er prøvd, er installasjonen av Git og uv etter den nye README-teksten på en helt ren maskin, fordi Git og uv var installert fra runde 1. Rundene står under, nyeste nederst.
+
+**Runde 1, 8. desember 2026:** README-testen er gjort med en person utenfor gruppen, på Windows uten Git, uv eller Python fra før. Hun kom fram til oversikten som Ola på ca. 7 minutter, men trengte ChatGPT for å installere Git og uv. SM-3 var derfor ikke bekreftet etter runde 1. README er rettet i [#52](https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen/issues/52), og testen gjentas. Se [protokollen](readme-test-ekstern.md).
 
 **Runde 2, 8. desember 2026:** Samme testperson kom fra første README-steg til innlogget som Ola på 14 minutter, bare med README og uten hindringer. Git og uv var installert fra runde 1, så installasjonen etter den nye README-teksten er ikke prøvd av en testperson. Se [protokollen](readme-test-ekstern.md).
 

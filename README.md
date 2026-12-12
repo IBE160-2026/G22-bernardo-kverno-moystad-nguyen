@@ -1,4 +1,4 @@
-# G22 — ZipIT
+# G22 ZipIT – Nabolagshelten
 
 Gruppeprosjekt i **IBE160 Programmering med KI** ved Høgskolen i Molde, høsten 2026 (15 studiepoeng).
 
@@ -14,7 +14,7 @@ Appen har én kjerneflyt: legge ut et oppdrag → melde interesse → velge hjel
 
 ## Status
 
-Frist for innlevering er 15. desember 2026. Tabellen viser status 8. desember 2026. Ingen krav er kuttet: alle Må- og Bør-krav i PRD-en (FR-1–FR-29, NFR-1–NFR-12) er levert. NFR-1 og SM-3 bekreftes av README-testen med en person utenfor gruppen. Testen 8. desember 2026 viste først at installasjonen av Git og uv var for vanskelig uten hjelp. Etter at README ble rettet, kom samme testperson fra første README-steg til innlogget på 14 minutter, bare med README ([protokoll](docs/tester/readme-test-ekstern.md)).
+Frist for innlevering er 15. desember 2026. Tabellen viser status 12. desember 2026. Ingen krav er kuttet: alle Må- og Bør-krav i PRD-en (FR-1–FR-29, NFR-1–NFR-12) er levert. NFR-1 og SM-3 bekreftes av README-testen med en person utenfor gruppen. Testen 8. desember 2026 viste først at installasjonen av Git og uv var for vanskelig uten hjelp. Etter at README ble rettet, kom samme testperson fra første README-steg til innlogget på 14 minutter, bare med README ([protokoll](docs/tester/readme-test-ekstern.md)).
 
 | Område | Status |
 |---|---|
