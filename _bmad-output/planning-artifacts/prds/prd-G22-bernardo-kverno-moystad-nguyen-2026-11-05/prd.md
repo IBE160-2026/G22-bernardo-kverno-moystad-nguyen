@@ -2,7 +2,7 @@
 title: PRD – Nabolagshelten
 status: final
 created: 2026-11-05
-updated: 2026-12-04
+updated: 2026-12-12
 ---
 
 # PRD – Nabolagshelten
@@ -10,7 +10,7 @@ updated: 2026-12-04
 | | |
 |---|---|
 | **Gruppe** | G22 – Bernardo, Kverno, Møystad, Nguyen |
-| **Versjon** | 1.5.1 (ferdig) |
+| **Versjon** | 1.5.2 (ferdig) |
 | **Bygger på** | [Product brief v2.2](../../product-brief-nabolagshelten.md) (= «proposal» i sensorveiledningen), [skisser av skjermbilder](../../skisser-skjermbilder.md) (erstattet av UX-spinene) |
 | **Avstemt mot (v1.2)** | UX-spinene [DESIGN.md](../../ux-designs/ux-G22-bernardo-kverno-moystad-nguyen-2026-11-07/DESIGN.md) og [EXPERIENCE.md](../../ux-designs/ux-G22-bernardo-kverno-moystad-nguyen-2026-11-07/EXPERIENCE.md), [arkitekturspinen](../../architecture/architecture-G22-bernardo-kverno-moystad-nguyen-2026-11-08/ARCHITECTURE-SPINE.md) |
 
@@ -154,7 +154,7 @@ En person uten konto kan registrere seg med navn, e-post, passord, telefonnummer
 - Gyldige verdier: navn 1–80 tegn; e-post i gyldig format; passord 8–64 tegn; telefonnummer åtte siffer; postnummer som finnes i lista (§3); fødselsdato som ikke er etter dagens dato og høyst 120 år tilbake.
 - Fødselsdato som gir alder under 18 år, avvises. Alderen regnes i norsk tid. Den som fyller 18 i dag, godtas, og den som er født 29. februar, fyller år 1. mars i år som ikke er skuddår.
 - E-post som allerede er i bruk, avvises, uten å skille mellom store og små bokstaver (`Kari@x.no` = `kari@x.no`).
-- Registreringssiden har en kort tekst om personvern: hvem som er behandlingsansvarlig, hva opplysningene brukes til, hva som lagres, hvor og hvor lenge det lagres, at navn, postnummer og profil vises for alle innloggede, at telefonnummeret bare deles med motparten når en hjelper er valgt, at beskrivelsen av et oppdrag kan sendes til en ekstern KI-tjeneste, og at kontoen kan slettes.
+- Registreringssiden har en kort tekst om personvern: hvem som er behandlingsansvarlig, hva opplysningene brukes til, hva som lagres og hvor, at personopplysningene slettes med kontoen mens noe blir stående uten navn (FR-4), at navn, postnummer og profil vises for alle innloggede, at telefonnummeret bare deles med motparten når en hjelper er valgt, at beskrivelsen av et oppdrag kan sendes til en ekstern KI-tjeneste, og at kontoen kan slettes.
 - «Om meg» er ikke en del av registreringen; den skrives senere i profilen (FR-22).
 - Etter vellykket registrering er brukeren innlogget.
 
@@ -872,3 +872,4 @@ Briefen v2.2 avgjør ikke alt. Tabellen viser hvor PRD-en presiserer, avviker el
 | 2026-12-03 | 1.4 | Nye FR-28 Samtale om et oppdrag og FR-29 Meldinger-fanen og uleste meldinger (Bør), fra Heidi etter test av appen. Ny §4.9 og tre begreper i §3. Linjer i FR-4, FR-9, FR-12, FR-13, FR-14, FR-17, FR-18, NFR-9, NFR-11, NFR-12, §6.1, §6.2, SM-1, SM-5, §9.1 og §9.2. Avvik fra SM-C2 begrunnet i §9.2. Se [sprint-change-proposal-2026-12-03.md](../../sprint-change-proposal-2026-12-03.md). |
 | 2026-12-03 | 1.5 | Avstemt mot leveransen i story 6.3: ingen krav er kuttet (§6.1), FR-23–FR-26 er levert med mock som standard og OpenRouter med fast gratismodell (story 5.2), og FR-28–FR-29 i Epic 7. FR-24 viser til protokollen for modellprøven. |
 | 2026-12-04 | 1.5.1 | Story 6.3: FR-24 bruker «Ikke bruk» som i appen (UX-DR19). Tre nye rader i §9.2: KI-tjenesten (fast gratismodell i OpenRouter, mock ved andre modell-ID-er), målingen av SM-4 (hele runden i T6) og ingen reserve for driftskontoene (AR-10). |
+| 2026-12-12 | 1.5.2 | FR-1 (#39, PR #43): personvernteksten nevner behandlingsansvarlig, formål og lagringssted. Den lover ikke lenger at alt slettes med kontoen, men sier at noe blir stående uten navn, slik slettesiden beskriver (FR-4). |

@@ -46,7 +46,8 @@ PERSONVERN = [
     "Telefonnummeret ditt vises bare for den andre i et oppdrag, når en hjelper er valgt. "
     "E-post og fødselsdato vises ikke for andre.",
     "«Få forslag» bruker som standard lokal mock-modus. Skjemaet forteller deg før du ber om forslag om beskrivelsen sendes til en ekstern KI-tjeneste.",
-    "Opplysningene lagres til du sletter kontoen din. Det kan du gjøre når du vil, under Profil.",
+    "Personopplysningene dine slettes når du sletter kontoen. Noe blir stående uten navnet ditt, "
+    "det står på slettesiden. Du kan slette kontoen når du vil, under Profil.",
 ]
 
 
