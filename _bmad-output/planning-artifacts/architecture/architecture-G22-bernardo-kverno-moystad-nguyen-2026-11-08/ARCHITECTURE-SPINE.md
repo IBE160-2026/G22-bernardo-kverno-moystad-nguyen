@@ -454,6 +454,8 @@ app/
     static/             # css/, js/ (fokus, dialog, sending, steg, ki, skjema, bilde), postnumre.json
   identity/             # FR-1–FR-3, Autentisering-implementasjon, OffentligBruker/Profil/EgneOpplysninger
   oppdrag/              # FR-5–FR-20, FR-27–FR-29: oppdrag, interesse, valg, utført, mine_oppdrag, tilbakemelding, bilde.py, meldinger.py
+                        # service.py delt i moduler 2026-12-12 (felles, status, visning, interesse, utfort,
+                        # tilbakemelding, telefon, legge_ut, redigere, mine_oppdrag, oversikt); service.py re-eksporterer alt
   profil/               # FR-21, FR-22, sletting av konto (FR-4)
   ki/                   # grensesnitt, openrouter.py, mock.py, prompt.txt (FR-23–FR-26)
   seed.py               # eksempeldata med relative datoer (NFR-2)
