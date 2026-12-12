@@ -10,3 +10,4 @@
 - [ ] 2026-12-06 [rydde-apne-punkter](993-2026-12-06-23-31-40-rydde-apne-punkter.md) — manuelle sjekker for story 1.2 og 1.4: `app.admin nytt-passord` i en ekte terminal, og registrering med JavaScript slått av
 - [ ] 2026-12-08 [readme-test-ekstern](999-2026-12-08-22-40-14-readme-test-ekstern.md) — installasjonen av Git og uv etter ny README er ikke verifisert på en helt ren maskin
 - [ ] 2026-12-08 [readme-test-ekstern](999-2026-12-08-22-40-14-readme-test-ekstern.md) — sluttkontrollen før innlevering gjenstår (#37)
+- [ ] 2026-12-08 [retro-epic-5-7-og-sluttretro](989-2026-12-06-23-48-00-retro-epic-5-7-og-sluttretro.md) — gruppen svarer på spørsmålene i retroene for Epic 5–7 og sluttretroen, og bekrefter vurderingene og de foreslåtte overgangene for tiltakene
