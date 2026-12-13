@@ -8,7 +8,7 @@ import httpx
 
 from app.core.domene import KATEGORIER
 
-MODELL = "baidu/ernie-5.5-flash-preview:free"
+MODELL = "meta/muse-ember-1.1:free"
 _MAKS_SVARBYTE = 64 * 1024
 _ENDEPUNKT = "https://openrouter.ai/api/v1/chat/completions"
 _PROMPT = Path(__file__).with_name("prompt.txt").read_text(encoding="utf-8").format(
@@ -25,6 +25,7 @@ def gyldig_nokkelformat(nokkel: str) -> bool:
 _KJENTE_ARSAKER = (
     ("data policy", "ingen leverandør oppfyller personvernkravet"),
     ("requested parameters", "ingen leverandør støtter parameterne"),
+    ("reasoning is mandatory", "modellen krever resonnering"),
     ("no endpoints found", "modellen har ingen leverandør"),
     ("not a valid model", "modellen finnes ikke"),
     ("rate limit", "kvote eller ratebegrensning"),
@@ -33,7 +34,13 @@ _KJENTE_ARSAKER = (
 )
 
 
-def kjent_arsak(data: object) -> str:
+_ARSAK_ETTER_STATUS = {
+    402: "kontoen mangler kreditt",
+    429: "kvote eller ratebegrensning",
+}
+
+
+def kjent_arsak(data: object, status: int | None = None) -> str:
     """En fast årsak fra feilsvaret, aldri leverandørens egen tekst (AD-12, #49)."""
     melding = data.get("error") if isinstance(data, dict) else None
     tekst = melding.get("message") if isinstance(melding, dict) else None
@@ -42,7 +49,7 @@ def kjent_arsak(data: object) -> str:
         for monster, arsak in _KJENTE_ARSAKER:
             if monster in tekst:
                 return arsak
-    return "ukjent årsak"
+    return _ARSAK_ETTER_STATUS.get(status, "ukjent årsak")
 
 
 class OpenRouterFeil(Exception):
@@ -94,18 +101,22 @@ class OpenRouter:
                     ],
                     "response_format": {"type": "json_object"},
                     "temperature": 0,
-                    "reasoning": {"enabled": False},
-                    "max_tokens": 800,
+                    # Modellen krever resonnering. Lav innsats holder svaret innenfor
+                    # fristen, og resonneringen tas ikke med i svaret (FR-25).
+                    "reasoning": {"effort": "low", "exclude": True},
+                    "max_tokens": 2000,
                     # Bare leverandører som ikke lagrer eller trener på teksten (NFR-9, FR-23).
                     "provider": {"data_collection": "deny"},
                 },
             ) as svar:
                 svarinnhold = await _les_begrenset(svar)
                 if svar.is_error:
-                    raise OpenRouterFeil(svar.status_code, kjent_arsak(_som_json(svarinnhold)))
+                    raise OpenRouterFeil(
+                        svar.status_code, kjent_arsak(_som_json(svarinnhold), svar.status_code)
+                    )
         data = json.loads(svarinnhold)
         if data.get("error"):
-            raise OpenRouterFeil(svar.status_code, kjent_arsak(data))
+            raise OpenRouterFeil(svar.status_code, kjent_arsak(data, svar.status_code))
         valg = data["choices"][0]
         melding = valg["message"]
         innhold = melding.get("content")

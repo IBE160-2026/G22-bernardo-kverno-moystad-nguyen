@@ -109,8 +109,9 @@ def test_nyttelast_og_validert_svar(transport):
         assert "bokmål" in system["content"]
         assert bruker == {"role": "user", "content": beskrivelse}
         assert data["temperature"] == 0
-        assert data["reasoning"] == {"enabled": False}
-        assert data["max_tokens"] == 800
+        # Modellen krever resonnering: lav innsats, og resonneringen holdes utenfor svaret.
+        assert data["reasoning"] == {"effort": "low", "exclude": True}
+        assert data["max_tokens"] == 2000
         # NFR-9: bare leverandører som ikke lagrer eller trener på teksten.
         assert data["provider"] == {"data_collection": "deny"}
         assert set(data) == {
@@ -194,6 +195,13 @@ def _ki_advarsler(caplog):
             "HTTP 404 (ingen leverandør støtter parameterne)",
         ),
         (400, {"error": {"message": "x/y is not a valid model ID"}}, "HTTP 400 (modellen finnes ikke)"),
+        (
+            400,
+            {"error": {"message": "Reasoning is mandatory for this endpoint and cannot be disabled."}},
+            "HTTP 400 (modellen krever resonnering)",
+        ),
+        # OpenRouter sender ofte bare «Provider returned error» ved 429 fra leverandøren.
+        (429, {"error": {"message": "Provider returned error"}}, "HTTP 429 (kvote eller ratebegrensning)"),
         (402, {"error": {"message": "Insufficient credits"}}, "HTTP 402 (kontoen mangler kreditt)"),
         (429, {"error": {"message": "Rate limit exceeded"}}, "HTTP 429 (kvote eller ratebegrensning)"),
         (502, {"error": {"message": "Bad gateway"}}, "HTTP 502 (ukjent årsak)"),

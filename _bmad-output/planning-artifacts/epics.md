@@ -1324,7 +1324,7 @@ slik at forslagene blir bedre enn det faste reglene i mock-modus gir.
 
 **Acceptance Criteria:**
 
-**Gitt** `OPENROUTER_API_KEY` og `OPENROUTER_MODEL` satt i Vercel env (aldri i repoet), med den faste gratismodellen `baidu/ernie-5.5-flash-preview:free` som modell
+**Gitt** `OPENROUTER_API_KEY` og `OPENROUTER_MODEL` satt i Vercel env (aldri i repoet), med den faste gratismodellen `meta/muse-ember-1.1:free` som modell (byttet fra `baidu/ernie-5.5-flash-preview:free` 13. desember 2026, da gratisvarianten ikke lenger hadde leverandører)
 **Når** appen starter i produksjon
 **Så** velges OpenRouter-utgaven ett sted, og `sender_eksternt()` gjør at teksten ved knappen blir «Teksten i beskrivelsen sendes til en ekstern KI-tjeneste for å lage forslag.» (FR-23, AD-12)
 **Og** appen bruker mock utenfor produksjon, med andre modell-ID-er, uten nøkkel eller med en nøkkel i feil format (PRD §9.2)

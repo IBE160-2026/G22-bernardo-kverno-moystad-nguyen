@@ -2,7 +2,7 @@
 title: PRD – Nabolagshelten
 status: final
 created: 2026-11-05
-updated: 2026-12-12
+updated: 2026-12-13
 ---
 
 # PRD – Nabolagshelten
@@ -10,7 +10,7 @@ updated: 2026-12-12
 | | |
 |---|---|
 | **Gruppe** | G22 – Bernardo, Kverno, Møystad, Nguyen |
-| **Versjon** | 1.5.2 (ferdig) |
+| **Versjon** | 1.5.3 (ferdig) |
 | **Bygger på** | [Product brief v2.2](../../product-brief-nabolagshelten.md) (= «proposal» i sensorveiledningen), [skisser av skjermbilder](../../skisser-skjermbilder.md) (erstattet av UX-spinene) |
 | **Avstemt mot (v1.2)** | UX-spinene [DESIGN.md](../../ux-designs/ux-G22-bernardo-kverno-moystad-nguyen-2026-11-07/DESIGN.md) og [EXPERIENCE.md](../../ux-designs/ux-G22-bernardo-kverno-moystad-nguyen-2026-11-07/EXPERIENCE.md), [arkitekturspinen](../../architecture/architecture-G22-bernardo-kverno-moystad-nguyen-2026-11-08/ARCHITECTURE-SPINE.md) |
 
@@ -853,7 +853,7 @@ Briefen v2.2 avgjør ikke alt. Tabellen viser hvor PRD-en presiserer, avviker el
 | Beskyttelse av `main` | Ikke sagt | **Avvik fra arkitekturen (2026-11-24):** `main` kan ikke beskyttes teknisk. README har regelen i stedet: all kode går via PR med grønn CI før merge, mens logger (`.logs/`) og `sprint-status.yaml` kan pushes direkte til `main` | Ingen i gruppen har admin-rettighet på repoet i organisasjonen IBE160-2026, så GitHub sin beskyttelse av grener kan ikke slås på (beslutning av Heidi, story 1.1) |
 | Bilde av oppdraget | Ikke nevnt | **Tillegg (2026-11-27):** ett valgfritt bilde per oppdrag med påkrevd bildetekst, vist i oversikten og detaljene. Lagret uten metadata. Kjent begrensning for store bilder uten JavaScript (FR-27) | Gjør det lettere for hjelperen å anslå jobben. Ønsket av Heidi under Epic 2. Bør, så kjerneflyten avhenger ikke av det |
 | Meldinger i appen | Utsatt til senere trinn | **Avvik (2026-12-03):** samtaler mellom oppdragsgiveren og hver interessert, fanen «Meldinger» med miniatyr av oppdragsbildet, og tall for uleste i menyen (FR-28, FR-29). Bør. Bygges før story 5.2 og 6.3, mot motmålet SM-C2 (§7) | Heidi testet appen og fant at partene ikke kan avklare noe før valget uten å dele telefonnummer. Story 6.3 ligger fast, og kravene er Bør, så innleveringen avhenger ikke av dem |
-| KI-tjenesten | «en språkmodell» og «en ekstern tjeneste», ikke hvilken | **Presisering (2026-12-04):** produksjon bruker OpenRouter med den faste gratismodellen `baidu/ernie-5.5-flash-preview:free` (`MODELL` i `app/ki/openrouter.py`). Appen bruker mock utenfor produksjon, med andre modell-ID-er, uten nøkkel eller med en nøkkel i feil format. Mock er standard lokalt og i testene (FR-23–FR-26, story 5.2) | Førstevalget Gemma svarte med HTTP 429 i modellprøven, og ERNIE besto prøven med fem tekster (`docs/tester/FR-24-openrouter-modellprove.md`). En fast gratismodell gir ingen kostnad og hindrer at en annen modell tas i bruk uten ny prøve |
+| KI-tjenesten | «en språkmodell» og «en ekstern tjeneste», ikke hvilken | **Presisering (2026-12-04, modell byttet 2026-12-13):** produksjon bruker OpenRouter med den faste gratismodellen `meta/muse-ember-1.1:free` (`MODELL` i `app/ki/openrouter.py`). Forespørselen krever leverandører som ikke lagrer eller trener på teksten (`provider.data_collection: "deny"`, NFR-9). Appen bruker mock utenfor produksjon, med andre modell-ID-er, uten nøkkel eller med en nøkkel i feil format. Mock er standard lokalt og i testene (FR-23–FR-26, story 5.2) | Førstevalget Gemma svarte med HTTP 429 i modellprøven, og ERNIE besto prøven med fem tekster 3. desember. 13. desember hadde gratisvarianten av ERNIE ingen leverandører igjen (HTTP 404). Muse Ember besto prøven to ganger med alle fem tekstene, mens Nemotron ikke hadde noen leverandør som oppfylte personvernkravet, og Gemma 4 31B fikk HTTP 429 (`docs/tester/FR-24-openrouter-modellprove.md`). En fast gratismodell gir ingen kostnad og hindrer at en annen modell tas i bruk uten ny prøve |
 | Måling av SM-4 | Kari skal kunne legge ut et oppdrag på under to minutter | **Avvik i målingen (2026-12-04):** T6 målte hele runden (registrere, legge ut og ta et oppdrag), ikke bare utleggingen. To i 30-årene brukte 2 minutter. TP1, 57 år og lite vant med apper, brukte 2,5 minutter, så SM-4 er påvist for to av tre og sannsynlig, men ikke påvist, for TP1 (`docs/tester/T6-brukertest.md`) | Utleggingen er en del av runden og tok kortere tid enn hele runden. Heidi godtok resultatet 4. desember 2026 (story 6.2) |
 | Reserve for driftskontoene | Ikke sagt | **Avvik fra arkitekturen (2026-12-04):** ingen reserve for Vercel, Supabase og OpenRouter (AR-10). Tiltak: keepalive, Instant Rollback i Vercel, at Heidi sjekker produksjonen og Supabase før demo og innlevering, og at oppsettet er dokumentert i README § Kontoer for drift | Heidi jobber i praksis alene på prosjektet, så ingen andre i gruppen kan være reserve (beslutning av Heidi, story 6.3) |
 
@@ -873,3 +873,4 @@ Briefen v2.2 avgjør ikke alt. Tabellen viser hvor PRD-en presiserer, avviker el
 | 2026-12-03 | 1.5 | Avstemt mot leveransen i story 6.3: ingen krav er kuttet (§6.1), FR-23–FR-26 er levert med mock som standard og OpenRouter med fast gratismodell (story 5.2), og FR-28–FR-29 i Epic 7. FR-24 viser til protokollen for modellprøven. |
 | 2026-12-04 | 1.5.1 | Story 6.3: FR-24 bruker «Ikke bruk» som i appen (UX-DR19). Tre nye rader i §9.2: KI-tjenesten (fast gratismodell i OpenRouter, mock ved andre modell-ID-er), målingen av SM-4 (hele runden i T6) og ingen reserve for driftskontoene (AR-10). |
 | 2026-12-12 | 1.5.2 | FR-1 (#39, PR #43): personvernteksten nevner behandlingsansvarlig, formål og lagringssted. Den lover ikke lenger at alt slettes med kontoen, men sier at noe blir stående uten navn, slik slettesiden beskriver (FR-4). |
+| 2026-12-13 | 1.5.3 | §9.2 KI-tjenesten: modellen er byttet til `meta/muse-ember-1.1:free`, fordi gratisvarianten av ERNIE ikke lenger hadde leverandører i OpenRouter (HTTP 404 i produksjon). Forespørselen krever leverandører uten datainnsamling (NFR-9). Modellprøven er kjørt på nytt (FR-24). |
