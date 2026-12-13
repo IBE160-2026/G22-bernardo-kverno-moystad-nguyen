@@ -1,5 +1,9 @@
-"""Frivillig modellprøve for FR-24 og FR-25 med fem faste, fiktive oppdragstekster."""
+"""Frivillig modellprøve for FR-24 og FR-25 med fem faste, fiktive oppdragstekster.
 
+`--modell <id>` prøver en annen modell enn `MODELL` før et bytte. Appen bruker alltid `MODELL`.
+"""
+
+import argparse
 import asyncio
 import sys
 
@@ -16,7 +20,7 @@ EKSEMPLER = (
 )
 
 
-async def hoved() -> int:
+async def hoved(modell: str = MODELL) -> int:
     nokkel = les_settings().openrouter_api_key.strip()
     if not gyldig_nokkelformat(nokkel):
         print("Modellprøven krever en OpenRouter-testnøkkel i OPENROUTER_API_KEY.")
@@ -25,8 +29,8 @@ async def hoved() -> int:
         print("Kjør modellprøven i en interaktiv terminal for å vurdere språk og innhold.")
         return 1
 
-    print(f"Modell: {MODELL}")
-    utgave = OpenRouter(nokkel)
+    print(f"Modell: {modell}")
+    utgave = OpenRouter(nokkel, modell)
     rapport = []
     for navn, tekst, forventet in EKSEMPLER:
         forslag = await hent_forslag(utgave, tekst)
@@ -61,4 +65,6 @@ async def hoved() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(asyncio.run(hoved()))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--modell", default=MODELL, help=f"modell-ID (standard: {MODELL})")
+    raise SystemExit(asyncio.run(hoved(parser.parse_args().modell)))

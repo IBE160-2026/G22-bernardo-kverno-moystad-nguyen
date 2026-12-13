@@ -95,8 +95,11 @@ Funksjonen krever JavaScript.
 `baidu/ernie-5.5-flash-preview:free` (`OPENROUTER_API_KEY` og `OPENROUTER_MODEL` i
 Vercel). Ved knappen står det da at teksten i beskrivelsen sendes til en ekstern
 KI-tjeneste. Bare beskrivelsen sendes, og verken teksten eller svaret lagres i appen.
-OpenRouter og modelleverandøren behandler teksten etter egne vilkår, som appen ikke
-styrer. Appen bruker mock utenfor produksjon, med andre modell-ID-er, uten nøkkel
+Forespørselen ber OpenRouter bruke bare leverandører som ikke lagrer eller trener på
+teksten (`provider.data_collection: "deny"`). Finnes ingen slik leverandør for modellen,
+viser appen KI-feilen, og brukeren fyller inn selv. Ut over dette behandler OpenRouter og
+modelleverandøren teksten etter egne vilkår. Feil fra OpenRouter logges med HTTP-status
+og en fast årsak, aldri med nøkkelen, teksten eller OpenRouters egen feiltekst. Appen bruker mock utenfor produksjon, med andre modell-ID-er, uten nøkkel
 eller med en nøkkel i feil format. [Modellprøven for FR-24 og FR-25](docs/tester/FR-24-openrouter-modellprove.md)
 viser hvordan du kan prøve gratismodellen lokalt med fem faste testtekster.
 

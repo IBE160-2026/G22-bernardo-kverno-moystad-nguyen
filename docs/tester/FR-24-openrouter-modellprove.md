@@ -12,6 +12,19 @@ Sett `OPENROUTER_API_KEY` til en testnøkkel i miljøet eller i den lokale
 uv run --locked python -m scripts.prov_openrouter
 ```
 
+For å prøve en annen modell før et bytte, gi modell-ID-en med `--modell`.
+Appen bruker fortsatt bare `MODELL` i `app/ki/openrouter.py` til prøven er
+bestått og konstanten er endret.
+
+```bash
+uv run --locked python -m scripts.prov_openrouter --modell meta/muse-ember-1.1:free
+```
+
+Feiler et kall, skriver skriptet HTTP-status og en fast årsak, for eksempel
+«modellen har ingen leverandør» eller «ingen leverandør oppfyller
+personvernkravet». Forespørselen krever leverandører som ikke lagrer eller
+trener på teksten (`provider.data_collection: "deny"`).
+
 Skriptet sender de fem fiktive testtekstene gjennom samme leverandør,
 svarvalidering og frist som appen. For hvert gyldig svar vurderer du om
 alle tekstfelt er på bokmål. Vurder separat om tittel eller beskrivelse

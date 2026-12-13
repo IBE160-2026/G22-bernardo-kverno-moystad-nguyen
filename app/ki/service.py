@@ -1,7 +1,7 @@
 """Felles grensesnitt og svarvalidering (FR-25, AD-12).
 
 Feil i KI-kallet og stille fallback til mock i produksjon logges, men bare med
-feiltype, HTTP-status og årsak. Nøkkel, beskrivelse og svar logges aldri (AD-12, #49).
+feiltype, HTTP-status og en fast årsak. Nøkkel, beskrivelse og svar logges aldri (AD-12, #49).
 """
 
 import asyncio
@@ -12,7 +12,6 @@ from datetime import timedelta
 from time import monotonic
 from typing import Protocol
 
-import httpx
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
@@ -20,7 +19,7 @@ from app.core import domene, klokke
 from app.core.config import Settings
 from app.ki.mock import FeilMock, Mock
 from app.ki.models import KiBruk
-from app.ki.openrouter import MODELL, OpenRouter, gyldig_nokkelformat
+from app.ki.openrouter import MODELL, OpenRouter, OpenRouterFeil, gyldig_nokkelformat
 
 logger = logging.getLogger(__name__)
 
@@ -118,9 +117,9 @@ def registrer_ki_bruk(db: Session, bruker_id: int) -> bool:
 
 
 def _feilbeskrivelse(feil: Exception) -> str:
-    """Bare feiltype og HTTP-status: feilteksten kan inneholde svar fra leverandøren (AD-12)."""
-    if isinstance(feil, httpx.HTTPStatusError):
-        return f"HTTP {feil.response.status_code}"
+    """Feiltype, HTTP-status og en fast årsak. Leverandørens egen tekst logges ikke (AD-12)."""
+    if isinstance(feil, OpenRouterFeil):
+        return str(feil)
     if isinstance(feil, TimeoutError):
         return f"fristen på {FRIST_SEKUNDER} s gikk ut"
     return type(feil).__name__
