@@ -1,8 +1,20 @@
-# G22 — ZipIT
+# G22 ZipIT – Nabolagshelten
 
 Gruppeprosjekt i **IBE160 Programmering med KI** ved Høgskolen i Molde, høsten 2026 (15 studiepoeng).
 
 Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og kvalitetssikring med KI.
+
+> **For sensor: kom i gang på fem minutter.** Har du Git og uv, kjører du disse fem kommandoene én og én i en terminal og åpner <http://127.0.0.1:8000/> i nettleseren:
+>
+> ```bash
+> git clone https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen.git
+> cd G22-bernardo-kverno-moystad-nguyen
+> uv sync
+> uv run python -m app.seed
+> uv run uvicorn main:app --reload
+> ```
+>
+> Logg inn som **Kari** (`kari@eksempel.no` / `kari-lokal-1`) for å se oppdrag hun har lagt ut og velge hjelper, eller som **Ola** (`ola@eksempel.no` / `ola-lokal-1`) for å se oversikten og melde interesse. Testene kjøres med `uv run pytest`. Mangler du Git eller uv, se [Forutsetninger](#forutsetninger). Alle testbrukerne står under [Testbrukere](#testbrukere-bare-for-lokal-testing).
 
 ## Nabolagshelten
 
@@ -14,7 +26,7 @@ Appen har én kjerneflyt: legge ut et oppdrag → melde interesse → velge hjel
 
 ## Status
 
-Frist for innlevering er 15. desember 2026. Tabellen viser status 8. desember 2026. Ingen krav er kuttet: alle Må- og Bør-krav i PRD-en (FR-1–FR-29, NFR-1–NFR-12) er levert. NFR-1 og SM-3 bekreftes av README-testen med en person utenfor gruppen. Testen 8. desember 2026 viste først at installasjonen av Git og uv var for vanskelig uten hjelp. Etter at README ble rettet, kom samme testperson fra første README-steg til innlogget på 14 minutter, bare med README ([protokoll](docs/tester/readme-test-ekstern.md)).
+Frist for innlevering er 15. desember 2026. Tabellen viser status 12. desember 2026. Ingen krav er kuttet: alle Må- og Bør-krav i PRD-en (FR-1–FR-29, NFR-1–NFR-12) er levert. NFR-1 og SM-3 bekreftes av README-testen med en person utenfor gruppen. Testen 8. desember 2026 viste først at installasjonen av Git og uv var for vanskelig uten hjelp. Etter at README ble rettet, kom samme testperson fra første README-steg til innlogget på 14 minutter, bare med README ([protokoll](docs/tester/readme-test-ekstern.md)).
 
 | Område | Status |
 |---|---|
@@ -400,7 +412,7 @@ Eieren sjekker i Supabase at prosjektet er aktivt (ikke satt på pause) og at si
 | Supabase | Heidi Kverno | ingen |
 | OpenRouter (KI i produksjon) | Heidi Kverno | ingen |
 
-Det finnes ingen reserve for driftskontoene (avvik fra AR-10, ført i PRD §9.2). Heidi jobber i praksis alene på prosjektet, så ingen andre i gruppen kan overta kontoene. Risikoen begrenses slik:
+Det finnes ingen reserve for driftskontoene (avvik fra AR-10, ført i PRD §9.2). Heidi har satt opp og eier alle tre kontoene, og ingen andre i gruppen har tilgang til dem. Risikoen begrenses slik:
 
 - Keepalive hindrer at Supabase settes på pause.
 - Feiler en publisering, ruller Heidi tilbake med Instant Rollback i Vercel.
