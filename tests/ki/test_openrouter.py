@@ -109,10 +109,14 @@ def test_nyttelast_og_validert_svar(transport):
         assert "bokmål" in system["content"]
         assert bruker == {"role": "user", "content": beskrivelse}
         assert data["temperature"] == 0
-        assert data["reasoning"] == {"enabled": False}
-        assert data["max_tokens"] == 800
+        # Modellen krever resonnering: lav innsats, og resonneringen holdes utenfor svaret.
+        assert data["reasoning"] == {"effort": "low", "exclude": True}
+        assert data["max_tokens"] == 2000
+        # NFR-9: bare leverandører som ikke lagrer eller trener på teksten.
+        assert data["provider"] == {"data_collection": "deny"}
         assert set(data) == {
-            "model", "messages", "response_format", "temperature", "reasoning", "max_tokens"
+            "model", "messages", "response_format", "temperature", "reasoning", "max_tokens",
+            "provider",
         }
         return httpx.Response(200, json=_svar(json.dumps(GYLDIG)))
 
@@ -176,17 +180,39 @@ def _ki_advarsler(caplog):
 @pytest.mark.parametrize(
     ("status", "data", "forventet"),
     [
-        (401, {"error": {"message": "User not found"}}, "HTTP 401"),
-        (404, {"error": {"message": "No endpoints found for model"}}, "HTTP 404"),
-        (429, {"error": {"message": "Rate limit"}}, "HTTP 429"),
-        (502, {"error": {"message": "Bad gateway"}}, "HTTP 502"),
-        (200, {"error": {"message": "Leverandørfeil"}}, "ValueError"),
+        (401, {"error": {"message": "User not found."}}, "HTTP 401 (nøkkelen ble avvist)"),
+        (
+            404, {"error": {"code": 404, "message": "No endpoints found for x/y:free."}},
+            "HTTP 404 (modellen har ingen leverandør)",
+        ),
+        (
+            404, {"error": {"message": "No endpoints found matching your data policy"}},
+            "HTTP 404 (ingen leverandør oppfyller personvernkravet)",
+        ),
+        (
+            404,
+            {"error": {"message": "No endpoints found that can handle the requested parameters."}},
+            "HTTP 404 (ingen leverandør støtter parameterne)",
+        ),
+        (400, {"error": {"message": "x/y is not a valid model ID"}}, "HTTP 400 (modellen finnes ikke)"),
+        (
+            400,
+            {"error": {"message": "Reasoning is mandatory for this endpoint and cannot be disabled."}},
+            "HTTP 400 (modellen krever resonnering)",
+        ),
+        # OpenRouter sender ofte bare «Provider returned error» ved 429 fra leverandøren.
+        (429, {"error": {"message": "Provider returned error"}}, "HTTP 429 (kvote eller ratebegrensning)"),
+        (402, {"error": {"message": "Insufficient credits"}}, "HTTP 402 (kontoen mangler kreditt)"),
+        (429, {"error": {"message": "Rate limit exceeded"}}, "HTTP 429 (kvote eller ratebegrensning)"),
+        (502, {"error": {"message": "Bad gateway"}}, "HTTP 502 (ukjent årsak)"),
+        (503, ["ikke et objekt"], "HTTP 503 (ukjent årsak)"),
+        (200, {"error": {"message": "Leverandørfeil"}}, "HTTP 200 (ukjent årsak)"),
         (200, {"choices": []}, "IndexError"),
         (200, _svar("ugyldig JSON"), "JSONDecodeError"),
     ],
 )
 def test_feil_fra_openrouter_logges_med_bare_feiltype(transport, caplog, status, data, forventet):
-    """#49: en modell som forsvinner (404) eller en avvist nøkkel (401) synes i loggen."""
+    """#49: status og en fast årsak synes i loggen, aldri OpenRouters egen tekst."""
     transport(lambda request: httpx.Response(status, json=data))
     with caplog.at_level(logging.DEBUG):
         forslag = asyncio.run(
@@ -194,9 +220,39 @@ def test_feil_fra_openrouter_logges_med_bare_feiltype(transport, caplog, status,
         )
     assert forslag is None
     assert _ki_advarsler(caplog) == [f"KI-forslag feilet (OpenRouter): {forventet}"]
-    assert data.get("error", {}).get("message", "ugyldig JSON") not in caplog.text
+    melding = (
+        data.get("error", {}).get("message", "ugyldig JSON") if isinstance(data, dict) else data[0]
+    )
+    assert melding not in caplog.text
     assert TESTNOKKEL not in caplog.text
     assert "Privat beskrivelse" not in caplog.text
+
+
+def test_feiltekst_som_gjengir_beskrivelsen_logges_ikke(transport, caplog):
+    """AD-12: selv om leverandøren siterer teksten i feilen, logges bare den faste årsaken."""
+    beskrivelse = "KONFIDENSIELL_INNDATA_44c"
+    data = {"error": {"message": f"Rate limit for input: {beskrivelse}", "metadata": {"raw": beskrivelse}}}
+    transport(lambda request: httpx.Response(429, json=data))
+    with caplog.at_level(logging.DEBUG):
+        assert asyncio.run(
+            service.hent_forslag(openrouter.OpenRouter(TESTNOKKEL), beskrivelse)
+        ) is None
+    assert _ki_advarsler(caplog) == ["KI-forslag feilet (OpenRouter): HTTP 429 (kvote eller ratebegrensning)"]
+    assert beskrivelse not in caplog.text
+
+
+def test_modellproven_kan_bruke_en_annen_modell(transport):
+    """FR-24: modellprøven kan prøve en kandidat. Appen selv bruker alltid MODELL."""
+    sendt = []
+
+    def handler(request):
+        sendt.append(json.loads(request.content)["model"])
+        return httpx.Response(200, json=_svar(json.dumps(GYLDIG)))
+
+    transport(handler)
+    asyncio.run(service.hent_forslag(openrouter.OpenRouter(TESTNOKKEL, "x/kandidat:free"), "Tekst"))
+    asyncio.run(service.hent_forslag(openrouter.OpenRouter(TESTNOKKEL), "Tekst"))
+    assert sendt == ["x/kandidat:free", openrouter.MODELL]
 
 
 def test_gyldig_svar_gir_ingen_advarsel(transport, caplog):

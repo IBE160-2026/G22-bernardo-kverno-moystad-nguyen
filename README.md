@@ -30,7 +30,7 @@ Frist for innlevering er 15. desember 2026. Tabellen viser status 12. desember 2
 
 | Område | Status |
 |---|---|
-| Planlegging | Ferdig: product brief v2.2, PRD v1.5.2, UX-design, arkitektur (AD-1–AD-19) og epics. PRD og epics er avstemt mot det som er levert. |
+| Planlegging | Ferdig: product brief v2.2, PRD v1.5.3, UX-design, arkitektur (AD-1–AD-19) og epics. PRD og epics er avstemt mot det som er levert. |
 | Kjerneflyt og profiler (Epic 1–4) | Ferdig, inkludert bilder, tilbakemeldinger og kontosletting |
 | KI-forslag (Epic 5) | Ferdig. Mock-modus (5.1) er standard lokalt og i testene. Produksjon bruker OpenRouter (5.2) med den faste gratismodellen, se [Forslag i «Nytt oppdrag»](#forslag-i-nytt-oppdrag). |
 | Meldinger (Epic 7) | Ferdig: samtaler og fanen «Meldinger» (7.1), og uleste meldinger med tall i menyen (7.2), med tilleggsrunder i T2 og T3 |
@@ -104,12 +104,15 @@ i beskrivelsen, og velg «Bruk» eller «Ikke bruk» for hvert forslag før du p
 Funksjonen krever JavaScript.
 
 **I produksjon er OpenRouter på** med den faste gratismodellen
-`baidu/ernie-5.5-flash-preview:free` (`OPENROUTER_API_KEY` og `OPENROUTER_MODEL` i
+`meta/muse-ember-1.1:free` (`OPENROUTER_API_KEY` og `OPENROUTER_MODEL` i
 Vercel). Ved knappen står det da at teksten i beskrivelsen sendes til en ekstern
 KI-tjeneste. Bare beskrivelsen sendes, og verken teksten eller svaret lagres i appen.
-OpenRouter og modelleverandøren behandler teksten etter egne vilkår, som appen ikke
-styrer. Appen bruker mock utenfor produksjon, med andre modell-ID-er, uten nøkkel
-eller med en nøkkel i feil format. [Modellprøven for FR-24 og FR-25](docs/tester/FR-24-openrouter-modellprove.md)
+Forespørselen ber OpenRouter bruke bare leverandører som ikke lagrer eller trener på
+teksten (`provider.data_collection: "deny"`). Finnes ingen slik leverandør for modellen,
+viser appen KI-feilen, og brukeren fyller inn selv. Ut over dette behandler OpenRouter og
+modelleverandøren teksten etter egne vilkår. Feil fra OpenRouter logges med HTTP-status
+og en fast årsak, aldri med nøkkelen, teksten eller OpenRouters egen feiltekst. Appen bruker
+mock utenfor produksjon, med andre modell-ID-er, uten nøkkel eller med en nøkkel i feil format. [Modellprøven for FR-24 og FR-25](docs/tester/FR-24-openrouter-modellprove.md)
 viser hvordan du kan prøve gratismodellen lokalt med fem faste testtekster.
 
 ### Testbrukere (bare for lokal testing)
@@ -311,7 +314,7 @@ Hemmelighetene ligger bare hos Vercel og GitHub, aldri i repoet, i logger eller 
 | Vercel env (Production) | `DATABASE_URL` | Supabase transaction pooler (port 6543), brukt av appen |
 | Vercel env (Production) | `SECRET_KEY` | tilfeldig nøkkel på minst 32 tegn |
 | Vercel env (Production) | `OPENROUTER_API_KEY` | valgfri API-nøkkel. La feltet stå tomt for mock |
-| Vercel env (Production) | `OPENROUTER_MODEL` | valgfri modell. Bruk `baidu/ernie-5.5-flash-preview:free` sammen med nøkkelen |
+| Vercel env (Production) | `OPENROUTER_MODEL` | valgfri modell. Bruk `meta/muse-ember-1.1:free` sammen med nøkkelen |
 | GitHub Secrets | `MIGRATION_DATABASE_URL` | Supabase session pooler (port 5432), brukt av migreringen |
 | GitHub Secrets | `VERCEL_TOKEN` | token for Vercel CLI |
 | GitHub Secrets | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | id-ene fra `.vercel/project.json` etter `vercel link` |
