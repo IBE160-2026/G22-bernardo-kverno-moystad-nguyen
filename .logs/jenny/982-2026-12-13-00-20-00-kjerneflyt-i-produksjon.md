@@ -1,4 +1,4 @@
-# Klikke gjennom kjerneflyten i produksjon (#37)
+# Klikke gjennom kjerneflyten i produksjon og ny NVDA-runde av UJ-1 (#37)
 
 ## 2026-12-13 kl. 00:20 — Jenny
 
@@ -18,14 +18,18 @@ Fordi testing av kjerneflyten i produksjon etter flettingen er viktig for å sik
 - Hun valgte to nye testkontoer framfor å bruke sin egen testkonto.
 - Hun godkjente at passordene til testkontoene ble lagret midlertidig i prosjektmappa, slik at hun kunne logge inn selv. Hun skrev passordene selv ved hver innlogging og ved slettingen av begge kontoene.
 - Claude logget ut Jennys gamle testkonto i nettleseren for å kunne registrere de nye. Claude skrev også inn passordene ved registreringen, som det ikke skulle ha gjort. Etter det skrev Jenny dem selv.
+- Hun gjorde NVDA-runden selv, og valgte å kjøre publiseringen på nytt da kvitteringen manglet i første omgang.
 
 ### Resultat
+- NVDA: Jenny kjørte selv en ny runde av UJ-1 steg 1–3 i Edge med NVDA 2026.3.2 og taleviseren, i to omganger. I første omgang ble oppdraget ikke publisert, så kvitteringen manglet; Claude sa fra og Jenny valgte å kjøre publiseringen på nytt. T3 har en ny tilleggsrunde med ordrett opplesning av skjemaet, feiloppsummeringen, fokusflyttingen, kvitteringen og «Mine oppdrag». Claude tok bare med linjer som gjelder Nabolagshelten.
+- Claude kunne ikke lese NVDA-vinduene selv (NVDA kjører med ekstra rettigheter), så Jenny kopierte taleviseren inn i tråden.
 - Ny protokoll `docs/tester/kjerneflyt-produksjon.md` med 12 steg og 12 skjermbilder i `docs/tester/skjermbilder/prod-kjerneflyt/`. Hele kjerneflyten virket i produksjon: registrere, legge ut, finne oppdraget, melde interesse med melding, svare i samtalen, velge hjelper med telefonnummer, markere utført, gi tilbakemelding og slette konto.
 - Leveransekontrollen lenker til protokollen under «Produksjon og sluttkontroll».
 - Begge testkontoene er slettet. Fila med passordene i prosjektmappa er slettet.
 
 ### Åpne punkter
-- NVDA-runden av UJ-1 etter instruksen gjenstår (Jenny). Resultatet føres i T3.
+- Tegntelleren i beskrivelsesfeltet leses etter hvert tegn (aria-describedby). Ikke endret før innlevering.
+- Testoppdraget «NVDA-test: vanne planter» (oppdrag 13) ligger i produksjon på testkontoen og slettes med den (#37).
 - Testoppdraget er utført og blir stående i databasen med «Slettet bruker» for begge (FR-4). Heidi kan slette det i Supabase sammen med den gamle testkontoen (AR-10).
 - Oppdragsgiverens tilbakemelding og «Marker som utført» for oppdragsgiveren ble ikke prøvd i produksjon.
 - `issues.md` er ikke oppdatert i denne grenen for å unngå konflikt med PR #64. Punktene over føres inn etter fletting.
