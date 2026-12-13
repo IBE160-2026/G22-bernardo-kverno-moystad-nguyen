@@ -47,7 +47,7 @@ Den innebygde nettleseren kan ikke lagre skjermbilder som filer. Etter hvert ste
 | # | Steg | Det siden viste |
 |---|---|---|
 | 1 | Registrere seg (FR-1) | Begge kontoene ble opprettet og kom til oversikten. |
-| 2 | Få forslag (FR-23–FR-25) | Teksten ved knappen sa at teksten sendes til en ekstern KI-tjeneste. Tre forslag ble vist: tittelen «Vanning av planter i helgen» og kategorien Hage. Mock ville ha gitt «Annet», så forslaget kom fra `meta/muse-ember-1.1:free`. [01](skjermbilder/prod-klikktest-etter-65/01-ki-forslag.png) |
+| 2 | Få forslag (FR-23–FR-25) | Teksten ved knappen sa at teksten sendes til en ekstern KI-tjeneste. Tre forslag ble vist, for beskrivelse, tittel og kategori. Beskrivelsesforslaget ble brukt. Tittelforslaget var «Vanning av planter i helgen» og kategoriforslaget Hage. Mock ville ha foreslått «Annet», fordi «planter» ikke er et nøkkelord, så forslagene kom fra `meta/muse-ember-1.1:free`. [01](skjermbilder/prod-klikktest-etter-65/01-ki-forslag.png) |
 | 3 | Legge ut oppdrag (FR-5) | «Oppdraget er lagt ut.», status Åpen. |
 | 4 | Oversikten (FR-10) | Oppdraget ble vist for hjelperen i 0571. |
 | 5 | Melde interesse med melding (FR-12, FR-28) | «Du har meldt interesse.» |
@@ -56,7 +56,7 @@ Den innebygde nettleseren kan ikke lagre skjermbilder som filer. Etter hvert ste
 | 8 | Avbryte oppdraget (FR-7) | Status Avbrutt. [03](skjermbilder/prod-klikktest-etter-65/03-avbrutt-giver.png) |
 | 9 | Slette kontoene (FR-4, AR-10) | «Kontoen din er slettet.» for begge. |
 
-**Funn** Ingen feil. Modulene fra #65 (legge ut, oversikt, visning, interesse, mine oppdrag, status, telefon og redigere) virket i produksjon.
+**Funn** Ingen feil. Stegene går gjennom kode som #65 flyttet til egne moduler, blant annet `legge_ut.py` (legge ut), `interesse.py` (melde interesse), `telefon.py` (telefonnummer til motparten) og `redigere.py` (avbryte). Valget av hjelper ligger fortsatt i `service.py`.
 
 **Ikke prøvd** «Marker som utført» og tilbakemelding, fordi tidspunktet ikke var passert. De ble prøvd i hovedrunden over, og de automatiske testene dekker dem.
 
