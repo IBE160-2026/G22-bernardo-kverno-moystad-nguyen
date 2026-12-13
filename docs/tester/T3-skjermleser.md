@@ -61,3 +61,30 @@ Kontrollpunktene er hentet fra EXPERIENCE.md (T3, tilleggsrunde Epic 7):
 **Begrensning** Kortet i oversikten ble bare kontrollert i Chromium. Det ble ikke bekreftet visuelt at bunnmenyen sto i to rader da menyen ble lest ved 200 % zoom. Edge-versjonen ble ikke notert. Kontoen og testoppdraget i produksjon slettes i sluttkontrollen (#37).
 
 **Konklusjon** Tilleggsrunden for T3 er bestått, med begrensningene over.
+
+## Tilleggsrunde UJ-1 med NVDA (13. desember 2026)
+
+**Krav** NFR-7, NFR-8, NFR-11, UX-DR32 og UX-DR33. Runden erstatter ikke hovedrunden, men gir NVDA-versjon og ordrett opplesning for de delene av UJ-1 som hovedrunden mangler.
+
+**Utført av** Jenny, 13. desember 2026 i to omganger (ca. kl. 00.40 og 01.10), med NVDA 2026.3.2 (2026.3.2.58707) i Microsoft Edge 159.0.4402.55 på en Windows-laptop. Produksjon (nabolagshelten.vercel.app) med testkontoen i 0571. Bare tastatur. Opplesningen ble logget i NVDAs taleviser og er gjengitt ordrett under, med NVDAs egen tegnsetting. Linjer fra andre programmer og vinduer er utelatt.
+
+| Kontroll | NVDA (taleviser, ordrett) | Vurdering |
+| --- | --- | --- |
+| «Nytt oppdrag» åpnes fra oversikten | «Laster inn side», «Innlastingen er fullført», «Nytt oppdrag – Nabolagshelten dokument», «hoved landemerke», «skjema landemerke», så «Hva trenger du hjelp til? rediger påkrevd multilinje Skriv med egne ord. Ikke skriv adresse eller telefonnummer – det avtaler dere når hjelperen er valgt. 0 av 1000 tegn tom». | Bestått. Feltet har navn, påkrevd-status, hjelpetekst og tegnteller. |
+| Feltene i skjemaet | «Tittel rediger påkrevd tom», «Kategori gruppe», «Snømåking radioknapp ikke avkrysset påkrevd ugyldig oppføring 1 av 6», «Postnummer rediger påkrevd Oslo valgte 0571», «Dato rediger påkrevd dd.mm.åååå, for eksempel 14.11.2026 tom», «Klokkeslett rediger påkrevd tt:mm, for eksempel 07:00 tom», «Beløp radioknapp ikke avkrysset påkrevd ugyldig oppføring 1 av 2», «Publiser knapp». | Bestått. |
+| Feiloppsummering etter tomt skjema | «Feil: Nytt oppdrag – Nabolagshelten dokument», «hoved landemerke Skjemaet har 6 feil overskrift nivå 2 liste • Skriv hva du trenger hjelp til. samme side lenke • Skriv en tittel. samme side lenke • Velg en kategori. samme side lenke • Skriv datoen. samme side lenke • Skriv klokkeslettet. samme side lenke • Velg beløp eller uten betaling.» | Bestått. Sidetittelen starter med «Feil:», og oppsummeringen leses som overskrift med seks lenker. |
+| Enter på første lenke i oppsummeringen | «Hva trenger du hjelp til? rediger påkrevd ugyldig oppføring multilinje Skriv med egne ord. Ikke skriv adresse eller telefonnummer – det avtaler dere når hjelperen er valgt. 0 av 1000 tegn Skriv hva du trenger hjelp til. tom» | Bestått. Fokus flyttes til feltet, som leses som ugyldig med feilmeldingen. |
+| Ny innsending med bare beskrivelse | «Skjemaet har 5 feil overskrift nivå 2 liste • Skriv en tittel. samme side lenke • …», og Enter på første lenke ga «Tittel rediger påkrevd ugyldig oppføring Skriv en tittel.» | Bestått. Oppsummeringen er oppdatert, og fokus går til første felt med feil. |
+| Steg 1 av 2 (smalt vindu) | «Nytt oppdrag, steg 1 av 2 – Nabolagshelten dokument». Etter beskrivelse og tittel: «Kategori gruppe», «Snømåking radioknapp ikke avkrysset påkrevd ugyldig oppføring 1 av 6», «Neste knapp». | Bestått. Sidetittelen sier hvilket steg brukeren er på. |
+| Beskrivelsesfeltet mens man skriver | Etter hvert tegn: «Skriv med egne ord. Ikke skriv adresse eller telefonnummer – det avtaler dere når hjelperen er valgt. 1 av 1000 tegn», «2 av 1000 tegn» og så videre. | Bestått, men se observasjonen. |
+| Utfylt skjema før publisering | «Annet radioknapp avkrysset påkrevd 6 av 6», «Dato rediger påkrevd dd.mm.åååå, for eksempel 14.11.2026 valgte 14.12.2026», «Klokkeslett rediger påkrevd tt:mm, for eksempel 07:00 valgte 12:00», «Uten betaling radioknapp avkrysset påkrevd 2 av 2». Forhåndsvisningen: «region Slik vises oppdraget for andre. Annet NVDA-test: vanne planter liste 14.12.2026 kl. 12:00 0571 Oslo». | Bestått. |
+| Kvittering etter publisering | «Publiser knapp», «Laster inn side», «Innlastingen er fullført», «NVDA-test: vanne planter – Nabolagshelten dokument», «hoved landemerke Oppdraget er lagt ut.» | Bestått. Kvitteringen leses rett etter innlasting. |
+| «Mine oppdrag» og oppdraget | «hoved landemerke overskrift nivå 1 Mine oppdrag», «Mine oppdrag navigasjon landemerke … gjeldende side Oppdrag jeg har lagt ut (2)», «Pågår region liste med 1 element NVDA-test: vanne planter besøkt lenke Status: Åpen . I morgen kl. 12:00 Ingen har meldt interesse ennå». I detaljene: «overskrift nivå 1 NVDA-test: vanne planter», «Status:Åpen.Annet liste med 3 elementer» og «Ingen har meldt interesse ennå. Oppdraget vises for alle som ser på 0571 Oslo.» | Bestått. |
+
+**Observasjon** Tegntelleren i beskrivelsesfeltet leses etter hvert tegn, sammen med hjelpeteksten. Det er fordi telleren er knyttet til feltet med `aria-describedby`, og den gir mye tale når man skriver. Det hindrer ikke bruken. Telleren kan leses sjeldnere, men det er ikke endret før innleveringen.
+
+**Funn** Ingen feil i appen.
+
+**Begrensning** Runden dekker UJ-1 steg 1–3 (legge ut oppdraget). Interesserte, valg av hjelper, utført og stjerner fra hovedrunden er ikke lest på nytt med NVDA. Testoppdraget «NVDA-test: vanne planter» ligger i produksjon og slettes sammen med testkontoen (#37).
+
+**Konklusjon** Tilleggsrunden er bestått.

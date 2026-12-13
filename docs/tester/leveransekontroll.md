@@ -75,6 +75,8 @@ Den lokale arbeidskopien for 6.3 ga 2079 bestått 4. desember 2026, etter at mai
 
 ## Produksjon og sluttkontroll
 
+**Kjerneflyten i produksjon 13. desember 2026:** Hele kjerneflyten ble klikket gjennom i produksjon med to oppdiktede kontoer som ble slettet etterpå: registrere, legge ut oppdrag, melde interesse med melding, svare i samtalen, velge hjelper, markere utført, gi tilbakemelding og slette konto. Ingen feil. Se [protokollen med skjermbilder](kjerneflyt-produksjon.md).
+
 En GET mot forsiden 3. desember ga HTTP 200 på innloggingssiden etter omdirigering. Tilstanden til Supabase er ennå ikke bekreftet for innleveringen. Før innlevering registreres leveransens fulle Git-hash, testresultater på `main`, gitleaks, produksjonskontroll og bekreftelse på at Supabase er aktiv. README, PRD v1.5.1 (§6.1, §9.2 og endringsloggen) og epics ble avstemt 3. og 4. desember mot leveransen med Epic 7 og story 5.2, uten kutt. Kontroller på nytt hvis noe endres før innlevering. Heidi besluttet 4. desember at OpenRouter skal være på i produksjon, og README sier det. Ved produksjonskontrollen bekreftes det at «Nytt oppdrag» i produksjon viser teksten om ekstern KI-tjeneste, uten å endre konfigurasjonen.
 
 ### Delvis sluttkontroll 12. desember 2026 (#37)
