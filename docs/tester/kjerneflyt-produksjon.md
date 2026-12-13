@@ -34,6 +34,30 @@ Den innebygde nettleseren kan ikke lagre skjermbilder som filer. Etter hvert ste
 **Begrensninger**
 - Oppdragsgiverens tilbakemelding (FR-20 for giveren) ble ikke prøvd. Hjelperen ble slettet først, og da viser appen ikke skjemaet, slik FR-4 er laget. Oppdragsgiverens «Marker som utført» ble heller ikke prøvd, fordi den først er mulig når tidspunktet er passert.
 - Testen ble gjort i én nettleser og én bredde. Mobil ble ikke prøvd i produksjon. Bredder og zoom er dekket av T4.
-- KI-forslaget ble ikke brukt. Produksjonen kjører det i mock-modus (se avviket i leveransekontrollen).
+- KI-forslaget ble ikke brukt. Produksjonen kjørte det i mock-modus (se avviket i leveransekontrollen). Avviket ble rettet 13. desember, og KI-forslaget ble prøvd i klikktesten etter #65 under.
 
 **Opprydding** Begge kontoene er slettet. Testoppdraget er utført, så etter FR-4 blir det stående i databasen med «Slettet bruker» for begge partene. Det vises ikke i oversikten, som bare viser åpne oppdrag (FR-10). Heidi kan slette det i Supabase sammen med den gamle testkontoen fra T3 (AR-10).
+
+## Kort klikktest etter #65, 13. desember 2026 kl. 16.32
+
+**Hvorfor** PR #65 delte `app/oppdrag/service.py` i mindre moduler, og PR #67 byttet KI-modell. Kjerneflyten ble derfor prøvd på nytt i produksjon etter at begge var publisert (Deploy-kjøring 49127535723, commit `4bf66e4`).
+
+**Utført av** Claude for Heidi, med et Playwright-skript i Chromium (1024 px) mot <https://nabolagshelten.vercel.app/>. Heidi ba om testen. To oppdiktede kontoer («Klikktest Giver» og «Klikktest Hjelper», 0571 Oslo, telefonnumrene 410 00 093 og 410 00 094) ble laget med tilfeldige passord som aldri ble skrevet ut, og slettet til slutt.
+
+| # | Steg | Det siden viste |
+|---|---|---|
+| 1 | Registrere seg (FR-1) | Begge kontoene ble opprettet og kom til oversikten. |
+| 2 | Få forslag (FR-23–FR-25) | Teksten ved knappen sa at teksten sendes til en ekstern KI-tjeneste. Tre forslag ble vist, for beskrivelse, tittel og kategori. Beskrivelsesforslaget ble brukt. Tittelforslaget var «Vanning av planter i helgen» og kategoriforslaget Hage. Mock ville ha foreslått «Annet», fordi «planter» ikke er et nøkkelord, så forslagene kom fra `meta/muse-ember-1.1:free`. [01](skjermbilder/prod-klikktest-etter-65/01-ki-forslag.png) |
+| 3 | Legge ut oppdrag (FR-5) | «Oppdraget er lagt ut.», status Åpen. |
+| 4 | Oversikten (FR-10) | Oppdraget ble vist for hjelperen i 0571. |
+| 5 | Melde interesse med melding (FR-12, FR-28) | «Du har meldt interesse.» |
+| 6 | Velge hjelper (FR-14–FR-16) | «Du har valgt Klikktest Hjelper. Avtal detaljene direkte.» og hjelperens telefonnummer. [02](skjermbilder/prod-klikktest-etter-65/02-hjelper-valgt-giver.png) |
+| 7 | Hjelperen ser valget (FR-16) | Status «Hjelper valgt» og giverens telefonnummer. |
+| 8 | Avbryte oppdraget (FR-7) | Status Avbrutt. [03](skjermbilder/prod-klikktest-etter-65/03-avbrutt-giver.png) |
+| 9 | Slette kontoene (FR-4, AR-10) | «Kontoen din er slettet.» for begge. |
+
+**Funn** Ingen feil. Stegene går gjennom kode som #65 flyttet til egne moduler, blant annet `legge_ut.py` (legge ut), `interesse.py` (melde interesse), `telefon.py` (telefonnummer til motparten) og `redigere.py` (avbryte). Valget av hjelper ligger fortsatt i `service.py`.
+
+**Ikke prøvd** «Marker som utført» og tilbakemelding, fordi tidspunktet ikke var passert. De ble prøvd i hovedrunden over, og de automatiske testene dekker dem.
+
+**Opprydding** Begge kontoene er slettet. Det avbrutte testoppdraget blir etter FR-4 stående uten navn og vises ikke i oversikten. Heidi kan slette det i Supabase sammen med de andre testdataene (AR-10).

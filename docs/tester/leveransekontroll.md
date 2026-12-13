@@ -92,4 +92,20 @@ Jenny tok de delene av #37 som ikke krever tilgang til Vercel eller Supabase, me
 | Produksjonen svarer | <https://nabolagshelten.vercel.app/> svarte, og en innlogget konto fikk oversikten. Databasen svarer, så Supabase er ikke satt på pause. |
 | KI-forslag i produksjon | **Avvik.** «Nytt oppdrag» viste «Forslagene lages i appen. Teksten sendes ikke ut.», og «Få forslag» ga mock-forslag. Produksjonen bruker altså mock, ikke OpenRouter som README og Heidis beslutning 4. desember sier. Årsaken er ikke undersøkt. Appen logger valget ved oppstart (PR #50), så Vercel-loggen bør vise om nøkkelen eller modellnavnet mangler eller har feil format. |
 
-Gjenstår for Heidi, som har tilgang til Vercel og Supabase: rette eller avklare KI-avviket (og da enten rette `OPENROUTER_API_KEY` og `OPENROUTER_MODEL` i Vercel eller endre README), sjekke byggloggen for T-7, og slette testkontoen i produksjon (AR-10). Deretter lukkes #37.
+Gjenstår for Heidi, som har tilgang til Vercel og Supabase: rette eller avklare KI-avviket (og da enten rette `OPENROUTER_API_KEY` og `OPENROUTER_MODEL` i Vercel eller endre README), sjekke byggloggen for T-7, og slette testkontoen i produksjon (AR-10). Deretter lukkes #37. KI-avviket og T-7 er fulgt opp i sluttkontrollen 13. desember under.
+
+### Sluttkontroll 13. desember 2026 (#37)
+
+Heidi tok de delene som krever tilgang til Vercel, med Claude. Kontrollen gjelder `main` etter at PR #64, #67, #65 og #66 ble flettet i den rekkefølgen.
+
+| Sjekk | Resultat |
+|---|---|
+| KI-avviket fra 12. desember | **Rettet.** Etter at `OPENROUTER_API_KEY` ble lagt inn i Vercel, svarte OpenRouter med HTTP 404: gratisvarianten `baidu/ernie-5.5-flash-preview:free` hadde ingen leverandører igjen. PR #67 byttet til `meta/muse-ember-1.1:free` etter en ny modellprøve ([FR-24-protokollen](FR-24-openrouter-modellprove.md)), og krever leverandører som ikke lagrer eller trener på teksten (`provider.data_collection: "deny"`). Heidi satte `OPENROUTER_MODEL` i Vercel og godkjente vurderingen av KI-svarene. |
+| KI-forslag i produksjon | **Bestått.** Heidi prøvde «Få forslag» manuelt i produksjon etter publiseringen av #67, og det virket. Klikktesten etter #65 viste også teksten om ekstern KI-tjeneste og et forslag fra modellen. |
+| Fletting og CI | #64 (`58773c5`), #67 (`ee1cc1f`), #65 (`4bf66e4`) og #66 (`98c5f82`), flettet med squash. CI på `main` var grønn etter hver av dem, med alle fem jobbene. |
+| Publisering | Deploy for #67 (kjøring 49122804811) og #65 (kjøring 49127535723) var grønn: migrering, «Ready» i Vercel og «Røyktest OK». #64 og #66 endret bare dokumenter og ble ikke publisert. |
+| Kjerneflyten etter #65 | **Bestått.** Kort klikktest i produksjon kl. 16.32 med to oppdiktede kontoer som ble slettet etterpå: registrere, få KI-forslag, legge ut, finne i oversikten, melde interesse, velge hjelper, avbryte og slette konto. Se [protokollen](kjerneflyt-produksjon.md#kort-klikktest-etter-65-13-desember-2026-kl-1632). |
+| T-7: dev-gruppen i funksjonen | **Indirekte verifisert, ikke kontrollert direkte i byggloggen.** Byggloggen viser bare «Installing required dependencies from uv.lock» og lister ikke hvilke pakker som ble installert. Kontrollen bygger derfor på størrelsen: `vercel inspect` for produksjonsdeployen fra #67 viser at funksjonen er 33,59 MB. Playwright alene, som er i dev-gruppen, er 116 MB installert lokalt, og hjulet for Linux (`playwright-1.65.2-py3-none-manylinux1_x86_64.whl`) er 53,5 MB på PyPI. Funksjonen er altså mindre enn Playwright alene, så dev-gruppen (pytest, Playwright, axe, ruff) kan ikke være med. Innholdet i funksjonen er ikke listet opp. |
+| Keepalive | Siste kjøring 10. desember var grønn. Workflowen er satt til kl. 05.17 UTC hver tredje dag, men GitHub har startet de planlagte kjøringene mange timer senere (de fire siste mellom kl. 14.01 og 23.55 UTC). Kjøringen for 13. desember hadde ikke startet da kontrollen ble skrevet. Produksjonen og databasen svarte under hele kontrollen, så Supabase var ikke satt på pause. |
+
+Gjenstår før #37 lukkes: slette testkontoen «Test Testesen» og testoppdragene fra klikktestene i Supabase (AR-10), bekrefte at keepalive-kjøringen for 13. desember blir grønn, sette sluttretroen fra «foreløpig» til ferdig, og registrere leveransens fulle Git-hash når `main` fryses 14. desember (taggen `innlevering-2026-12-15`).
