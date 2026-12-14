@@ -25,7 +25,7 @@ Gruppens egne opplevelser står ikke i repoet. De står derfor som spørsmål ti
 | Klargjøring for sensur | 3.–8.12. | Story 6.3 (README, leveransekontroll), issues #36–#41, README-testen i to runder (#36, #52), nytt visuelt uttrykk (#51) |
 | Sluttkontroll | 12.–14.12. | KI rettet (#67), `service.py` delt (#65), kjerneflyten klikket gjennom i produksjon (#66, #68), opprydding av testdata (#69), personverninnstillingene i OpenRouter (#70, #71), #37 lukket |
 
-- **Krav:** FR-1–FR-29 og NFR-1–NFR-12. Ingen krav ble kuttet. To krav kom til underveis (FR-27, FR-28/29), og PRD-en gikk fra v1.0 til v1.5.1 med en rad i endringsloggen for hver endring.
+- **Krav:** FR-1–FR-29 og NFR-1–NFR-12. Ingen krav ble kuttet. To krav kom til underveis (FR-27, FR-28/29), og PRD-en gikk fra v1.0 til v1.5.3 med en rad i endringsloggen for hver endring.
 - **Git:** 521 commits på `main` (14.12.). PR #1–#35, #42–#48, #50, #51 og #53–#71 er flettet, og ingen er åpne.
 - **Tester:** 498 etter Epic 1, 1 894 etter Epic 2–4 2 079 per 8.12. og 2 121 etter at #64–#67 var flettet 13.12. (SQLite), pluss 396 T1-tester med Playwright og axe. CI kjører SQLite, Postgres 17, T1 og gitleaks på hver PR.
 - **Dokumentasjon av KI-bruk:** 30 specer med triage-logg fra review, 4 epic-retroer 51 sesjonslogger i `.logs/heidi/` og 18 i `.logs/jenny/` (14.12.).
@@ -47,7 +47,7 @@ En grov selvvurdering per kriterium ut fra sporene i repoet. Den er ikke en kara
 
 | # | Kriterium (vekt) | Sterkt | Svakt eller gjenstår |
 |---|---|---|---|
-| 1 | Prosess og KI-styring (30 %) | Krav-ID-er går fra PRD via stories og specer til commit-emner. Dokumentene er oppdatert underveis (PRD v1.0–v1.5.2, to endringsforslag). Sesjonslogger knytter KI-økter til commits, nå også i `.logs/jenny/` | Nesten alle commits på `main` er gjort under ett navn (Heidi). Store enkeltcommits i 4.2–4.5, 5.1, 7.1 og 7.2, se [Review på GitHub og store commits](#review-på-github-og-store-commits) |
+| 1 | Prosess og KI-styring (30 %) | Krav-ID-er går fra PRD via stories og specer til commit-emner. Dokumentene er oppdatert underveis (PRD v1.0–v1.5.3, to endringsforslag). Sesjonslogger knytter KI-økter til commits, nå også i `.logs/jenny/` | Nesten alle commits på `main` er gjort under ett navn (Heidi). Store enkeltcommits i 4.2–4.5, 5.1, 7.1 og 7.2, se [Review på GitHub og store commits](#review-på-github-og-store-commits) |
 | 2 | Funksjonalitet og omfang (20 %) | Alle 29 FR levert, med roller, flere tilstander og ikke-trivielle regler (R1–R13). Avvik står i §9.2. Kjerneflyten er klikket gjennom i produksjon 13.12. | KI-forslagene i produksjon kom fra mock i stedet for OpenRouter fram til 13.12. (rettet i #67) |
 | 3 | Kvalitetssikring og testing (15 %) | Over 2 000 automatiske tester, manuelle protokoller T2–T6, review med tre linser i alle specer, og triage-logger som viser hva som ble rettet og avvist. Sluttkontroll i produksjon 13.–14.12. | PR #1–#42 ble flettet uten review på GitHub, så sporene av kodegjennomgang fram til 6.12. finnes i specene. Fra PR #43 fikk ti PR-er review og godkjenning på GitHub, men 17 andre ble flettet uten, se [Review på GitHub og store commits](#review-på-github-og-store-commits) |
 | 4 | Design og UX (10 %) | UX-spinene, skisser, T2–T5 bestått, axe i CI | – |
