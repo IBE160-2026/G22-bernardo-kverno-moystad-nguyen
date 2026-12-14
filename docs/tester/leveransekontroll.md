@@ -108,4 +108,20 @@ Heidi tok de delene som krever tilgang til Vercel, med Claude. Kontrollen gjelde
 | T-7: dev-gruppen i funksjonen | **Indirekte verifisert, ikke kontrollert direkte i byggloggen.** Byggloggen viser bare «Installing required dependencies from uv.lock» og lister ikke hvilke pakker som ble installert. Kontrollen bygger derfor på størrelsen: `vercel inspect` for produksjonsdeployen fra #67 viser at funksjonen er 33,59 MB. Playwright alene, som er i dev-gruppen, er 116 MB installert lokalt, og hjulet for Linux (`playwright-1.65.2-py3-none-manylinux1_x86_64.whl`) er 53,5 MB på PyPI. Funksjonen er altså mindre enn Playwright alene, så dev-gruppen (pytest, Playwright, axe, ruff) kan ikke være med. Innholdet i funksjonen er ikke listet opp. |
 | Keepalive | Siste kjøring 10. desember var grønn. Workflowen er satt til kl. 05.17 UTC hver tredje dag, men GitHub har startet de planlagte kjøringene mange timer senere (de fire siste mellom kl. 14.01 og 23.55 UTC). Kjøringen for 13. desember hadde ikke startet da kontrollen ble skrevet. Produksjonen og databasen svarte under hele kontrollen, så Supabase var ikke satt på pause. |
 
-Gjenstår før #37 lukkes: slette testkontoen «Test Testesen» og testoppdragene fra klikktestene i Supabase (AR-10), bekrefte at keepalive-kjøringen for 13. desember blir grønn, sette sluttretroen fra «foreløpig» til ferdig, og registrere leveransens fulle Git-hash når `main` fryses 14. desember (taggen `innlevering-2026-12-15`).
+Gjenstod etter 13. desember: slette testkontoen «Test Testesen» og testoppdragene fra klikktestene i Supabase (AR-10), bekrefte at keepalive-kjøringen for 13. desember blir grønn, sette sluttretroen fra «foreløpig» til ferdig, og registrere leveransens fulle Git-hash når `main` fryses 14. desember (taggen `innlevering-2026-12-15`). De to første er gjort, se under.
+
+### Opprydding i produksjon 14. desember 2026 (AR-10, #37)
+
+Heidi godkjente oppryddingen, og Claude utførte den med et skript som stoppet ved første avvik. Tilkoblingsadressen (Supabase session pooler, port 5432) lå bare i en git-ignorert lokal fil under oppryddingen og ble slettet etterpå. Den ble aldri skrevet ut. Ingenting ble endret i Vercel.
+
+| Steg | Resultat |
+|---|---|
+| Kontroll før | Databaseversjon `0010`, 13 oppdrag, 5 aktive og 4 slettede brukere. Bruker 5 var den aktive testkontoen «Test Testesen» og hadde ingen interesser, samtaler eller tilbakemeldinger på andres oppdrag. Testoppdragene var 11 «Testoppdrag: bære kommode» (avbrutt, eier 5, 1 bilde), 12 «Testoppdrag: vanne planter» fra klikktesten 12. desember (utført, eier og hjelper allerede slettet, ingen tilknyttede rader) og 13 «NVDA-test: vanne planter» (avbrutt, eier 5). |
+| Slette «Test Testesen» | `app.admin slett-konto`, som bruker samme sletting som «Slett konto» i appen (FR-4). Kontoen ble en rad uten navn, e-post, passord, telefon og fødselsdato, og innloggingene ble slettet. Oppdrag 11 og 13 ble slettet med bildet, fordi FR-4 sletter egne oppdrag som er Avbrutte. |
+| Slette oppdrag 12 | Én `DELETE` i en transaksjon, begrenset til id 12 med status utført og eier 6. Den berørte nøyaktig én rad. |
+| Kontroll etter | 10 oppdrag og 4 aktive brukere. Ingen sesjoner, oppdrag, interesser, samtaler, meldinger eller tilbakemeldinger er igjen for bruker 5, og ingen oppdrag har «test», «klikktest» eller «NVDA» i tittelen. Produksjonen svarte etterpå. |
+| Keepalive | Kjøringen for 13. desember startet kl. 19.58 UTC og var grønn. |
+
+**Kontoer og oppdrag som er beholdt:** 4 aktive kontoer og 10 oppdrag er igjen. Tre av kontoene er oppdiktede demokontoer som Heidi la inn for hånd, med eksempeloppdrag, så appen viser realistiske oppdrag. Den fjerde er Jennys, og Jenny avklarer om den skal beholdes. Ingen av dem er laget med seed, som ikke kan kjøres i produksjon, og ingen passord står i repoet.
+
+Gjenstår før #37 lukkes: sette sluttretroen fra «foreløpig» til ferdig, og registrere leveransens fulle Git-hash når `main` fryses 14. desember (taggen `innlevering-2026-12-15`).
