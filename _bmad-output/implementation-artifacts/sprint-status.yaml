@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-24-2026 00:00
-last_updated: 12-12-2026 00:00
+last_updated: 12-14-2026 00:00
 project: G22-bernardo-kverno-moystad-nguyen
 project_key: NOKEY
 tracking_system: file-system
@@ -141,7 +141,7 @@ action_items:
     action: "Sjekk i Vercel-byggloggen at dev-gruppen (Playwright, axe) ikke er med
       i funksjonen"
     owner: "Heidi"
-    status: open  # bevisst utsatt 6.12. (#41): krever Vercel-byggloggen, tas i sluttsjekken #37
+    status: done  # 14.12.: indirekte verifisert i sluttkontrollen 13.12. (funksjonen 33,59 MB, mindre enn Playwright alene), se leveransekontroll.md og prosjekt-retro
     ref: "_bmad-output/implementation-artifacts/epic-1-retro-2026-11-26.md"
   - id: "epic-2-4-retro-T8-herding"
     epic: 2
@@ -204,5 +204,5 @@ action_items:
       for Epic 6 på nytt, og sett 6.3 og epic-6 til done. 8.12.: README-testen gjort,
       6.3 og epic-6 done, vurderingen kjørt på nytt; #37 gjenstår"
     owner: "Jenny (#36), Heidi (#37)"
-    status: in-progress
+    status: done  # 14.12.: #37 lukket etter sluttkontrollen 13. og 14.12.
     ref: "_bmad-output/implementation-artifacts/epic-5-6-7-retro-2026-12-06.md"
