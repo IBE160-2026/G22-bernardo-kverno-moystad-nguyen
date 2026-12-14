@@ -122,6 +122,6 @@ Heidi godkjente oppryddingen, og Claude utførte den med et skript som stoppet v
 | Kontroll etter | 10 oppdrag og 4 aktive brukere. Ingen sesjoner, oppdrag, interesser, samtaler, meldinger eller tilbakemeldinger er igjen for bruker 5, og ingen oppdrag har «test», «klikktest» eller «NVDA» i tittelen. Produksjonen svarte etterpå. |
 | Keepalive | Kjøringen for 13. desember startet kl. 19.58 UTC og var grønn. |
 
-**Kontoer og oppdrag som er beholdt:** 4 aktive kontoer og 10 oppdrag er igjen. To av kontoene er oppdiktede demokontoer som Heidi la inn for hånd, med eksempeloppdrag, så appen viser realistiske oppdrag. De to andre er trolig Jennys, og Jenny avklarer om de skal beholdes. Ingen av dem er laget med seed, som ikke kan kjøres i produksjon, og ingen passord står i repoet.
+**Kontoer og oppdrag som er beholdt:** 4 aktive kontoer og 10 oppdrag er igjen. Tre av kontoene er oppdiktede demokontoer som Heidi la inn for hånd, med eksempeloppdrag, så appen viser realistiske oppdrag. Den fjerde er Jennys, og Jenny avklarer om den skal beholdes. Ingen av dem er laget med seed, som ikke kan kjøres i produksjon, og ingen passord står i repoet.
 
 Gjenstår før #37 lukkes: sette sluttretroen fra «foreløpig» til ferdig, og registrere leveransens fulle Git-hash når `main` fryses 14. desember (taggen `innlevering-2026-12-15`).
