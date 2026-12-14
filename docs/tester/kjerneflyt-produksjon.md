@@ -36,7 +36,7 @@ Den innebygde nettleseren kan ikke lagre skjermbilder som filer. Etter hvert ste
 - Testen ble gjort i én nettleser og én bredde. Mobil ble ikke prøvd i produksjon. Bredder og zoom er dekket av T4.
 - KI-forslaget ble ikke brukt. Produksjonen kjørte det i mock-modus (se avviket i leveransekontrollen). Avviket ble rettet 13. desember, og KI-forslaget ble prøvd i klikktesten etter #65 under.
 
-**Opprydding** Begge kontoene er slettet. Testoppdraget er utført, så etter FR-4 blir det stående i databasen med «Slettet bruker» for begge partene. Det vises ikke i oversikten, som bare viser åpne oppdrag (FR-10). Heidi kan slette det i Supabase sammen med den gamle testkontoen fra T3 (AR-10).
+**Opprydding** Begge kontoene er slettet. Testoppdraget er utført, så etter FR-4 blir det stående i databasen med «Slettet bruker» for begge partene. Det vises ikke i oversikten, som bare viser åpne oppdrag (FR-10). Heidi kan slette det i Supabase sammen med den gamle testkontoen fra T3 (AR-10). Oppdraget (id 12) ble slettet 14. desember, se leveransekontrollen.
 
 ## Kort klikktest etter #65, 13. desember 2026 kl. 16.32
 
@@ -60,4 +60,4 @@ Den innebygde nettleseren kan ikke lagre skjermbilder som filer. Etter hvert ste
 
 **Ikke prøvd** «Marker som utført» og tilbakemelding, fordi tidspunktet ikke var passert. De ble prøvd i hovedrunden over, og de automatiske testene dekker dem.
 
-**Opprydding** Begge kontoene er slettet. Det avbrutte testoppdraget blir etter FR-4 stående uten navn og vises ikke i oversikten. Heidi kan slette det i Supabase sammen med de andre testdataene (AR-10).
+**Opprydding** Begge kontoene er slettet. Testoppdraget ble slettet helt sammen med kontoen til «Klikktest Giver», fordi FR-4 sletter egne oppdrag som er Åpne eller Avbrutte når kontoen slettes. Det er ikke noe igjen av det i databasen. (Rettet 14. desember: versjonen fra 13. desember sa feilaktig at oppdraget ble stående uten navn.)
