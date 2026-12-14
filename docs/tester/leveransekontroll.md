@@ -36,7 +36,7 @@ Gjennomgangen omfatter Alembic 0001–0010 og modellene for identitet, oppdrag, 
 | `ki_bruk` | Bruker-ID og tidspunkt for kvotetelling. Beskrivelsen som sendes til OpenRouter, og svaret lagres ikke (FR-24, story 5.2). |
 | `postnummer`, `alembic_version` | Offentlig postnummerregister og teknisk migreringsstatus. |
 
-Skjemaet har ingen adressekolonne. Frie brukerfelt kan inneholde opplysninger brukeren selv skriver inn. Testen `tests/oppdrag/test_bilde.py::test_nytt_med_bilde_lagres_snudd_uten_metadata_og_vises` kontrollerer at bilde behandles og lagres uten metadata. Epic 7 er levert, og migreringen 0010 for samtaler, meldinger og lest-status er tatt med i tabellen. Samtalene til en bruker slettes med alle meldingene når kontoen slettes (FR-4). Alle tabellene stemmer med opplysningene NFR-9 lister i PRD v1.5.1.
+Skjemaet har ingen adressekolonne. Frie brukerfelt kan inneholde opplysninger brukeren selv skriver inn. Testen `tests/oppdrag/test_bilde.py::test_nytt_med_bilde_lagres_snudd_uten_metadata_og_vises` kontrollerer at bilde behandles og lagres uten metadata. Epic 7 er levert, og migreringen 0010 for samtaler, meldinger og lest-status er tatt med i tabellen. Samtalene til en bruker slettes med alle meldingene når kontoen slettes (FR-4). Alle tabellene stemmer med opplysningene NFR-9 lister i PRD v1.5.3 (NFR-9 er ikke endret siden v1.5.1).
 
 Tre forhold er ikke brudd på NFR-9, men noteres:
 
@@ -77,7 +77,7 @@ Den lokale arbeidskopien for 6.3 ga 2079 bestått 4. desember 2026, etter at mai
 
 **Kjerneflyten i produksjon 13. desember 2026:** Hele kjerneflyten ble klikket gjennom i produksjon med to oppdiktede kontoer som ble slettet etterpå: registrere, legge ut oppdrag, melde interesse med melding, svare i samtalen, velge hjelper, markere utført, gi tilbakemelding og slette konto. Ingen feil. Se [protokollen med skjermbilder](kjerneflyt-produksjon.md).
 
-En GET mot forsiden 3. desember ga HTTP 200 på innloggingssiden etter omdirigering. Tilstanden til Supabase er ennå ikke bekreftet for innleveringen. Før innlevering registreres leveransens fulle Git-hash, testresultater på `main`, gitleaks, produksjonskontroll og bekreftelse på at Supabase er aktiv. README, PRD v1.5.1 (§6.1, §9.2 og endringsloggen) og epics ble avstemt 3. og 4. desember mot leveransen med Epic 7 og story 5.2, uten kutt. Kontroller på nytt hvis noe endres før innlevering. Heidi besluttet 4. desember at OpenRouter skal være på i produksjon, og README sier det. Ved produksjonskontrollen bekreftes det at «Nytt oppdrag» i produksjon viser teksten om ekstern KI-tjeneste, uten å endre konfigurasjonen.
+En GET mot forsiden 3. desember ga HTTP 200 på innloggingssiden etter omdirigering. Sluttkontrollen 12.–14. desember under bekreftet CI med gitleaks, testresultatene på `main`, produksjonen og at Supabase er aktiv. Leveransens fulle Git-hash registreres når `main` fryses. README, PRD v1.5.1 (§6.1, §9.2 og endringsloggen) og epics ble avstemt 3. og 4. desember mot leveransen med Epic 7 og story 5.2, uten kutt. Kontroller på nytt hvis noe endres før innlevering. Heidi besluttet 4. desember at OpenRouter skal være på i produksjon, og README sier det. Ved produksjonskontrollen bekreftes det at «Nytt oppdrag» i produksjon viser teksten om ekstern KI-tjeneste, uten å endre konfigurasjonen.
 
 ### Delvis sluttkontroll 12. desember 2026 (#37)
 
@@ -124,4 +124,4 @@ Heidi godkjente oppryddingen, og Claude utførte den med et skript som stoppet v
 
 **Kontoer og oppdrag som er beholdt:** 4 aktive kontoer og 10 oppdrag er igjen. Tre av kontoene er oppdiktede demokontoer som Heidi la inn for hånd, med eksempeloppdrag, så appen viser realistiske oppdrag. Den fjerde er Jennys, og Jenny avklarer om den skal beholdes. Ingen av dem er laget med seed, som ikke kan kjøres i produksjon, og ingen passord står i repoet.
 
-Gjenstår før #37 lukkes: sette sluttretroen fra «foreløpig» til ferdig, og registrere leveransens fulle Git-hash når `main` fryses 14. desember (taggen `innlevering-2026-12-15`).
+Sluttretroen ble satt til ferdig 14. desember 2026 (PR #72), og #37 ble lukket samme dag. Samme kveld ga `uv run pytest` på `main` 2 121 bestått og 1 hoppet over (testen for låsing av rader, som bare kjører mot PostgreSQL), lokalt på Windows. Gjenstår: registrere leveransens fulle Git-hash når `main` fryses (taggen `innlevering-2026-12-15`).

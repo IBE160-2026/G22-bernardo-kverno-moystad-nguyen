@@ -4,7 +4,7 @@ Gruppeprosjekt i **IBE160 Programmering med KI** ved Høgskolen i Molde, høsten
 
 Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og kvalitetssikring med KI.
 
-> **For sensor: kom i gang på fem minutter.** Har du Git og uv, kjører du disse fem kommandoene én og én i en terminal og åpner <http://127.0.0.1:8000/> i nettleseren:
+> **For sensor: kom i gang.** Har du Git og uv, kjører du disse fem kommandoene én og én i en terminal og åpner <http://127.0.0.1:8000/> i nettleseren:
 >
 > ```bash
 > git clone https://github.com/IBE160-2026/G22-bernardo-kverno-moystad-nguyen.git
@@ -14,7 +14,7 @@ Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og
 > uv run uvicorn main:app --reload
 > ```
 >
-> Logg inn som **Kari** (`kari@eksempel.no` / `kari-lokal-1`) for å se oppdrag hun har lagt ut og velge hjelper, eller som **Ola** (`ola@eksempel.no` / `ola-lokal-1`) for å se oversikten og melde interesse. Testene kjøres med `uv run pytest`. Mangler du Git eller uv, se [Forutsetninger](#forutsetninger). Alle testbrukerne står under [Testbrukere](#testbrukere-bare-for-lokal-testing).
+> Logg inn som **Kari** (`kari@eksempel.no` / `kari-lokal-1`) for å se oppdrag hun har lagt ut og velge hjelper, eller som **Ola** (`ola@eksempel.no` / `ola-lokal-1`) for å se oversikten og melde interesse. Testene kjøres med `uv run pytest`. Mangler du Git eller uv, se [Forutsetninger](#forutsetninger). Alle testbrukerne står under [Testbrukere](#testbrukere-bare-for-lokal-testing). Vil du se appen uten å installere noe, kan du lage en konto med oppdiktede opplysninger i produksjonsversjonen på <https://nabolagshelten.vercel.app/registrer>.
 
 ## Nabolagshelten
 
@@ -26,21 +26,21 @@ Appen har én kjerneflyt: legge ut et oppdrag → melde interesse → velge hjel
 
 ## Status
 
-Frist for innlevering er 15. desember 2026. Tabellen viser status 12. desember 2026. Ingen krav er kuttet: alle Må- og Bør-krav i PRD-en (FR-1–FR-29, NFR-1–NFR-12) er levert. NFR-1 og SM-3 bekreftes av README-testen med en person utenfor gruppen. Testen 8. desember 2026 viste først at installasjonen av Git og uv var for vanskelig uten hjelp. Etter at README ble rettet, kom samme testperson fra første README-steg til innlogget på 14 minutter, bare med README ([protokoll](docs/tester/readme-test-ekstern.md)).
+Frist for innlevering er 15. desember 2026. Tabellen viser status 14. desember 2026. Ingen krav er kuttet: alle Må- og Bør-krav i PRD-en (FR-1–FR-29, NFR-1–NFR-12) er levert. NFR-1 og SM-3 bekreftes av README-testen med en person utenfor gruppen 8. desember 2026 ([protokoll](docs/tester/readme-test-ekstern.md)). I første runde trengte testpersonen hjelp til å installere Git og uv. Etter at README ble rettet, kom samme testperson fra første README-steg til innlogget på 14 minutter, bare med README. Git og uv var da installert fra første runde, så installasjonen etter den rettede teksten er ikke prøvd på en helt ren maskin.
 
 | Område | Status |
 |---|---|
 | Planlegging | Ferdig: product brief v2.2, PRD v1.5.3, UX-design, arkitektur (AD-1–AD-19) og epics. PRD og epics er avstemt mot det som er levert. |
 | Kjerneflyt og profiler (Epic 1–4) | Ferdig, inkludert bilder, tilbakemeldinger og kontosletting |
-| KI-forslag (Epic 5) | Ferdig. Mock-modus (5.1) er standard lokalt og i testene. Produksjon bruker OpenRouter (5.2) med den faste gratismodellen, se [Forslag i «Nytt oppdrag»](#forslag-i-nytt-oppdrag). |
+| KI-forslag (Epic 5) | Ferdig. Mock-modus (5.1) er standard lokalt og i testene. Produksjon bruker OpenRouter (5.2) med den faste gratismodellen `meta/muse-ember-1.1:free`, byttet 13. desember 2026, se [Forslag i «Nytt oppdrag»](#forslag-i-nytt-oppdrag). |
 | Meldinger (Epic 7) | Ferdig: samtaler og fanen «Meldinger» (7.1), og uleste meldinger med tall i menyen (7.2), med tilleggsrunder i T2 og T3 |
-| Kvalitetssikring (Epic 6) | T2–T5 er ferdige. T6 er godtatt 4. desember 2026 med målebegrensningen i protokollen. Klargjøring for sensor (6.3) er ferdig: README-testen med en person utenfor gruppen ble gjort i to runder 8. desember 2026 ([protokoll](docs/tester/readme-test-ekstern.md)). Installasjonen av Git og uv er ikke prøvd på en helt ren maskin. Sluttkontrollen før innlevering gjenstår, se [leveransekontrollen](docs/tester/leveransekontroll.md). |
+| Kvalitetssikring (Epic 6) | T2–T5 er ferdige. T6 er godtatt 4. desember 2026 med målebegrensningen i protokollen. Klargjøring for sensor (6.3) er ferdig, med README-testen over. Sluttkontrollen (#37) ble gjort 12.–14. desember 2026: CI og publisering var grønne, KI-forslag fra OpenRouter ble prøvd i produksjon, kjerneflyten ble klikket gjennom i produksjon, og testdataene ble ryddet bort. Se [leveransekontrollen](docs/tester/leveransekontroll.md#produksjon-og-sluttkontroll). |
 
 Se [sprintstatus](_bmad-output/implementation-artifacts/sprint-status.yaml) og [epics og stories](_bmad-output/planning-artifacts/epics.md).
 
 ## Kom i gang
 
-Appen kjører lokalt mot en SQLite-fil, uten `.env`, kontoer eller nøkler (NFR-1).
+Appen kjører lokalt mot en SQLite-fil, uten `.env`, kontoer eller nøkler (NFR-1). Vil du overstyre en innstilling, kopierer du [`.env.example`](.env.example) til `.env` og fyller inn verdien. Fila har bare tomme verdier og ingen hemmeligheter, og tomme verdier gir standardverdien (NFR-3).
 
 Produksjonsversjonen ligger på <https://nabolagshelten.vercel.app/>. Der finnes ingen testbrukere fra seed. Lag en egen konto på <https://nabolagshelten.vercel.app/registrer> (FR-1). Bruk bare oppdiktede opplysninger. Kontoen kan slettes under «Profil» → «Slett konto» (FR-4). Se [Publisering i produksjon](#publisering-i-produksjon).
 
@@ -62,7 +62,7 @@ git --version
 uv --version
 ```
 
-Får du et versjonsnummer, for eksempel `git version 2.55.0` og `uv 0.12.13`, er verktøyet installert, og du kan gå videre til [Start appen](#start-appen). Er uv eldre enn 0.12.13, oppdaterer du med `uv self update`. Får du en feilmelding som `The term 'git' is not recognized` (Windows) eller `command not found` (Mac), mangler verktøyet. På Mac kan `git --version` i stedet åpne et vindu som tilbyr å installere «Command Line Tools». Installer det som mangler, som vist under.
+Får du et versjonsnummer, for eksempel `git version 2.55.0` og `uv 0.12.13`, er verktøyet installert, og du kan gå videre til [Start appen](#start-appen). Er uv eldre enn 0.12.13, oppdaterer du med `uv self update`. Har du installert uv med winget, Homebrew eller pip, oppdaterer du med det samme verktøyet. Får du en feilmelding som `The term 'git' is not recognized` (Windows) eller `command not found` (Mac), mangler verktøyet. På Mac kan `git --version` i stedet åpne et vindu som tilbyr å installere «Command Line Tools». Installer det som mangler, som vist under.
 
 **2. Installer det som mangler**
 
@@ -79,7 +79,7 @@ Det er nødvendig for at terminalen skal finne de nye programmene. Kjør derette
 
 ### Start appen
 
-Har du allerede en lokal kopi av repoet, går du inn i rotmappa og begynner på steg 3.
+Har du allerede en lokal kopi av repoet, går du inn i rotmappa, kjører `git pull` og begynner på steg 3.
 
 Kjør kommandoene én og én, i denne rekkefølgen:
 
@@ -93,8 +93,12 @@ Kjør kommandoene én og én, i denne rekkefølgen:
 
 La terminalen stå åpen mens appen kjører. Åpne <http://127.0.0.1:8000/> i nettleseren og logg inn med en av [testbrukerne](#testbrukere-bare-for-lokal-testing), eller lag en ny konto under «Registrer deg» (<http://127.0.0.1:8000/registrer>). Stopp appen med Ctrl + C i terminalen.
 
+- **Port 8000 er i bruk:** får du en feilmelding med `error while attempting to bind on address`, kjører et annet program på port 8000. Start da med `uv run uvicorn main:app --reload --port 8001` og åpne <http://127.0.0.1:8001/>.
+- **Ny terminal:** vil du kjøre seed eller testene mens appen kjører, åpner du en ny terminal og går inn i mappa med `cd G22-bernardo-kverno-moystad-nguyen` først.
+
 - `uv sync` installerer avhengighetene i `.venv/` med de låste versjonene i `uv.lock`.
 - `uv run python -m app.seed` kjører `alembic upgrade head`. Det lager SQLite-fila `nabolagshelten.db` med tabellene og postnumrene, og legger inn de seks testbrukerne og de 15 eksempeloppdragene under. Seed kan kjøres flere ganger: brukere som finnes, røres ikke, og testbrukernes oppdrag og interessene for dem legges inn på nytt, så tidspunktene alltid er regnet fra når du kjørte seed. Oppdrag du har laget for hånd på testkontoene, forsvinner derfor når du kjører seed på nytt. Andre brukere og deres oppdrag røres ikke.
+- **Kjør aldri seed mot produksjonsdatabasen.** Seed nekter bare å kjøre når `APP_ENV=production`. Peker `DATABASE_URL` mot en annen database, for eksempel Supabase, migrerer seed den og legger inn testbrukerne der. Har du satt `DATABASE_URL` eller `APP_ENV` i terminalen eller i `.env`, fjerner du dem før du kjører seed lokalt.
 
 ### Forslag i «Nytt oppdrag»
 
@@ -109,15 +113,18 @@ Vercel). Ved knappen står det da at teksten i beskrivelsen sendes til en ekster
 KI-tjeneste. Bare beskrivelsen sendes, og verken teksten eller svaret lagres i appen.
 Forespørselen ber OpenRouter bruke bare leverandører som ikke lagrer eller trener på
 teksten (`provider.data_collection: "deny"`). Finnes ingen slik leverandør for modellen,
-viser appen KI-feilen, og brukeren fyller inn selv. Ut over dette behandler OpenRouter og
-modelleverandøren teksten etter egne vilkår. Feil fra OpenRouter logges med HTTP-status
+viser appen en feilmelding, og brukeren fyller inn feltene selv. Heidi kontrollerte 14. desember 2026
+at personverninnstillingene i OpenRouter-kontoen ikke tillater trening på teksten eller publisering
+av den (NFR-9, #70, #71). Ut over dette behandler OpenRouter og modelleverandøren teksten etter egne vilkår. Feil fra OpenRouter logges med HTTP-status
 og en fast årsak, aldri med nøkkelen, teksten eller OpenRouters egen feiltekst. Appen bruker
-mock utenfor produksjon, med andre modell-ID-er, uten nøkkel eller med en nøkkel i feil format. [Modellprøven for FR-24 og FR-25](docs/tester/FR-24-openrouter-modellprove.md)
+mock når den kjører utenfor produksjon, når modell-ID-en er en annen, når nøkkelen mangler eller når den har feil format.
+Modellen ble byttet 13. desember 2026, fordi gratisvarianten av den forrige modellen (`baidu/ernie-5.5-flash-preview:free`)
+ikke lenger hadde leverandører i OpenRouter (PR #67, PRD v1.5.3). [Modellprøven for FR-24 og FR-25](docs/tester/FR-24-openrouter-modellprove.md)
 viser hvordan du kan prøve gratismodellen lokalt med fem faste testtekster.
 
 ### Testbrukere (bare for lokal testing)
 
-Seed legger inn seks oppdiktede brukere i tre postnumre (NFR-2). E-post og passord er **bare for lokal testing**. De finnes aldri i produksjon, fordi seed nekter å kjøre der. Passordene lagres bare som hash (NFR-4).
+Seed legger inn seks oppdiktede brukere i tre postnumre (NFR-2). E-post og passord er **bare for lokal testing**. De finnes aldri i produksjon, fordi seed nekter å kjøre med `APP_ENV=production`. Passordene lagres bare som hash (NFR-4).
 
 | Navn | E-post | Passord | Postnummer | Brukes til |
 |---|---|---|---|---|
@@ -134,7 +141,7 @@ Etter fem feil passord på samme e-post innen 15 minutter er innloggingen sperre
 
 ### Eksempeloppdrag (bare for lokal testing)
 
-Seed legger inn 15 eksempeloppdrag (NFR-2). Bare Kari, Nora og Sofie har lagt ut oppdrag. Alle seks kategorier finnes blant de åpne oppdragene. Ett er utgått (tidspunktet er passert, FR-8), ett er avbrutt, to har valgt hjelper (Jonas), ett av dem etter tidspunktet, og to er utført. Både Nora og Jonas har ett fullført oppdrag (FR-9). Tidspunktene er regnet fra dagen du kjørte seed («+1» betyr i morgen), alltid på hel time mellom kl. 09 og 18 i norsk tid.
+Seed legger inn 15 eksempeloppdrag (NFR-2). Bare Kari, Nora og Sofie har lagt ut oppdrag. Alle seks kategorier finnes blant de åpne oppdragene. Ett er utgått (tidspunktet er passert, FR-8), ett er avbrutt, to har valgt hjelper (Jonas), og for det ene er tidspunktet passert, og to er utført. Både Nora og Jonas har ett fullført oppdrag (FR-9). Tidspunktene er regnet fra dagen du kjørte seed («+1» betyr i morgen), alltid på hel time mellom kl. 09 og 18 i norsk tid.
 
 Alle 15 oppdragene har et bilde (FR-27): «Måke snø i innkjørselen», «Raking av løv i hagen», «Hjelp med nytt nettbrett», «Bære ved opp til tredje etasje», «Lufte hunden mens jeg er bortreist», «Mate katten i helgen», «Flytte sofa ned i kjelleren», «Henge opp gardiner», «Måke trappa før helgen», «Klippe hekken», «Sette opp skriver», «Handle og bære opp varer», «Bytte lyspære i taket», «Sette sammen bokhylle» og «Bære ut gammelt kjøleskap». Bildene er KI-genererte illustrasjoner som Jenny laget med Gemini etter sin egen stilmal, og de erstatter de enkle tegningene seed lagde med Pillow i story 2.7. De viser ingen mennesker, ansikter, kroppsdeler, tekst, husnummer eller bilskilt (NFR-9). De ligger i `data/eksempelbilder/`, skalert ned til høyst 1024 × 576 px (cirka 1,3 MB til sammen), og seed sender dem gjennom den samme bildebehandlingen som en opplasting. Bildene vises i detaljene og øverst på kortet i oversikten, men ikke under «Mine oppdrag». `bilde.js` skalerer et valgt bilde ned i nettleseren (høyst 1 600 px, JPEG) før det sendes. Uten JavaScript sendes fila som den er, og i produksjon avviser Vercel bilder over cirka 4,5 MB (kjent begrensning, FR-27).
 
@@ -178,7 +185,7 @@ Rett etter at eksempeldataene er lastet:
 
 - **Kari** har tallet 3. Under «Trenger handling» står «Bære ved opp til tredje etasje» («Tidspunktet er passert»), «Måke snø i innkjørselen» og «Raking av løv i hagen» (begge «Velg hjelper»). Under «Pågår» står «Hjelp med nytt nettbrett», og under «Ferdige» «Lufte hunden mens jeg er bortreist» og «Bytte lyspære i taket». I detaljene står «Velg hjelper» rett under «N har meldt interesse».
 - **Ola** har tallet 1, og «Mine oppdrag» åpner fanen «Oppdrag jeg hjelper med», fordi det bare er der han har noe under «Trenger handling»: «Raking av løv i hagen» med «Oppdraget er endret …». De to andre står under «Ferdige».
-- **Nora** har tallet 1: «Måke trappa før helgen» står med «Hjelperen trakk seg», fordi Jonas trakk seg (se [Fjerne hjelper og trekke seg](#interesser-bare-for-lokal-testing)). Melder noen interesse og Nora velger en ny hjelper, flytter oppdraget til «Pågår».
+- **Nora** har tallet 1: «Måke trappa før helgen» står med «Hjelperen trakk seg», fordi Jonas trakk seg (se [Fjerne hjelper og trekke seg](#interesser-bare-for-lokal-testing)). Melder noen interesse og Nora velger en ny hjelper, flyttes oppdraget til «Pågår».
 - **Sofie** og **Jonas** har tallet 2. «Bære ut gammelt kjøleskap» har merket «Er jobben gjort?», og «Sette opp skriver» har merket «Gi tilbakemelding». Begge merkene står i «Oppdrag jeg hjelper med» for Jonas, så «Mine oppdrag» åpner den fanen for ham.
 
 Uten `?fane=` åpner «Mine oppdrag» fanen som har noe under «Trenger handling», og «Oppdrag jeg har lagt ut» hvis begge eller ingen har det. Senere kan flere oppdrag være passert, så tallene endrer seg etter noen dager. Kjør seed på nytt for å få dem tilbake.
@@ -191,13 +198,13 @@ Et oppdrag med «Hjelper valgt» avsluttes med «Marker som utført» (FR-19). O
 - Logger du i stedet inn som **Sofie**, står «Er jobben gjort?» over handlingene og «Marker som utført» først, foran «Fjern hjelper» og «Avbryt oppdrag».
 - På «Sette sammen bokhylle» (om 2 dager) ser Jonas ingen knapp, men «Du kan markere oppdraget som utført fra …» med ukedag og dato. Nora ser verken knappen eller merket før tidspunktet er passert.
 
-**Gi tilbakemelding (FR-18, FR-20).** Logg inn som Jonas og åpne «Sette opp skriver». Velg stjerner, legg eventuelt til en kommentar og trykk «Send». Kvitteringen vises, og skjemaet erstattes av «Din tilbakemelding til Sofie Lie». Oppdraget flyttes til «Ferdige» for Jonas. Sofie har fortsatt skjemaet og merket til hun sender sin egen tilbakemelding. Kari og Nora kan åpne «Bytte lyspære i taket» for å se sin egen gitte tilbakemelding.
+**Gi tilbakemelding (FR-18, FR-20).** Logg inn som Jonas og åpne «Sette opp skriver». Velg stjerner, legg eventuelt til en kommentar og trykk «Send». Kvitteringen vises, og skjemaet erstattes av «Din tilbakemelding til Sofie Lie». Oppdraget flyttes til «Ferdige» for Jonas. Sofie har fortsatt skjemaet og merket til hun sender sin egen tilbakemelding. Kari og Nora kan åpne «Bytte lyspære i taket» for å se tilbakemeldingen de selv har gitt.
 
-**Vise dokumentert erfaring (FR-21, FR-9, FR-14).** Logg inn som Kari og åpne «Min profil» for å se vurderingen hun fikk av Nora etter «Bytte lyspære i taket». Følg Noras navn til profilen hennes for å se Karis kommentar, «5,0 av 5, 1 vurdering» og ett fullført oppdrag i kategorien «Annet». På «Måke snø i innkjørselen» viser interessentlisten det samme snittet for Nora. Ola og Amir har verken mottatte vurderinger eller fullførte oppdrag. Jonas har fullført «Sette opp skriver» som hjelper og har ingen vurderinger fra start. Send en tilbakemelding til Sofie på dette oppdraget og åpne profilen hennes for å se kommentaren og snittet.
+**Vise dokumentert erfaring (FR-21, FR-9, FR-14).** Logg inn som Kari og åpne «Profil» for å se vurderingen hun fikk av Nora etter «Bytte lyspære i taket». Følg Noras navn til profilen hennes for å se Karis kommentar, «5,0 av 5, 1 vurdering» og ett fullført oppdrag i kategorien «Annet». På «Måke snø i innkjørselen» viser interessentlisten det samme snittet for Nora. Ola og Amir har verken mottatte vurderinger eller fullførte oppdrag. Jonas har fullført «Sette opp skriver» som hjelper og har ingen vurderinger fra start. Send en tilbakemelding til Sofie på dette oppdraget og åpne profilen hennes for å se kommentaren og snittet.
 
 **Redigere egen profil (FR-22).** Logg inn som Jonas, åpne «Profil» og trykk «Rediger profil». Navn, e-post og fødselsdato står som tekst og kan ikke endres. Skriv litt under «Om meg», bytt postnummer fra 5006 til 0571 og trykk «Lagre endringer». Profilen viser «Profilen er oppdatert.», teksten og «0571 Oslo», og oversikten og «Nytt oppdrag» bruker det nye postnummeret med en gang, så oversikten viser oppdragene i Oslo. Bytt også telefonnummeret, logg inn som Sofie og åpne «Bære ut gammelt kjøleskap»: telefonboksen viser Jonas sitt nye nummer straks. «Rediger profil» er den eneste siden som viser egen e-post, telefon og fødselsdato. Seed endrer ikke brukere som finnes fra før, så profilendringene blir stående. Sett Jonas tilbake for hånd til postnummer 5006 og telefon 41000006 (og tøm «Om meg») før du går gjennom de andre flytene.
 
-**Slette egen konto (FR-4).** Gjør først Amir til valgt hjelper: logg inn som Amir, velg postnummer 0571 i oversikten, åpne «Hjelp med nytt nettbrett» og meld interesse. Logg inn som Kari, åpne oppdraget og velg Amir. Logg så inn som Amir igjen, åpne «Profil» og trykk lenken «Slett konto» nederst. Siden forklarer hva som slettes og hva som blir stående. Et feil passord gir «Passordet er feil. Kontoen er ikke slettet.» og telles som et mislykket innloggingsforsøk (fem på 15 minutter sperrer, som ved innlogging). Med riktig passord (`amir-lokal-1`) og «Slett kontoen min» kommer du til innloggingssiden med «Kontoen din er slettet.», og Amir kan ikke logge inn igjen. Logg inn som Kari: «Hjelp med nytt nettbrett» er Åpen igjen og har merket «Hjelperen trakk seg» i «Mine oppdrag», og Amirs interesse er borte. En direkte lenke til profilen til Amir (`/profil/<id>`, id-en finner du før slettingen i adressen til profilen hans) gir «Denne brukeren har slettet kontoen sin.». Resten av tabellen i FR-4 (egne oppdrag som slettes eller avbrytes, utførte oppdrag og tilbakemeldinger med «Slettet bruker») vises bare hvis Amir har slike data, og den er testet i `tests/profil/test_slette_konto.py`. E-posten kan registreres på nytt som en ny konto. Kjør seed på nytt for å få Amir tilbake: seed lager en ny Amir med ny id, og gravsteinen blir stående.
+**Slette egen konto (FR-4).** Gjør først Amir til valgt hjelper: logg inn som Amir, velg postnummer 0571 i oversikten, åpne «Hjelp med nytt nettbrett» og meld interesse. Logg inn som Kari, åpne oppdraget og velg Amir. Logg så inn som Amir igjen, åpne «Profil» og trykk lenken «Slett konto» nederst. Siden forklarer hva som slettes og hva som blir stående. Et feil passord gir «Passordet er feil. Kontoen er ikke slettet.» og telles som et mislykket innloggingsforsøk (fem på 15 minutter sperrer, som ved innlogging). Med riktig passord (`amir-lokal-1`) og «Slett kontoen min» kommer du til innloggingssiden med «Kontoen din er slettet.», og Amir kan ikke logge inn igjen. Logg inn som Kari: «Hjelp med nytt nettbrett» er «Åpen» igjen og har merket «Hjelperen trakk seg» i «Mine oppdrag», og Amirs interesse er borte. En direkte lenke til profilen til Amir (`/profil/<id>`, id-en finner du før slettingen i adressen til profilen hans) gir «Denne brukeren har slettet kontoen sin.». Resten av tabellen i FR-4 (egne oppdrag som slettes eller avbrytes, utførte oppdrag og tilbakemeldinger med «Slettet bruker») vises bare hvis Amir har slike data, og den er testet i `tests/profil/test_slette_konto.py`. E-posten kan registreres på nytt som en ny konto. Kjør seed på nytt for å få Amir tilbake: seed lager en ny Amir med ny id, og gravsteinen blir stående.
 
 Kjør seed på nytt for å få «Bære ut gammelt kjøleskap» tilbake med «Hjelper valgt».
 
@@ -226,7 +233,7 @@ Appen har ikke «glemt passord» i v1 (PRD §6.2). Gruppen setter et nytt passor
 uv run python -m app.admin nytt-passord kari@eksempel.no
 ```
 
-Kommandoen viser hvilken database den er koblet til (uten passord), spør etter det nye passordet to ganger (8–64 tegn, vises ikke på skjermen) og krever at du skriver `ja`. Brukerens gamle innlogginger og mislykkede forsøk slettes. Den virker mot den `DATABASE_URL` som er satt, også produksjon, så sjekk databasenavnet før du skriver `ja`.
+Kommandoen viser hvilken database den er koblet til (uten passord), spør etter det nye passordet to ganger (8–64 tegn, vises ikke på skjermen) og krever at du skriver `ja`. Brukerens gamle innlogginger og mislykkede forsøk slettes. Den virker mot den `DATABASE_URL` som er satt, også mot produksjon, så sjekk databasenavnet før du skriver `ja`.
 
 En bruker som har glemt passordet, kan ikke slette kontoen selv. Da sletter gruppen den for hånd (FR-4, AR-9):
 
@@ -236,7 +243,6 @@ uv run python -m app.admin slett-konto kari@eksempel.no
 
 Kommandoen gjør det samme som «Slett konto» i appen, uten passord: personopplysningene, innloggingene og de mislykkede forsøkene slettes, og oppdragene og tilbakemeldingene behandles etter tabellen i FR-4. Den viser databasen (uten passord) og krever `ja`, og den skriver aldri ut e-post eller navn. Ukjent eller allerede slettet bruker gir «Fant ingen aktiv bruker …», og ingenting endres. Slett bare når forespørselen kommer fra e-postadressen som er registrert på kontoen.
 
-Vil du overstyre en innstilling, kopier `.env.example` til `.env` og fyll inn verdien. Tomme verdier gir standardverdien.
 
 ### Kjør testene
 
@@ -244,9 +250,9 @@ Vil du overstyre en innstilling, kopier `.env.example` til `.env` og fyll inn ve
 uv run pytest
 ```
 
-Testene bruker en midlertidig SQLite-fil som slettes etterpå. Med miljøvariabelen `TEST_DATABASE_URL` kjører de mot Postgres i stedet, slik CI gjør.
+Kjøringen tar et par minutter. 14. desember 2026 ga den 2 121 bestått og 1 hoppet over: testen for låsing av rader, som bare kjører mot PostgreSQL. Testene bruker en midlertidig SQLite-fil som slettes etterpå. Med miljøvariabelen `TEST_DATABASE_URL` kjører de mot Postgres i stedet, slik CI gjør.
 
-Vanlig `uv run pytest` hopper over T1 (testene er valgt bort, ikke feilet), så kommandoen virker uten nettleser.
+Vanlig `uv run pytest` hopper over de 396 nettlesertestene i T1 (se under). De er valgt bort, ikke feilet, så kommandoen virker uten nettleser.
 
 #### Linter (ruff)
 
@@ -258,10 +264,10 @@ Ruff finner ubrukte og doble importer, udefinerte navn, syntaksfeil og to tester
 
 #### T1: universell utforming i nettleser
 
-T1 åpner sidene i en ekte nettleser (Chromium) med Playwright og sjekker dem med axe (SM-5, NFR-6, NFR-7). Alt installeres med uv, uten npm:
+T1 åpner sidene i en ekte nettleser (Chromium) med Playwright og sjekker dem med axe (SM-5, NFR-6, NFR-7). Alt installeres med uv, uten npm. Den første kommandoen laster ned nettleseren og trengs bare én gang:
 
 ```bash
-uv run playwright install chromium   # én gang, laster ned nettleseren
+uv run playwright install chromium
 uv run pytest -m e2e
 ```
 
@@ -279,7 +285,7 @@ uv run pytest -m e2e
 - [T4 – Bredder, zoom og stor tekst](docs/tester/T4-bredder-og-zoom.md)
 - [T5 – Kontrast og farge](docs/tester/T5-kontrast-og-farge.md)
 
-T2–T5 er bestått (3. desember 2026). Etter nytt utseende og eksempelbilder ble T2, T4 og T5 kjørt på nytt 8. desember 2026. T4 fant vannrett rulling i kategorifilteret ved 320 px og 200 % tekst, som er rettet. T3 ble tatt med NVDA 2026.3.2 i Edge 9. desember 2026, uten funn. Testene ble kjørt med tastatur, NVDA i Chrome på Windows, 200 % nettleserzoom og skjermskalering, liggende Android-telefon med skjermtastatur og Windows' kontrasttema. De ble supplert med målinger i Chromium. Det ene funnet, vannrett rulling ved 320 px med forstørret tekst, er rettet og testet på nytt. Ingen alvorlige funn står åpne. Forstørring av bare tekst i operativsystemet er ikke prøvd, se [Kjente begrensninger](#kjente-begrensninger). Testene har to begrensninger i metoden: NVDAs eksakte ordlyd ble ikke skrevet ned, og versjonene av nettleser, NVDA og telefon ble ikke notert. Se protokollene.
+T2–T5 er bestått (3. desember 2026). Hovedrundene ble kjørt med tastatur, NVDA i Chrome på Windows, 200 % nettleserzoom og skjermskalering, liggende Android-telefon med skjermtastatur og Windows' kontrasttema, og de ble supplert med målinger i Chromium. I hovedrundene ble NVDAs eksakte ordlyd ikke skrevet ned, og versjonene av nettleser, NVDA og telefon ble ikke notert. Etter nytt utseende og eksempelbilder ble T2, T4 og T5 kjørt på nytt 8. desember 2026. T4 fant vannrett rulling i kategorifilteret ved 320 px og 200 % tekst, som er rettet og testet på nytt. T3 ble kjørt på nytt med NVDA 2026.3.2 i Edge 9. desember 2026, og en tilleggsrunde for UJ-1 ble kjørt 13. desember 2026 med NVDA 2026.3.2 i Edge 159. I begge rundene ble opplesningen logget ordrett, og ingen av dem fant feil i appen. Ingen alvorlige funn står åpne. Forstørring av bare tekst i operativsystemet er ikke prøvd, se [Kjente begrensninger](#kjente-begrensninger). Se protokollene.
 
 #### T6 – Brukertest
 
@@ -290,7 +296,7 @@ Tre personer utenfor gruppen testet appen på mobil 2. og 3. desember 2026: én 
 ### Arbeidsflyt og CI
 
 - All kode går via pull request mot `main`, og en PR merges bare når CI er grønn. Logger (`.logs/`) og `sprint-status.yaml` kan pushes direkte til `main`.
-- Regelen er skrevet her fordi ingen i gruppen har admin-rettighet på repoet, så GitHub sin beskyttelse av `main` kan ikke slås på (avvik ført i PRD §9.2).
+- Regelen er skrevet her fordi ingen i gruppen har admin-rettighet på repoet, så GitHubs beskyttelse av `main` kan ikke slås på (avvik ført i PRD §9.2).
 - CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) kjører på hver PR og ved push til `main`: ruff (linter), pytest mot SQLite og mot Postgres 17, sjekk av at Alembic har nøyaktig ett hode, T1 med Playwright og axe (SM-5), og gitleaks over hele historikken (NFR-3).
 - Etter merge til `main` publiseres appen automatisk, se under.
 
@@ -299,11 +305,11 @@ Tre personer utenfor gruppen testet appen på mobil 2. og 3. desember 2026: én 
 Appen kjører på Vercel (region `dub1`, Irland) med database hos Supabase (`eu-west-1`): <https://nabolagshelten.vercel.app/> (AR-1, AR-7).
 
 - **Når:** hver push til `main` som endrer kode, kjører [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Endringer som bare gjelder `.logs/`, `_bmad-output/`, `docs/` eller `.md`-filer, publiseres ikke. Workflowen kan også startes for hånd (Actions → Deploy → Run workflow), men publiseringen kjører bare fra `main`. Startes den fra en annen branch, kjører bare CI.
-- **Hva:** først kjører hele CI ([`ci.yml`](.github/workflows/ci.yml)) på samme commit (`needs: ci`), så bare testet kode publiseres. Deretter `alembic upgrade head` mot Supabase gjennom session pooler (port 5432). Feiler migreringen, publiseres ingenting. Så `vercel deploy --prod` med Vercel CLI (`vercel@66.6.0`), og til slutt en røyktest mot produksjonsadressen. Vercels GitHub-app og preview-miljøer brukes ikke (`vercel.json`). En publisering avbrytes aldri midt i; neste venter i kø.
+- **Hva:** først kjører hele CI ([`ci.yml`](.github/workflows/ci.yml)) på samme commit (`needs: ci`), så bare testet kode publiseres. Deretter kjører `alembic upgrade head` mot Supabase gjennom session pooler (port 5432). Feiler migreringen, publiseres ingenting. Så kjører `vercel deploy --prod` med Vercel CLI (`vercel@66.6.0`), og til slutt en røyktest mot produksjonsadressen. Vercels GitHub-app og preview-miljøer brukes ikke (`vercel.json`). En publisering avbrytes aldri midt i; neste venter i kø.
 - **Røyktest:** `uv run python scripts/roykttest.py [url]` sjekker at innloggingssiden og registreringssiden svarer med sikkerhetsheaderne, at et innloggingsforsøk med e-posten `roykttest@nabolagshelten` avvises med «Feil e-post eller passord.» (det viser at CSRF-sjekken virker bak Vercels proxy og at databasen svarer), at testruta `/_test/tilstand` gir 404, og at CSS-fila lastes. E-posten kan ikke registreres (domenet mangler punktum), så ingen kan lage kontoen og gjøre publiseringen rød. At det ikke finnes testbrukere fra seed i produksjon, sikres av at seed nekter å kjøre der. Hvem som helst kan likevel registrere en adresse som `kari@eksempel.no` som en vanlig konto (den er da ikke en seed-konto), og derfor ser røyktesten ikke lenger etter den. Røyktesten registrerer aldri kontoer. Den kan også kjøres mot en lokal server, også med seed; da er eneste avvik at CSRF-cookien mangler `Secure`, fordi den bare settes i produksjon. `tests/test_roykttest.py` kjører den i CI mot en app med `APP_ENV=production` (ingen avvik), mot en lokal app og mot testappen.
 - **Feiler røyktesten etter publisering:** eieren ruller tilbake i Vercel (Deployments → forrige versjon → Instant Rollback) og retter feilen i en ny PR.
 - **Keepalive:** [`.github/workflows/keepalive.yml`](.github/workflows/keepalive.yml) besøker forsiden hver tredje dag med en falsk sesjonscookie. Appen slår opp sesjonen i databasen og svarer 303, så Supabase-prosjektet ikke settes på pause. Feiler jobben, sender GitHub e-post.
-- **Ingen seed i produksjon:** seed nekter å kjøre der, og migreringer legger bare til etter første publisering.
+- **Ingen seed i produksjon:** seed nekter å kjøre med `APP_ENV=production` og skal aldri kjøres lokalt med `DATABASE_URL` mot Supabase. Etter første publisering legger migreringene bare til, de sletter ingenting.
 - **Testkonto i produksjon:** gruppen registrerer én testkonto for hånd på `/registrer` for å sjekke registrering, innlogging og utlogging etter publisering. Den har bare oppdiktede opplysninger, verdiene står aldri i repoet, i logger eller i chat, og kontoen slettes med `uv run python -m app.admin slett-konto <e-post>` (mot produksjonsdatabasen) eller med «Slett konto» i appen når den ikke trengs lenger (AR-10).
 
 Hemmelighetene ligger bare hos Vercel og GitHub, aldri i repoet, i logger eller i chat (NFR-3). Her står bare navnene:
@@ -326,7 +332,6 @@ Verdiene legges inn i Vercels nettside og med `gh secret set <NAVN>` (verdien li
 Dette er de viktigste kjente punktene som ikke er rettet før innlevering. Alle åpne punkter, med begrunnelse og mulig retting, står i [utsatt arbeid](_bmad-output/implementation-artifacts/deferred-work.md).
 
 - **Store bilder uten JavaScript:** `bilde.js` skalerer bildet ned i nettleseren. Uten JavaScript sendes fila som den er. I produksjon stopper Vercel forespørsler over cirka 4,5 MB før appen ser dem, og da vises Vercels feilside i stedet for appens feilmelding (FR-27).
-- **Seed etter sletting av en testkonto:** slettes en testkonto som eier utførte oppdrag (Kari eller Sofie), og seed kjøres på nytt, blir de gamle utførte oppdragene stående ved siden av de nye. Hjelperen får da dobbelt opp i profilen og under «Mine oppdrag». Slett `nabolagshelten.db` og kjør seed for å starte helt på nytt.
 - **Tekststørrelse i operativsystemet:** forstørring av bare tekst (største skriftstørrelse på Android eller «Tekststørrelse» i Windows) er ikke prøvd manuelt. T4 brukte nettleserzoom, skjermskalering og 200 % tekststørrelse i nettleseren.
 - **Publisering fra en annen branch:** den som kan pushe til repoet, kan endre `deploy.yml` på sin egen branch og starte den med `workflow_dispatch`. Jobben får da `MIGRATION_DATABASE_URL` og `VERCEL_TOKEN`. Ekte vern er et GitHub Environment som bare tillater `main`, men det krever admin-rettighet på repoet, som ingen i gruppen har (AR-7). Bare gruppemedlemmene kan pushe.
 
@@ -354,11 +359,13 @@ Postnummerdata fra Posten Bring, lisensiert under NLOD 2.0.
 | [Sprintstatus](_bmad-output/implementation-artifacts/sprint-status.yaml) | Status for hver epic og story |
 | [Endringsforslag 27. november](_bmad-output/planning-artifacts/sprint-change-proposal-2026-11-27.md) og [3. desember](_bmad-output/planning-artifacts/sprint-change-proposal-2026-12-03.md) | Begrunnelse for bilde av oppdraget (FR-27) og Meldinger (FR-28, FR-29) |
 | [Specer og kontekst for stories](_bmad-output/implementation-artifacts/) | Én `spec-*.md` per story med plan, review-funn og verifikasjon, og `epic-*-context.md` per epic |
-| Retrospektiver | [Epic 1](_bmad-output/implementation-artifacts/epic-1-retro-2026-11-26.md), [Epic 2–4](_bmad-output/implementation-artifacts/epic-2-3-4-retro-2026-12-03.md), [Epic 5–7](_bmad-output/implementation-artifacts/epic-5-6-7-retro-2026-12-06.md) og [sluttretro](_bmad-output/implementation-artifacts/prosjekt-retro-2026-12-06.md) (foreløpig) |
+| Retrospektiver | [Epic 1](_bmad-output/implementation-artifacts/epic-1-retro-2026-11-26.md), [Epic 2–4](_bmad-output/implementation-artifacts/epic-2-3-4-retro-2026-12-03.md), [Epic 5–7](_bmad-output/implementation-artifacts/epic-5-6-7-retro-2026-12-06.md) og [sluttretro](_bmad-output/implementation-artifacts/prosjekt-retro-2026-12-06.md) |
 | [Utsatt arbeid](_bmad-output/implementation-artifacts/deferred-work.md) | Funn fra reviewene som er utsatt, med begrunnelse og hva som er løst senere |
 | [T2](docs/tester/T2-tastatur.md), [T3](docs/tester/T3-skjermleser.md), [T4](docs/tester/T4-bredder-og-zoom.md), [T5](docs/tester/T5-kontrast-og-farge.md) og [T6](docs/tester/T6-brukertest.md) | Protokollene for de manuelle testene av universell utforming og brukertesten |
 | [Modellprøve for FR-24](docs/tester/FR-24-openrouter-modellprove.md) | Gratismodellen i OpenRouter prøvd med fem faste testtekster |
-| [Leveransekontroll for story 6.3](docs/tester/leveransekontroll.md) | README-prøve, testsporbarhet, skjema, Git-historikk og produksjonskontroll |
+| [Leveransekontroll for story 6.3](docs/tester/leveransekontroll.md) | README-prøve, testsporbarhet, skjema, Git-historikk, produksjonskontroll og sluttkontrollen 12.–14. desember 2026 |
+| [Kjerneflyten i produksjon](docs/tester/kjerneflyt-produksjon.md) | Kjerneflyten klikket gjennom i produksjon i sluttkontrollen, med skjermbilder |
+| [README-test](docs/tester/readme-test-ekstern.md) og [testinstruks](docs/tester/readme-testinstruks.md) | Protokollen for README-testen med en person utenfor gruppen (SM-3), og instruksen testpersonen fikk |
 | [KI-sesjonslogger](.logs/) | Oppgaver, valg, resultater og åpne punkter per gruppemedlem |
 | [Sensorveiledning del 1](docs/sensorveiledning-del1.md) | Kriteriene prosjektet vurderes etter |
 
@@ -377,14 +384,17 @@ app/                Appen: core/ (felles kjerne) og slicene identity/, oppdrag/ 
 app/seed.py         Gjør databasen klar lokalt (uv run python -m app.seed)
 app/admin.py        Manuell hjelp: nytt-passord og slett-konto (uv run python -m app.admin <kommando> <e-post>)
 data/postnumre.tsv  Brings postnummerregister i UTF-8
-migrations/         Alembic-migreringer (skjema og postnumre)
+data/eksempelbilder/  Bildene til de 15 eksempeloppdragene i seed
+migrations/         Alembic-migreringer (skjema og postnumre); alembic.ini er oppsettet
 tests/              pytest-tester per slice; tests/core/ har arkitektur, mellomvare, tilgang, feil og migrering
 tests/e2e/          T1: Playwright og axe i ekte nettleser (uv run pytest -m e2e)
 scripts/roykttest.py  Røyktest mot en publisert versjon (brukes av deploy.yml)
+scripts/prov_openrouter.py  Modellprøven for FR-24 og FR-25 mot OpenRouter
 .github/workflows/  CI (ci.yml), publisering (deploy.yml) og keepalive (keepalive.yml)
 vercel.json         Vercel-oppsett: region, maks kjøretid, Git-publisering av; .vercelignore utelater dokumenter og tester
 pyproject.toml      Avhengigheter; uv.lock låser versjonene
 .claude/skills/     BMAD-skills og sesjonslogg-skillen for Claude Code
+.agents/skills/     BMAD-skillene for andre KI-agenter som leser AGENTS.md
 _bmad/              BMAD-rammeverket: konfigurasjon og skript
 _bmad-output/       BMAD-dokumenter: planning-artifacts/ (brief, PRD, UX, arkitektur, epics) og
                     implementation-artifacts/ (specer, retroer, utsatt arbeid, sprint-status.yaml)
@@ -392,6 +402,7 @@ docs/               Sensorveiledning og faglærers tilbakemelding på product br
 docs/tester/        Manuelle testprotokoller (T2–T6), modellprøve og leveransekontroll
 .logs/              KI-sesjonslogger per gruppemedlem
 CLAUDE.md           Instruksjoner til Claude Code
+AGENTS.md           Instruksjoner til andre KI-agenter, med henvisning til CLAUDE.md
 ```
 
 ## For gruppen: oppsett for BMAD
@@ -421,7 +432,7 @@ Det finnes ingen reserve for driftskontoene (avvik fra AR-10, ført i PRD §9.2)
 - Feiler en publisering, ruller Heidi tilbake med Instant Rollback i Vercel.
 - Heidi sjekker produksjonen og Supabase før hver demo og før innlevering.
 - Oppsettet, hemmelighetene (bare navnene) og publiseringen er dokumentert i [Publisering i produksjon](#publisering-i-produksjon), slik at noen andre kan sette det opp på nytt med egne kontoer.
-- Går OpenRouter ned eller gratismodellen forsvinner, får brukeren KI-feilen og fyller inn selv. Fjernes nøkkelen i Vercel, bruker appen mock.
+- Går OpenRouter ned eller gratismodellen forsvinner, får brukeren en feilmelding og fyller inn feltene selv. Fjernes nøkkelen i Vercel, bruker appen mock.
 
 ## Medlemmer
 
