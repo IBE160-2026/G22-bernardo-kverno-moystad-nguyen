@@ -29,6 +29,7 @@ Jenny lastet opp den offisielle malen for refleksjonsrapporten 7. desember og ba
 ### Resultat
 - Endelig rapport: 4 971 ord (kapittel 2–7: 4 854), innenfor 3 000–5 000. Ingen [FYLL INN], [GJETNING] eller åpne forslag står igjen. Den leveres i Wiseflow og ligger ikke i repoet.
 - Leveransekontrollen (`docs/tester/leveransekontroll.md`) har et nytt avsnitt om innleveringen: `main` er frosset, og taggen `innlevering-2026-12-15` peker på innleveringscommiten.
+- Taggen ble først pushet på `d47b219` (PR #74). Etter at Jenny krysset av de to siste punktene i `issues.md` direkte på `main` (`bfe9a7b`) og rapporten ble oppdatert mot den versjonen, valgte hun å flytte taggen til den siste commiten på `main`, med rettet tekst i leveransekontrollen. Den gamle plasseringen ligger i sikkerhetskopien `sikkerhetskopi/G22-2026-12-15-for-tagflytting.bundle` på PC-en hennes.
 - `issues.md` er oppdatert: punktene om rapporten, OpenRouter i produksjon og sluttkontrollen (#37) er løst.
 
 ### Åpne punkter

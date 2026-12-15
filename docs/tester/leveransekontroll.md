@@ -128,6 +128,6 @@ Sluttretroen ble satt til ferdig 14. desember 2026 (PR #72), og #37 ble lukket s
 
 ### Innlevering 15. desember 2026
 
-Jenny og Heidi avtalte 15. desember å fryse `main`: etter PR-en med denne teksten flettes ingenting mer. Taggen `innlevering-2026-12-15` peker på innleveringscommiten, som er commiten på `main` der denne PR-en ble flettet. En commit kan ikke inneholde sin egen hash, så hashen står ikke her. Den fulle hashen vises med `git rev-parse "innlevering-2026-12-15^{commit}"`, og på GitHub under «Tags». CI, med gitleaks over hele historikken, kjører på innleveringscommiten når PR-en flettes.
+Jenny og Heidi avtalte 15. desember å fryse `main` etter PR #74. Taggen `innlevering-2026-12-15` ble først satt på `d47b219`, der PR #74 ble flettet. Etterpå krysset Jenny av de to siste punktene i `.logs/jenny/issues.md` direkte på `main` (`bfe9a7b`), og tallene i refleksjonsrapporten ble oppdatert mot den versjonen. For at taggen skal vise den samme versjonen som rapporten beskriver, ble den flyttet til den siste commiten på `main`, som er commiten med denne teksten. Endringene etter PR #74 gjelder bare logger og dokumentasjon, ikke kode. En commit kan ikke inneholde sin egen hash, så hashen står ikke her. Den fulle hashen vises med `git rev-parse "innlevering-2026-12-15^{commit}"`, og på GitHub under «Tags». CI, med gitleaks over hele historikken, kjører på innleveringscommiten.
 
 Refleksjonsrapporten leveres i Wiseflow og ligger ikke i repoet, fordi repoet er offentlig og rapporten har studentnumre og e-postadresser.
